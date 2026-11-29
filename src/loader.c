@@ -107,20 +107,44 @@ static LARGE_INTEGER g_qpf, g_t0;
 static volatile LONG g_frames;
 static volatile LONG g_scroll_frame = -1000;   /* last frame a fight (scrolling screen) was presented */
 /* Pause: the game's own pause is a key code (0x7e, what its keyboard handler makes of the Pause key) that the
-   fight loop reads, clears and turns into pause/resume. Sending the real E1 1D 45 E1 9D C5 sequence left that
-   code set outside fights, and on some PCs version 1.0 then lost button presses in the next fights. So the
-   code is now set directly in the key state, and only while a fight is on screen (or paused from here). */
+   fight loop reads, clears and turns into pause/resume through its pause flag. The loader sets that code
+   directly (never the keyboard sequence), and only to pause a fight on screen or to resume a paused one.
+   Version 1.0 also takes it during the round intro: the timer stops but the screen keeps moving, which looks
+   like dead controls and stuck sounds. That half-pause is undone automatically. */
+static volatile LONG g_pause_sent = -1;
+static int g_pause_shown;   /* PAUSED box on the overlay */
+static volatile LONG g_menu_open;
+static void menu_draw(void);
 static void kq_push_pause(void)
 {
-    static int paused; static LONG paused_at;
-    if (!V || !g_base) return;
+    if (!V || !g_base || G8(V->key_state + 0x7e)) return;
+    int paused = G32(V->pause_flag) != 0;
     int in_fight = (g_frames - g_scroll_frame) < 35;
-    if (paused && g_scroll_frame - paused_at > 35) paused = 0;   /* the fight went on after our pause: not paused */
-    const char *what = in_fight ? "pause" : paused ? "resume" : NULL;
+    const char *what = paused ? "resume" : in_fight ? "pause" : NULL;
     lg("pause key: %s", what ? what : "ignored (no fight on screen)");
     if (!what) return;
-    paused = in_fight; paused_at = g_scroll_frame;
     G8(V->key_state + 0x7e) = 1;
+    g_pause_sent = g_frames;
+}
+static void pause_watchdog(void)
+{
+    if (!V || !g_base) return;
+    static LONG paused_since = -1;
+    if (G32(V->pause_flag)) {
+        if (paused_since < 0) paused_since = g_frames;
+        /* a real pause stops presenting; a fight still presenting 1 s after pausing is a half-pause */
+        if (g_frames - paused_since > 70 && g_frames - g_scroll_frame < 3 && !G8(V->key_state + 0x7e)) {
+            G8(V->key_state + 0x7e) = 1; g_pause_sent = g_frames; paused_since = -1;
+            lg("pause: the game kept running while paused (round intro), resumed");
+        }
+    } else paused_since = -1;
+    int show = G32(V->pause_flag) && g_frames - g_scroll_frame > 5 && !g_menu_open;
+    if (show != g_pause_shown) { g_pause_shown = show; menu_draw(); }
+    /* the fight loop takes the code within a frame; still there later means no fight loop: take it back */
+    if (g_pause_sent >= 0 && g_frames - g_pause_sent >= 8) {
+        if (G8(V->key_state + 0x7e)) { G8(V->key_state + 0x7e) = 0; lg("pause key: not taken by a fight, withdrawn"); }
+        g_pause_sent = -1;
+    }
 }
 static HANDLE g_vsync_evt;
 
@@ -476,6 +500,7 @@ static DWORD WINAPI ui_thread(LPVOID p)
         }
         pad_poll();
         akuma_shortcut();
+        pause_watchdog();
         MsgWaitForMultipleObjects(0, NULL, FALSE, 5, QS_ALLINPUT);
     }
     return 0;

@@ -2,7 +2,8 @@
 
 ## v1.2
 
-* **Fix: normal attacks that wouldn't come out** with the game version 1.0 (the one the setup installs from the disc). Since v1.1, pressing Start in the menus left the game's pause code pending, and on some PCs punches and kicks pressed from a neutral position were then lost in fights (special moves and the D-pad still worked). Pause is now sent only during a fight, directly as the game's own pause code: Start (or the Pause key) pauses and resumes the fight, and does nothing elsewhere apart from its usual Enter.
+* **Fix: punches and kicks that stopped working** with game version 1.0 (the one the setup installs from the disc). Since v1.1 Start sent the Pause key everywhere: outside fights the pause stayed pending, and a pause taken at the wrong moment left the fight half-stopped (dead buttons, stage sounds stuck). Now the loader uses the game's own pause flag: Start (or the Pause key) pauses only a fight on screen and always resumes a paused one; elsewhere it is just Enter. A pause that no fight takes is withdrawn, and a fight that keeps running while flagged as paused is resumed automatically.
+* **PAUSED box** on screen while a fight is paused (the original game shows nothing).
 * Fights are always paced at 70 Hz, even with the F1 frame limiter off: version 1.0 has no other wait in its fight loop.
 
 ## v1.1
