@@ -109,11 +109,7 @@ static void pad_apply(int player, uint32_t now)
             if (!used) send_scan(arrows[i].sc, (now & arrows[i].m) != 0);
         }
     }
-    /* Start = Enter (menus) + Pause (pauses/resumes a fight, like START on a console; ignored elsewhere) */
-    if ((diff & XB_START) && !(now & XB_BACK)) {
-        send_scan(0x1c, (now & XB_START) != 0);
-        if (now & XB_START) kq_push_pause();
-    }
+    if ((diff & XB_START) && !(now & XB_BACK)) send_scan(0x1c, (now & XB_START) != 0);   /* Start = Enter */
     /* Back + another button (Akuma shortcut) is a combination too: no Esc on release */
     g_akuma_hold[player] = (now & XB_BACK) != 0;
     if ((now & XB_BACK) && (now & ~prev & ~XB_BACK)) g_back_combo[player] = 1;

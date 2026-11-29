@@ -105,47 +105,6 @@ static uint32_t arg(REGS *r, int i) { return ((uint32_t *)r->esp)[1 + i]; }
 /* ------------------------------------------------------------------ video HLE */
 static LARGE_INTEGER g_qpf, g_t0;
 static volatile LONG g_frames;
-static volatile LONG g_scroll_frame = -1000;   /* last frame a fight (scrolling screen) was presented */
-/* Pause: the game's own pause is a key code (0x7e, what its keyboard handler makes of the Pause key) that the
-   fight loop reads, clears and turns into pause/resume through its pause flag. The loader sets that code
-   directly (never the keyboard sequence), and only to pause a fight on screen or to resume a paused one.
-   Version 1.0 also takes it during the round intro: the timer stops but the screen keeps moving, which looks
-   like dead controls and stuck sounds. That half-pause is undone automatically. */
-static volatile LONG g_pause_sent = -1;
-static int g_pause_shown;   /* PAUSED box on the overlay */
-static volatile LONG g_menu_open;
-static void menu_draw(void);
-static void kq_push_pause(void)
-{
-    if (!V || !g_base || G8(V->key_state + 0x7e)) return;
-    int paused = G32(V->pause_flag) != 0;
-    int in_fight = (g_frames - g_scroll_frame) < 35;
-    const char *what = paused ? "resume" : in_fight ? "pause" : NULL;
-    lg("pause key: %s", what ? what : "ignored (no fight on screen)");
-    if (!what) return;
-    G8(V->key_state + 0x7e) = 1;
-    g_pause_sent = g_frames;
-}
-static void pause_watchdog(void)
-{
-    if (!V || !g_base) return;
-    static LONG paused_since = -1;
-    if (G32(V->pause_flag)) {
-        if (paused_since < 0) paused_since = g_frames;
-        /* a real pause stops presenting; a fight still presenting 1 s after pausing is a half-pause */
-        if (g_frames - paused_since > 70 && g_frames - g_scroll_frame < 3 && !G8(V->key_state + 0x7e)) {
-            G8(V->key_state + 0x7e) = 1; g_pause_sent = g_frames; paused_since = -1;
-            lg("pause: the game kept running while paused (round intro), resumed");
-        }
-    } else paused_since = -1;
-    int show = G32(V->pause_flag) && g_frames - g_scroll_frame > 5 && !g_menu_open;
-    if (show != g_pause_shown) { g_pause_shown = show; menu_draw(); }
-    /* the fight loop takes the code within a frame; still there later means no fight loop: take it back */
-    if (g_pause_sent >= 0 && g_frames - g_pause_sent >= 8) {
-        if (G8(V->key_state + 0x7e)) { G8(V->key_state + 0x7e) = 0; lg("pause key: not taken by a fight, withdrawn"); }
-        g_pause_sent = -1;
-    }
-}
 static HANDLE g_vsync_evt;
 
 static void deliver_pending_sync(void);
@@ -198,7 +157,6 @@ static void __cdecl h_blit_scroll(REGS *r)
        the controls thousands of times per game tick, so the press of a button is lost (normal attacks fail,
        stage sounds retrigger nonstop) */
     present_limit_ex(1);
-    g_scroll_frame = g_frames;
     uint8_t *src = (uint8_t *)(G32(V->scroll_buf) + 4);
     uint32_t idx = G32(V->scroll_idx);
     src += *(uint32_t *)(G32(V->row_table) + idx * 4);
@@ -361,7 +319,7 @@ static LRESULT CALLBACK wndproc(HWND h, UINT m, WPARAM w, LPARAM l)
         if (m == WM_SYSKEYDOWN && w == VK_RETURN && !(l & 0x40000000)) { set_fullscreen(!g_fullscreen); cfg_save(); return 0; }
         if (w == VK_F1 || w == VK_F12) return 0;
         if (g_menu_open) { if (isdown) menu_vk((int)w); return 0; }
-        if (w == VK_PAUSE) { if (isdown && !(l & 0x40000000)) kq_push_pause(); return 0; }
+        if (w == VK_PAUSE) return 0;   /* not passed on: sending the game its pause code broke version 1.0's controls */
         int ext; uint8_t sc = sc_from_lparam(l, &ext);
         int up = (m == WM_KEYUP || m == WM_SYSKEYUP);
         if (m == WM_KEYDOWN && (l & 0x40000000)) return 0;   /* autorepeat: il gioco legge lo stato */
@@ -416,12 +374,6 @@ static DWORD WINAPI ui_thread(LPVOID p)
         }
         if (shot_every && g_frames / shot_every != last / shot_every && last >= 0) {
             char nm[64]; sprintf(nm, "shot_%05ld.bmp", (long)g_frames); save_bmp(nm);
-        }
-        {   /* test: SF2T_WATCH=addr,addr,... logs every change of those game bytes, with the frame */
-            static uint32_t wa[16]; static int wn = -1; static int wv[16];
-            if (wn < 0) { wn = 0; const char *e = getenv("SF2T_WATCH");
-                while (e && *e && wn < 16) { char *q; wa[wn] = strtoul(e, &q, 16); wv[wn++] = -1; e = *q == ',' ? q + 1 : q; if (q == e && *q != ',') break; } }
-            if (V && g_base) for (int i = 0; i < wn; i++) { int v = G8(wa[i]); if (v != wv[i]) { wv[i] = v; lg("WATCH f%ld %06x=%02x", (long)g_frames, wa[i], v); } }
         }
         {   /* test: SF2T_RAWSC=frame:byte,... pushes raw keyboard bytes (no automatic release) */
             static long rf[64]; static int rb[64], rn = -1, ri;
@@ -500,7 +452,6 @@ static DWORD WINAPI ui_thread(LPVOID p)
         }
         pad_poll();
         akuma_shortcut();
-        pause_watchdog();
         MsgWaitForMultipleObjects(0, NULL, FALSE, 5, QS_ALLINPUT);
     }
     return 0;
