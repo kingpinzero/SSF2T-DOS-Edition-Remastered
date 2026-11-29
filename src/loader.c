@@ -68,9 +68,6 @@ static uint8_t  g_port60, g_pic_mask = 0;
 static volatile uint8_t g_kq[KQ];
 static volatile LONG g_kq_r, g_kq_w;
 static void kq_push(uint8_t sc) { LONG w = g_kq_w; g_kq[w % KQ] = sc; InterlockedIncrement(&g_kq_w); }
-/* the Pause key: a real keyboard sends E1 1D 45 E1 9D C5 on press and nothing on release.
-   The game's keyboard handler turns it into its "pause" code, which toggles pause during a fight. */
-static void kq_push_pause(void) { static const uint8_t s[6] = { 0xe1, 0x1d, 0x45, 0xe1, 0x9d, 0xc5 }; for (int i = 0; i < 6; i++) kq_push(s[i]); }
 
 /* ------------------------------------------------------------------ memoria "DOS" finta (1 MB) */
 static uint8_t *g_dosmem;
@@ -108,6 +105,23 @@ static uint32_t arg(REGS *r, int i) { return ((uint32_t *)r->esp)[1 + i]; }
 /* ------------------------------------------------------------------ video HLE */
 static LARGE_INTEGER g_qpf, g_t0;
 static volatile LONG g_frames;
+static volatile LONG g_scroll_frame = -1000;   /* last frame a fight (scrolling screen) was presented */
+/* Pause: the game's own pause is a key code (0x7e, what its keyboard handler makes of the Pause key) that the
+   fight loop reads, clears and turns into pause/resume. Sending the real E1 1D 45 E1 9D C5 sequence left that
+   code set outside fights, and on some PCs version 1.0 then lost button presses in the next fights. So the
+   code is now set directly in the key state, and only while a fight is on screen (or paused from here). */
+static void kq_push_pause(void)
+{
+    static int paused; static LONG paused_at;
+    if (!V || !g_base) return;
+    int in_fight = (g_frames - g_scroll_frame) < 35;
+    if (paused && g_scroll_frame - paused_at > 35) paused = 0;   /* the fight went on after our pause: not paused */
+    const char *what = in_fight ? "pause" : paused ? "resume" : NULL;
+    lg("pause key: %s", what ? what : "ignored (no fight on screen)");
+    if (!what) return;
+    paused = in_fight; paused_at = g_scroll_frame;
+    G8(V->key_state + 0x7e) = 1;
+}
 static HANDLE g_vsync_evt;
 
 static void deliver_pending_sync(void);
@@ -160,6 +174,7 @@ static void __cdecl h_blit_scroll(REGS *r)
        the controls thousands of times per game tick, so the press of a button is lost (normal attacks fail,
        stage sounds retrigger nonstop) */
     present_limit_ex(1);
+    g_scroll_frame = g_frames;
     uint8_t *src = (uint8_t *)(G32(V->scroll_buf) + 4);
     uint32_t idx = G32(V->scroll_idx);
     src += *(uint32_t *)(G32(V->row_table) + idx * 4);
@@ -377,6 +392,12 @@ static DWORD WINAPI ui_thread(LPVOID p)
         }
         if (shot_every && g_frames / shot_every != last / shot_every && last >= 0) {
             char nm[64]; sprintf(nm, "shot_%05ld.bmp", (long)g_frames); save_bmp(nm);
+        }
+        {   /* test: SF2T_WATCH=addr,addr,... logs every change of those game bytes, with the frame */
+            static uint32_t wa[16]; static int wn = -1; static int wv[16];
+            if (wn < 0) { wn = 0; const char *e = getenv("SF2T_WATCH");
+                while (e && *e && wn < 16) { char *q; wa[wn] = strtoul(e, &q, 16); wv[wn++] = -1; e = *q == ',' ? q + 1 : q; if (q == e && *q != ',') break; } }
+            if (V && g_base) for (int i = 0; i < wn; i++) { int v = G8(wa[i]); if (v != wv[i]) { wv[i] = v; lg("WATCH f%ld %06x=%02x", (long)g_frames, wa[i], v); } }
         }
         {   /* test: SF2T_RAWSC=frame:byte,... pushes raw keyboard bytes (no automatic release) */
             static long rf[64]; static int rb[64], rn = -1, ri;
