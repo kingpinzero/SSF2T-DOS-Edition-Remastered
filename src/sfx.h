@@ -68,8 +68,8 @@ static void __cdecl h_snd_play(REGS *r)
     g_vc[v].serial = ++g_sfx_serial; g_vc[v].active = 1;
     g_sfx_last = g_vc[v].serial;
     LeaveCriticalSection(&g_sfxcs);
-    if (InterlockedIncrement(&g_sfx_count) <= 30)
-        lg("snd_play: %u byte a %u Hz, volume %u (voce %d)", size, rate, vol, v);
+    if (InterlockedIncrement(&g_sfx_count) <= 30 || getenv("SF2T_SNDLOG"))
+        lg("snd_play: %u byte a %u Hz, volume %u (voce %d) frame %ld ptr %08x", size, rate, vol, v, (long)g_frames, arg(r, 0));
     G32(V->snd_handle) = (uint32_t)v;   /* "handle" dell'ultimo campione, usato dal gioco solo come indice */
 }
 
