@@ -383,6 +383,7 @@ static int setup_main(const char *base, const char *src)
     /* small progress window */
     WNDCLASSW wc = { 0 }; wc.lpfnWndProc = setup_wndproc; wc.hInstance = GetModuleHandleA(NULL); wc.lpszClassName = L"SSF2TSetup";
     wc.hbrBackground = (HBRUSH)(COLOR_BTNFACE + 1); wc.hCursor = LoadCursor(NULL, IDC_WAIT);
+    wc.hIcon = LoadIconW(wc.hInstance, MAKEINTRESOURCEW(1));
     RegisterClassW(&wc);
     g_setup_wnd = CreateWindowW(L"SSF2TSetup", W(T(S_SETUP_TITLE)), WS_CAPTION | WS_VISIBLE, CW_USEDEFAULT, CW_USEDEFAULT, 460, 120, NULL, NULL, wc.hInstance, NULL);
     g_setup_text = CreateWindowW(L"STATIC", W(T(S_SETUP_STEP_READ)), WS_CHILD | WS_VISIBLE, 16, 24, 420, 40, g_setup_wnd, NULL, wc.hInstance, NULL);

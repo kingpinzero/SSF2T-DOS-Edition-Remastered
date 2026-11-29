@@ -25,6 +25,8 @@ Running it today is a chore: DOS extender, CD checks, Sound Blaster setup, CD au
 * **🖼️ Artwork and bezels**: drop any PNG/JPG into `artwork`. Opaque images fill the sides; transparent bezels go over the game, with adjustable game size. An original cabinet example is included.
 * **🎮 Gamepads**: XInput (Xbox and compatibles) for two players, remappable buttons, D-pad and stick, and working game menus
 * **🎵 The CD soundtrack**, read from your own disc image and mixed with the original sound effects, with separate music and effects volume
+* **👹 Akuma shortcut**: pick the secret boss with one button combination, no code needed (optional)
+* **⏸️ Pause** with the Pause key or the pad's Start button
 * **🌍 Multi-language**: English, Italiano, Português, Español (menu and setup)
 * **💿 One-click setup** from almost any disc image (CUE/BIN, MDS/MDF, CCD/IMG, NRG, ISO + MP3/OGG/FLAC/WAV tracks), or from an existing installation, including the official 1.5 patch
 * **📁 Fully portable**: one folder and relative paths only. Rename it, move it, put it on a USB stick.
@@ -106,6 +108,7 @@ Keep the game's own control options set to **keyboard**: the pad sends the keys 
 The original codes work, keyboard or pad:
 
 * **Play as Akuma**: on the player select screen, rest the cursor about 2 seconds each on **Ryu → T. Hawk → Guile → Cammy → Ryu**, then press **Jab** (light punch). Be quick between stops: the select screen has a time limit.
+  **Shortcut:** set *F1 → Game → Akuma* to *Back/Tab + Jab*. Then put the cursor on Ryu, hold **Back** on the pad (or **Tab** on the keyboard) and press Jab. The loader completes the game's own code for you, so it works exactly like the original.
 * **"Super" (old) version of a character**: select with Jab, quickly enter the character's 4-direction code, then press Jab again. For example, Ryu is Right, Right, Right, Left.
 * **Colours**: each punch and kick button picks a different colour. Holding one or two buttons while choosing gives two more.
 
@@ -114,7 +117,7 @@ The original codes work, keyboard or pad:
 * **Video**: window or fullscreen; aspect (4:3, integer-scaled 4:3, stretch); filter (**Sharp**, **Smooth**, **Scanline**, **CRT**); scanline strength; curvature, phosphor mask, glow and vignette for CRT
 * **Artwork**: pick an image from the `artwork` folder, choose how it fits, set the game size (to line up with a bezel's window), and open the folder
 * **Audio**: music volume, effects volume
-* **Game**: **language** (English, Italiano, Português, Español), frame limiter
+* **Game**: **language** (English, Italiano, Português, Español), frame limiter, **Akuma shortcut**
 * **Player 1 / 2 pad**: assign the six attacks to any button (A B X Y LB RB LT RT L3 R3)
 
 The language defaults to your Windows language and can be changed from the menu. The setup windows use it too.

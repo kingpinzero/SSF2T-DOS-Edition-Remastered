@@ -21,6 +21,9 @@ typedef struct {
     uint32_t cd_drive, cd_toc_ptr;
     uint32_t tick_counter;        /* its 4 KB page holds every counter the IRQ handlers update */
     int snd_init_returns_int;     /* 1.5: the replaced init returns 0 = ok; 1.0: void routine */
+    /* player select, Akuma code: per-player words (P2 = P1 + 2) holding the code timer and the code step
+       (9 = code complete, Jab on Ryu then picks Akuma); P1 cursor (dword, P2 = P1 + 4, 0 = Ryu) */
+    uint32_t akuma_timer, akuma_step, select_cursor;
 } GAMEVER;
 
 static const GAMEVER g_versions[] = {
@@ -33,7 +36,8 @@ static const GAMEVER g_versions[] = {
         0x21fa98, 0x2c8010,
         0x21fab1, 0x21fb31, 0x22cfe4, 0x22cfee, 0x2dfbc0,
         0x232728, 0x23272a,
-        0x2dfce0, 1 },
+        0x2dfce0, 1,
+        0x2c93e6, 0x2c93ea, 0x2c83a4 },
     {   "1.0 (original CD)", 1900544, 0xbf996840u,
         0x140d29, 0x1412a1, 0x1410d1, 0x1411f1, 0x141224,
         0x1452e1,
@@ -43,7 +47,8 @@ static const GAMEVER g_versions[] = {
         0x22f2e0, 0x2d6d80,
         0x22f2f9, 0x22f379, 0x23ce8c, 0x23ce96, 0x2f01a4,
         0x242588, 0x24258a,
-        0x2f02bc, 0 },
+        0x2f02bc, 0,
+        0x2d8156, 0x2d815a, 0x2d7114 },
 };
 static const GAMEVER *V;
 
