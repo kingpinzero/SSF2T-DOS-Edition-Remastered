@@ -201,17 +201,7 @@ static void menu_value(ITEM *it, char *buf)
 static void menu_draw(void)
 {
     memset(g_ovl, 0, sizeof g_ovl);
-    if (!g_menu_open) {
-        if (g_pause_shown) {   /* the game's pause has no indicator of its own */
-            const char *t = T(S_PAUSED), *h = T(S_PAUSED_HINT);
-            int w = text_w(h) + 48, x = (OVL_W - w) / 2, y = 160;
-            ovl_rect(x, y, w, 64, RGBA(12, 14, 34, 220));
-            ovl_rect(x, y, w, 2, RGBA(240, 180, 40, 255)); ovl_rect(x, y + 62, w, 2, RGBA(240, 180, 40, 255));
-            ovl_text((OVL_W - text_w(t)) / 2, y + 14, t, RGBA(255, 210, 60, 0));
-            ovl_text((OVL_W - text_w(h)) / 2, y + 36, h, RGBA(200, 200, 210, 0));
-        }
-        g_ovl_dirty = 1; return;
-    }
+    if (!g_menu_open) { g_ovl_dirty = 1; return; }
     int px = 60, py = 16, pw = 520, ph = 368;
     ovl_rect(0, 0, OVL_W, OVL_H, RGBA(0, 0, 0, 110));
     ovl_rect(px, py, pw, ph, RGBA(12, 14, 34, 235));

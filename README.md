@@ -26,7 +26,6 @@ Running it today is a chore: DOS extender, CD checks, Sound Blaster setup, CD au
 * **🎮 Gamepads**: XInput (Xbox and compatibles) for two players, remappable buttons, D-pad and stick, and working game menus
 * **🎵 The CD soundtrack**, read from your own disc image and mixed with the original sound effects, with separate music and effects volume
 * **👹 Akuma shortcut**: pick the secret boss with one button combination, no code needed (optional)
-* **⏸️ Pause** with the Pause key or the pad's Start button
 * **🌍 Multi-language**: English, Italiano, Português, Español (menu and setup)
 * **💿 One-click setup** from almost any disc image (CUE/BIN, MDS/MDF, CCD/IMG, NRG, ISO + MP3/OGG/FLAC/WAV tracks), or from an existing installation, including the official 1.5 patch
 * **📁 Fully portable**: one folder and relative paths only. Rename it, move it, put it on a USB stick.
@@ -97,9 +96,8 @@ ssf2t\
 | **F1**, or **Back + Start** on the pad | settings menu (the game pauses) |
 | **Alt + Enter** | window / borderless fullscreen |
 | **F12** | screenshot |
-| **Pause**, or **Start** on the pad | pause / resume a fight |
 
-**Gamepad** (XInput: Xbox 360 / One / Series and compatibles). Controller 1 is player 1 and controller 2 is player 2. The D-pad or the left stick moves. The default buttons are **X Y RB** for punches (light, medium, heavy) and **A B RT** for kicks. **Start** works as Enter in menus and pauses a fight; **Back** works as Esc. The pad works in the game's menus too.
+**Gamepad** (XInput: Xbox 360 / One / Series and compatibles). Controller 1 is player 1 and controller 2 is player 2. The D-pad or the left stick moves. The default buttons are **X Y RB** for punches (light, medium, heavy) and **A B RT** for kicks. **Start** works as Enter and **Back** as Esc. The pad works in the game's menus too.
 
 Keep the game's own control options set to **keyboard**: the pad sends the keys configured for each player.
 

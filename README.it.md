@@ -26,7 +26,6 @@ Farlo girare oggi è un'impresa: extender DOS, controllo del CD, configurazione 
 * **🎮 Gamepad**: XInput (Xbox e compatibili) per due giocatori, tasti rimappabili, croce e stick, funziona anche nei menu del gioco
 * **🎵 La colonna sonora del CD**, letta dalla tua immagine del disco e mixata con gli effetti originali, con volumi separati
 * **👹 Scorciatoia per Akuma**: il boss segreto con una combinazione di tasti, senza codice (facoltativa)
-* **⏸️ Pausa** con il tasto Pausa o con Start sul pad
 * **🌍 Multilingua**: italiano, inglese, portoghese, spagnolo (menu e setup)
 * **💿 Setup con un clic** da quasi ogni immagine (CUE/BIN, MDS/MDF, CCD/IMG, NRG, ISO + tracce MP3/OGG/FLAC/WAV), oppure da un'installazione esistente, anche con la patch ufficiale 1.5
 * **📁 Completamente portatile**: una cartella sola, solo percorsi relativi. Rinominala, spostala, mettila su una chiavetta.
@@ -89,9 +88,8 @@ ssf2t\
 | **F1**, oppure **Back + Start** sul pad | menu impostazioni (il gioco va in pausa) |
 | **Alt + Invio** | finestra / schermo intero senza bordi |
 | **F12** | screenshot |
-| **Pausa**, oppure **Start** sul pad | mette in pausa / riprende l'incontro |
 
-**Gamepad** (XInput: Xbox 360 / One / Series e compatibili). Il controller 1 è il giocatore 1, il 2 è il giocatore 2. Croce o stick sinistro per muoversi; di default **X Y RB** sono i pugni e **A B RT** i calci. **Start** = Invio nei menu e pausa durante l'incontro, **Back** = Esc. Il pad funziona anche nei menu del gioco. Nelle opzioni del gioco lascia i controlli su **tastiera**.
+**Gamepad** (XInput: Xbox 360 / One / Series e compatibili). Il controller 1 è il giocatore 1, il 2 è il giocatore 2. Croce o stick sinistro per muoversi; di default **X Y RB** sono i pugni e **A B RT** i calci. **Start** = Invio, **Back** = Esc. Il pad funziona anche nei menu del gioco. Nelle opzioni del gioco lascia i controlli su **tastiera**.
 
 ## Segreti della versione PC
 
