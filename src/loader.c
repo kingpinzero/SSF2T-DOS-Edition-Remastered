@@ -68,6 +68,9 @@ static uint8_t  g_port60, g_pic_mask = 0;
 static volatile uint8_t g_kq[KQ];
 static volatile LONG g_kq_r, g_kq_w;
 static void kq_push(uint8_t sc) { LONG w = g_kq_w; g_kq[w % KQ] = sc; InterlockedIncrement(&g_kq_w); }
+/* the Pause key: a real keyboard sends E1 1D 45 E1 9D C5 on press and nothing on release.
+   The game's keyboard handler turns it into its "pause" code, which toggles pause during a fight. */
+static void kq_push_pause(void) { static const uint8_t s[6] = { 0xe1, 0x1d, 0x45, 0xe1, 0x9d, 0xc5 }; for (int i = 0; i < 6; i++) kq_push(s[i]); }
 
 /* ------------------------------------------------------------------ memoria "DOS" finta (1 MB) */
 static uint8_t *g_dosmem;
@@ -294,6 +297,7 @@ static LRESULT CALLBACK wndproc(HWND h, UINT m, WPARAM w, LPARAM l)
         if (m == WM_SYSKEYDOWN && w == VK_RETURN && !(l & 0x40000000)) { set_fullscreen(!g_fullscreen); cfg_save(); return 0; }
         if (w == VK_F1 || w == VK_F12) return 0;
         if (g_menu_open) { if (isdown) menu_vk((int)w); return 0; }
+        if (w == VK_PAUSE) { if (isdown && !(l & 0x40000000)) kq_push_pause(); return 0; }
         int ext; uint8_t sc = sc_from_lparam(l, &ext);
         int up = (m == WM_KEYUP || m == WM_SYSKEYUP);
         if (m == WM_KEYDOWN && (l & 0x40000000)) return 0;   /* autorepeat: il gioco legge lo stato */
