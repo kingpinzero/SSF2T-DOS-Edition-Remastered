@@ -1,15 +1,15 @@
 # build output
 ssf2t.exe
-dist/
+/dist/
 *.o
 
 # everything the setup creates from YOUR disc: never commit game data
-game/
-cd/
-audio/
-screenshots/
-ssf2t.ini
-ssf2t.log
+/game/
+/cd/
+/audio/
+/screenshots/
+/ssf2t.ini
+/ssf2t.log
 *.EXE
 *.OVL
 *.DAT
