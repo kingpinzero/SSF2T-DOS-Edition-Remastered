@@ -109,7 +109,11 @@ static void pad_apply(int player, uint32_t now)
             if (!used) send_scan(arrows[i].sc, (now & arrows[i].m) != 0);
         }
     }
-    if ((diff & XB_START) && !(now & XB_BACK)) send_scan(0x1c, (now & XB_START) != 0);   /* Invio */
+    /* Start = Enter (menus) + Pause (pauses/resumes a fight, like START on a console; ignored elsewhere) */
+    if ((diff & XB_START) && !(now & XB_BACK)) {
+        send_scan(0x1c, (now & XB_START) != 0);
+        if (now & XB_START) kq_push_pause();
+    }
     /* Back = Esc, inviato al rilascio: cosi' Back+Start (menu F1) non manda Esc al gioco */
     if ((diff & XB_BACK) && !(now & XB_BACK)) {
         if (!g_back_combo[player]) { send_scan(0x01, 1); g_esc_up_at = GetTickCount() + 120; }

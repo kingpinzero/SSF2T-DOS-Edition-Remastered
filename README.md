@@ -95,10 +95,19 @@ ssf2t\
 | **F1**, or **Back + Start** on the pad | settings menu (the game pauses) |
 | **Alt + Enter** | window / borderless fullscreen |
 | **F12** | screenshot |
+| **Pause**, or **Start** on the pad | pause / resume a fight |
 
-**Gamepad** (XInput: Xbox 360 / One / Series and compatibles). Controller 1 is player 1 and controller 2 is player 2. The D-pad or the left stick moves. The default buttons are **X Y RB** for punches (light, medium, heavy) and **A B RT** for kicks. **Start** works as Enter and **Back** as Esc. The pad works in the game's menus too.
+**Gamepad** (XInput: Xbox 360 / One / Series and compatibles). Controller 1 is player 1 and controller 2 is player 2. The D-pad or the left stick moves. The default buttons are **X Y RB** for punches (light, medium, heavy) and **A B RT** for kicks. **Start** works as Enter in menus and pauses a fight; **Back** works as Esc. The pad works in the game's menus too.
 
 Keep the game's own control options set to **keyboard**: the pad sends the keys configured for each player.
+
+## Secrets of the PC version
+
+The original codes work, keyboard or pad:
+
+* **Play as Akuma**: on the player select screen, rest the cursor about 2 seconds each on **Ryu → T. Hawk → Guile → Cammy → Ryu**, then press **Jab** (light punch). Be quick between stops: the select screen has a time limit.
+* **"Super" (old) version of a character**: select with Jab, quickly enter the character's 4-direction code, then press Jab again. For example, Ryu is Right, Right, Right, Left.
+* **Colours**: each punch and kick button picks a different colour. Holding one or two buttons while choosing gives two more.
 
 ## Settings menu (F1)
 

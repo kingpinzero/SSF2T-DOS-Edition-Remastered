@@ -87,8 +87,17 @@ ssf2t\
 | **F1**, oppure **Back + Start** sul pad | menu impostazioni (il gioco va in pausa) |
 | **Alt + Invio** | finestra / schermo intero senza bordi |
 | **F12** | screenshot |
+| **Pausa**, oppure **Start** sul pad | mette in pausa / riprende l'incontro |
 
-**Gamepad** (XInput: Xbox 360 / One / Series e compatibili). Il controller 1 è il giocatore 1, il 2 è il giocatore 2. Croce o stick sinistro per muoversi; di default **X Y RB** sono i pugni e **A B RT** i calci. **Start** = Invio, **Back** = Esc. Il pad funziona anche nei menu del gioco. Nelle opzioni del gioco lascia i controlli su **tastiera**.
+**Gamepad** (XInput: Xbox 360 / One / Series e compatibili). Il controller 1 è il giocatore 1, il 2 è il giocatore 2. Croce o stick sinistro per muoversi; di default **X Y RB** sono i pugni e **A B RT** i calci. **Start** = Invio nei menu e pausa durante l'incontro, **Back** = Esc. Il pad funziona anche nei menu del gioco. Nelle opzioni del gioco lascia i controlli su **tastiera**.
+
+## Segreti della versione PC
+
+I codici originali funzionano, da tastiera o da pad:
+
+* **Giocare con Akuma**: nella selezione dei personaggi tieni il cursore circa 2 secondi su **Ryu → T. Hawk → Guile → Cammy → Ryu**, poi premi **pugno debole**. Non perdere tempo tra una tappa e l'altra: la selezione ha un tempo limite.
+* **Versione "Super" (vecchia) di un personaggio**: scegli col pugno debole, inserisci subito il codice a 4 direzioni del personaggio, poi di nuovo pugno debole. Per esempio, Ryu è Destra, Destra, Destra, Sinistra.
+* **Colori**: ogni pulsante di pugno e calcio dà un colore diverso. Tenere premuti uno o due pulsanti mentre scegli ne dà altri due.
 
 ## Menu impostazioni (F1)
 
