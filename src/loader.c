@@ -84,6 +84,11 @@ static uint8_t *g_thunks; static int g_nthunks;
 
 static void hook(uint32_t orig_va, hookfn fn, const char *name)
 {
+    {   /* test: SF2T_SKIPHOOK=name,name leaves those game functions unhooked */
+        const char *sk = getenv("SF2T_SKIPHOOK"); size_t n = strlen(name);
+        for (const char *q = sk; q && (q = strstr(q, name)); q += n)
+            if ((q == sk || q[-1] == ',') && (q[n] == ',' || !q[n])) { lg("hook %s skipped", name); return; }
+    }
     uint8_t *t = g_thunks + g_nthunks++ * 32, *p = t;
     *p++ = 0x60;                         /* pushad */
     *p++ = 0x9c;                         /* pushfd */
@@ -120,15 +125,16 @@ static int g_framelimit = 1;
 static int g_akuma_easy;          /* F1 > Game > Akuma: 1 = holding Back (pad) or Tab completes the secret code */
 static int g_akuma_hold[2];       /* set by the pad code each frame: player n holds Back */
 static volatile LONG g_menu_open;   /* menu F1 aperto (menu.h): gioco in pausa */
-static void present_limit(void)
+static void present_limit_ex(int always)
 {
     while (g_menu_open) Sleep(5);
-    if (g_framelimit) {
+    if (g_framelimit || always) {
         while (g_frames == g_last_present) { deliver_pending_safe(); WaitForSingleObject(g_vsync_evt, 2); }
     }
     deliver_pending_safe();
     g_last_present = g_frames;
 }
+static void present_limit(void) { present_limit_ex(0); }
 
 static void __cdecl h_clear_screen(REGS *r) { (void)r; memset(g_vga, 0, sizeof g_vga); }
 
@@ -150,7 +156,10 @@ static void __cdecl h_blit_rect(REGS *r)
 static void __cdecl h_blit_scroll(REGS *r)
 {
     (void)r;
-    present_limit();
+    /* fights are always paced at 70 Hz: version 1.0 has no other wait in its fight loop, and unpaced it reads
+       the controls thousands of times per game tick, so the press of a button is lost (normal attacks fail,
+       stage sounds retrigger nonstop) */
+    present_limit_ex(1);
     uint8_t *src = (uint8_t *)(G32(V->scroll_buf) + 4);
     uint32_t idx = G32(V->scroll_idx);
     src += *(uint32_t *)(G32(V->row_table) + idx * 4);
@@ -361,13 +370,19 @@ static DWORD WINAPI ui_thread(LPVOID p)
                 long f = strtol(q, (char **)&q, 10); if (*q == ',') q++;
                 if (f > last && f <= g_frames) {
                     char nm[64]; sprintf(nm, "memdump_%05ld.bin", f); FILE *o = fopen(nm, "wb");
-                    if (o) { fwrite(G(0x210000), 1, 0xe0000, o); fclose(o); }
+                    if (o) { fwrite(G(0x210000), 1, 0xf0000, o); fclose(o); }
                 }
                 if (!f) break;
             }
         }
         if (shot_every && g_frames / shot_every != last / shot_every && last >= 0) {
             char nm[64]; sprintf(nm, "shot_%05ld.bmp", (long)g_frames); save_bmp(nm);
+        }
+        {   /* test: SF2T_RAWSC=frame:byte,... pushes raw keyboard bytes (no automatic release) */
+            static long rf[64]; static int rb[64], rn = -1, ri;
+            if (rn < 0) { rn = 0; const char *e = getenv("SF2T_RAWSC");
+                while (e && *e && rn < 64) { char *q; rf[rn] = strtol(e, &q, 10); if (*q != ':') break; rb[rn++] = (int)strtol(q + 1, &q, 16); e = *q == ',' ? q + 1 : q; } }
+            while (ri < rn && g_frames >= rf[ri]) kq_push((uint8_t)rb[ri++]);
         }
         /* test: SF2T_AUTOKEY=frame:scancode,... preme e rilascia un tasto (scancode set 1, esadecimale) */
         {
