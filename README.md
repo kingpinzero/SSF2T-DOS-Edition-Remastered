@@ -1,0 +1,173 @@
+# SSF2T DOS Edition Remastered
+
+**The forgotten PC CD-ROM version of *Super Street Fighter II Turbo* (Eurocom / GameTek, 1995), running natively on modern Windows. No DOSBox, no compromises: its exclusive CD soundtrack plays, and gamepads, CRT filters, bezels and a full settings menu are added on top.**
+
+*[Leggimi in italiano](README.it.md)*
+
+![Title screen with the CRT filter and the example bezel](docs/screenshots/title.png)
+
+## Why this version matters
+
+The 1995 DOS port of *Super Street Fighter II Turbo* is one of the most unusual versions of the game, and one of the easiest to lose:
+
+* **🎵 A soundtrack you won't hear anywhere else.** The CD-ROM edition has its own arranged music, played as CD audio tracks. It isn't in the arcade original, the floppy release (which uses MIDI) or any later collection, and many players consider it one of the best soundtracks *Super Turbo* ever had.
+* **🥊 Giant sprites.** At the 320×200 DOS resolution the fighters fill much more of the screen than in other versions, which gives fights an in-your-face feel.
+* **🎨 Its own palettes.** Several colour choices differ from the original and give the port a look of its own.
+
+Running it today is a chore: DOS extender, CD checks, Sound Blaster setup, CD audio that emulators often get wrong, and a frame-rate bug in the options screen that has been there since 1995. **This project makes the original disc playable again with one click, and keeps it playable.** The game's own code and data are used unchanged, so what you see and hear is the 1995 version.
+
+## What the remaster adds
+
+![The F1 settings menu](docs/screenshots/settings_menu.png)
+
+* **⚙️ In-game settings menu (F1 or Back + Start)**, usable with keyboard or pad, with the game paused while it is open
+* **📺 Modern video**: Direct3D 11, window or borderless fullscreen (Alt + Enter), 4:3 / integer-scaled / stretched, and **Sharp, Smooth, Scanline and CRT** filters (curvature, phosphor mask, glow, vignette)
+* **🖼️ Artwork and bezels**: drop any PNG/JPG into `artwork`. Opaque images fill the sides; transparent bezels go over the game, with adjustable game size. An original cabinet example is included.
+* **🎮 Gamepads**: XInput (Xbox and compatibles) for two players, remappable buttons, D-pad and stick, and working game menus
+* **🎵 The CD soundtrack**, read from your own disc image and mixed with the original sound effects, with separate music and effects volume
+* **🌍 Multi-language**: English, Italiano, Português, Español (menu and setup)
+* **💿 One-click setup** from almost any disc image (CUE/BIN, MDS/MDF, CCD/IMG, NRG, ISO + MP3/OGG/FLAC/WAV tracks), or from an existing installation, including the official 1.5 patch
+* **📁 Fully portable**: one folder and relative paths only. Rename it, move it, put it on a USB stick.
+* **🐞 Fixes**: the 1995 options-screen speed bug is gone thanks to a proper frame limiter; F12 screenshots
+
+The game code runs unmodified. No game file is part of this project. **You need your own copy of the CD.**
+
+---
+
+## Quick start
+
+1. Download `ssf2t.zip` from the [Releases](../../releases) page, or [build it](#building), and extract it to any folder.
+2. Run **`ssf2t.exe`**. On the first run the setup asks for **your disc image**.
+3. Wait a few seconds while the game files are unpacked and the CD audio tracks are converted, then play.
+
+To run the setup again (for example with a better image), start `ssf2t.exe --setup`, or delete the `game` folder.
+
+### Supported disc images
+
+| Format | Notes |
+|---|---|
+| **.cue + .bin** | single-file or one file per track. Tracks can also be **WAV, MP3, OGG or FLAC** (`FILE "x.mp3" MP3` etc.) |
+| **.mds + .mdf** | Alcohol 120% |
+| **.ccd + .img** (+ .sub) | CloneCD |
+| **.nrg** | Nero (v1 and v2, DAO and TAO) |
+| **.iso + audio files** | a data-track ISO with the audio tracks next to it as WAV/MP3/OGG/FLAC. Any name works as long as it contains the track number (`Track 02.mp3`, `SF2 - 02.flac`…) |
+| **.bin / .img without a sheet** | data track only: the game works, but without music |
+
+The image must be the **CD version**. That is the one with the Red Book soundtrack; the floppy version uses MIDI and is not supported.
+
+**Already have an installed game folder?** Cancel the file picker. The setup then offers to copy an existing installation (for example one with the official **1.5 patch**), and afterwards asks for the disc image to take the music from.
+
+### Supported game versions
+
+| Version | `SF2TURBO.EXE` | |
+|---|---|---|
+| 1.0, original CD | 1,900,544 bytes, CRC32 `bf996840` | installed directly from the disc by the setup |
+| 1.5, official patch | 1,818,624 bytes, CRC32 `e656242b` | use an installed folder that already has the patch |
+
+Any other executable is rejected with a message showing its size and CRC. See [docs/PORTING.md](docs/PORTING.md) to add a version.
+
+---
+
+## Folder layout and portability
+
+Everything lives next to `ssf2t.exe`, and only **relative paths** are used. You can **rename or move the folder**, put it on a USB stick or another PC, and it keeps working.
+
+```
+ssf2t\
+  ssf2t.exe        the loader
+  ssf2t.ini        your settings (created on first change)
+  ssf2t.log        log of the last run (useful for bug reports)
+  artwork\         bezels / backgrounds (PNG, JPG, BMP)
+  screenshots\     F12 screenshots
+  game\            created by the setup: the game files (high scores are saved here too)
+  cd\              created by the setup: what the game sees on its "CD" (drive Q:)
+  audio\           created by the setup: one WAV per CD audio track + disc.txt
+```
+
+`game`, `cd` and `audio` are made from your own disc. Don't share them.
+
+---
+
+## Controls
+
+| Key | Action |
+|---|---|
+| **F1**, or **Back + Start** on the pad | settings menu (the game pauses) |
+| **Alt + Enter** | window / borderless fullscreen |
+| **F12** | screenshot |
+
+**Gamepad** (XInput: Xbox 360 / One / Series and compatibles). Controller 1 is player 1 and controller 2 is player 2. The D-pad or the left stick moves. The default buttons are **X Y RB** for punches (light, medium, heavy) and **A B RT** for kicks. **Start** works as Enter and **Back** as Esc. The pad works in the game's menus too.
+
+Keep the game's own control options set to **keyboard**: the pad sends the keys configured for each player.
+
+## Settings menu (F1)
+
+* **Video**: window or fullscreen; aspect (4:3, integer-scaled 4:3, stretch); filter (**Sharp**, **Smooth**, **Scanline**, **CRT**); scanline strength; curvature, phosphor mask, glow and vignette for CRT
+* **Artwork**: pick an image from the `artwork` folder, choose how it fits, set the game size (to line up with a bezel's window), and open the folder
+* **Audio**: music volume, effects volume
+* **Game**: **language** (English, Italiano, Português, Español), frame limiter
+* **Player 1 / 2 pad**: assign the six attacks to any button (A B X Y LB RB LT RT L3 R3)
+
+The language defaults to your Windows language and can be changed from the menu. The setup windows use it too.
+
+### Artwork and bezels
+Put images in the `artwork` folder and choose one in the menu. The folder is read again every time the menu opens.
+* An **opaque image** (for example a 16:9 picture) is drawn on both sides of the game.
+* A **PNG with transparency** (a bezel with a transparent "screen") is drawn **over** the game. If the hole is smaller than the screen, lower *Game size* until it fits. 16:9 bezels made for MAME or RetroArch with a 4:3 screen work.
+
+An original example, `example_cabinet.png`, is included. No third-party artwork is shipped or downloaded.
+
+## Command line
+
+| Option | Effect |
+|---|---|
+| `--setup [image or folder]` | run the setup again, optionally without the dialogs |
+| `NOSOUND`, `NOSFX`, `NOLEVELSFX` | passed to the game (`NOSOUND` also disables the CD music; `NOLEVELSFX` is 1.5 only) |
+
+---
+
+## Building
+
+You need a 32-bit (i686) MinGW-w64 GCC. The game is a 32-bit program loaded into the loader's own process, so the loader must be 32-bit too. It runs fine on 64-bit Windows.
+
+```sh
+# Linux (Debian/Ubuntu)
+sudo apt install gcc-mingw-w64-i686 make
+make            # -> ssf2t.exe
+make dist       # -> dist/ssf2t.zip
+
+# Windows: MSYS2, "MINGW32" shell
+pacman -S mingw-w64-i686-gcc make
+make CC=gcc
+```
+
+GitHub Actions builds every push and attaches `ssf2t.zip` to each release (`.github/workflows/build.yml`).
+
+The only dependencies are Windows system DLLs. Direct3D 11 and the XInput DLL are loaded at run time. Without them the loader falls back to GDI or runs without a gamepad.
+
+## How it works
+
+`ssf2t.exe` does not emulate a PC. It loads the game's original 32-bit executable (`SF2TURBO.EXE`, a Borland DPMI32 program) into a normal Windows process and replaces the DOS hardware the game expects:
+
+| The game expects… | The loader provides… |
+|---|---|
+| VGA mode 13h, palette ports | Direct3D 11 renderer (GDI fallback) with filters |
+| PIT timer, keyboard IRQs | timer and keyboard interrupts delivered to the game's own handlers |
+| HMI sound drivers (Sound Blaster, GUS…) | a 16-voice mixer playing the game's own samples |
+| MSCDEX + the CD's Red Book audio tracks | a virtual CD drive fed by your disc image |
+| DOS keyboard controls | XInput gamepads with remappable buttons |
+
+See **[docs/TECHNICAL.md](docs/TECHNICAL.md)** for the PE loading, interrupt and port emulation, the hooked game functions, the CD archive format (PKWARE DCL streams indexed by `IMAGE.DAT`) and the virtual CD.
+
+## Troubleshooting
+
+* **"Unknown version of SF2TURBO.EXE"**: the executable isn't one of the two supported builds. Check the size and CRC shown against the table above.
+* **No music**: the image had no audio tracks (plain ISO or BIN without a cue). Run `ssf2t.exe --setup` with a full image.
+* **The game says the CD is missing**: the `cd` folder is missing or empty. Run the setup again.
+* Anything else: look at `ssf2t.log`, and attach it if you open an issue.
+
+## Legal
+
+This project contains **no part of the game** and does not help you obtain it. It is an independent compatibility layer for people who own the original disc. *Super Street Fighter II Turbo* is © Capcom. The PC version was developed by Eurocom and published by GameTek. All trademarks belong to their owners. This project is not affiliated with or endorsed by any of them.
+
+Licence: MIT (see [LICENSE](LICENSE)). Third-party components are listed in [THIRD_PARTY.md](THIRD_PARTY.md).

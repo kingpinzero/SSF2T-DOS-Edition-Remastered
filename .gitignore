@@ -1,0 +1,37 @@
+# build output
+ssf2t.exe
+dist/
+*.o
+
+# everything the setup creates from YOUR disc: never commit game data
+game/
+cd/
+audio/
+screenshots/
+ssf2t.ini
+ssf2t.log
+*.EXE
+*.OVL
+*.DAT
+*.RES
+*.PCX
+*.SPR
+*.FRM
+*.MOV
+
+# disc images
+*.iso
+*.bin
+*.cue
+*.img
+*.ccd
+*.sub
+*.mdf
+*.mds
+*.nrg
+*.wav
+*.mp3
+*.ogg
+*.flac
+
+__pycache__/

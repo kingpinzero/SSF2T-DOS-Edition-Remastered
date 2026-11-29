@@ -1,0 +1,29 @@
+name: build
+
+on:
+  push:
+  pull_request:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  windows-x86:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install MinGW-w64 (i686)
+        run: sudo apt-get update && sudo apt-get install -y gcc-mingw-w64-i686 zip
+      - name: Build
+        run: make dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ssf2t
+          path: dist/ssf2t/
+      - name: Attach to release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" dist/ssf2t.zip --clobber
