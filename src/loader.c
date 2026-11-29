@@ -117,6 +117,8 @@ static void deliver_pending_safe(void) { if (g_vif && !g_in_irq) deliver_pending
  * Se il gioco presenta due schermate intere nello stesso frame a 70 Hz, si aspetta il successivo. */
 static volatile LONG g_last_present = -1;
 static int g_framelimit = 1;
+static int g_akuma_easy;          /* F1 > Game > Akuma: 1 = holding Back (pad) or Tab completes the secret code */
+static int g_akuma_hold[2];       /* set by the pad code each frame: player n holds Back */
 static volatile LONG g_menu_open;   /* menu F1 aperto (menu.h): gioco in pausa */
 static void present_limit(void)
 {
@@ -266,6 +268,20 @@ static volatile LONG g_exc_count;
 #include "gamepad.h"
 /* ------------------------------------------------------------------ finestra */
 static HWND g_hwnd;
+/* Akuma shortcut: while the player holds Back (or Tab on the keyboard) with the cursor on Ryu, the game's own
+   code state is set to "complete" (step 9, timer inside the window the game checks), so Jab then selects Akuma
+   exactly as if the code had been entered. Steps 0-9 only exist on the player select screen. */
+static void akuma_shortcut(void)
+{
+    if (!g_akuma_easy || !V || !g_base) return;
+    int tab = GetForegroundWindow() == g_hwnd && (GetAsyncKeyState(VK_TAB) & 0x8000);
+    for (int p = 0; p < 2; p++) {
+        if (!(g_akuma_hold[p] || tab)) continue;
+        uint32_t step = V->akuma_step + 2 * p, timer = V->akuma_timer + 2 * p;
+        if (G32(V->select_cursor + 4 * p) != 0 || G16(step) > 9) continue;
+        G16(step) = 9; G16(timer) = 0x500;
+    }
+}
 static int g_scale = 3;
 static volatile LONG g_quit;
 static int g_sfx_gain;          /* definito in sfx.h */
@@ -316,6 +332,7 @@ static DWORD WINAPI ui_thread(LPVOID p)
     WNDCLASSA wc = {0};
     wc.lpfnWndProc = wndproc; wc.hInstance = GetModuleHandleA(NULL);
     wc.lpszClassName = "SSF2T"; wc.hCursor = LoadCursor(NULL, IDC_ARROW);
+    wc.hIcon = LoadIconA(wc.hInstance, MAKEINTRESOURCEA(1));
     wc.hbrBackground = GetStockObject(BLACK_BRUSH);
     RegisterClassA(&wc);
     cfg_load();
@@ -338,6 +355,17 @@ static DWORD WINAPI ui_thread(LPVOID p)
     int exit_after = getenv("SF2T_EXIT") ? atoi(getenv("SF2T_EXIT")) : 0;
     for (;;) {
         MSG msg;
+        {   /* test: SF2T_MEMDUMP=frame,frame,... writes the game's data area (0x210000-0x2f0000) to memdump_<frame>.bin */
+            static const char *md; static int md_init; if (!md_init) { md = getenv("SF2T_MEMDUMP"); md_init = 1; }
+            if (md && last >= 0) for (const char *q = md; *q; ) {
+                long f = strtol(q, (char **)&q, 10); if (*q == ',') q++;
+                if (f > last && f <= g_frames) {
+                    char nm[64]; sprintf(nm, "memdump_%05ld.bin", f); FILE *o = fopen(nm, "wb");
+                    if (o) { fwrite(G(0x210000), 1, 0xe0000, o); fclose(o); }
+                }
+                if (!f) break;
+            }
+        }
         if (shot_every && g_frames / shot_every != last / shot_every && last >= 0) {
             char nm[64]; sprintf(nm, "shot_%05ld.bmp", (long)g_frames); save_bmp(nm);
         }
@@ -411,6 +439,7 @@ static DWORD WINAPI ui_thread(LPVOID p)
             ReleaseDC(g_hwnd, dc);
         }
         pad_poll();
+        akuma_shortcut();
         MsgWaitForMultipleObjects(0, NULL, FALSE, 5, QS_ALLINPUT);
     }
     return 0;
