@@ -137,7 +137,7 @@ I codici originali funzionano, da tastiera o da pad:
 La lingua parte da quella di Windows e si cambia dal menu; la usa anche il setup.
 
 ### Artwork e cornici
-Un'**immagine opaca** viene disegnata ai lati del gioco. Un **PNG con trasparenza** (cornice con lo "schermo" trasparente) va **sopra** il gioco: se il foro è più piccolo, riduci *Dimensione gioco*. Vanno bene le cornici 16:9 di MAME/RetroArch con schermo 4:3. È incluso un esempio originale (`example_cabinet.png`); nessuna cornice di terzi viene inclusa o scaricata.
+Un'**immagine opaca** viene disegnata ai lati del gioco. Un **PNG con trasparenza** (cornice con lo "schermo" trasparente) va **sopra** il gioco: se il foro è più piccolo, riduci *Dimensione gioco*. Vanno bene le cornici 16:9 di MAME/RetroArch con schermo 4:3. Sono inclusi due esempi originali (`example_cabinet.png` ed `example_panels.png`, fatto per i pannelli delle mosse); nessuna cornice di terzi viene inclusa o scaricata.
 
 ## Riga di comando
 
