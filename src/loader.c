@@ -121,6 +121,8 @@ static volatile LONG g_last_present = -1;
 static int g_framelimit = 1;
 static int g_akuma_easy;          /* F1 > Game > Akuma: 1 = holding Back (pad) or Tab completes the secret code */
 static int g_akuma_hold[2];       /* set by the pad code each frame: player n holds Back */
+static int g_super_easy;          /* F1 > Game > Super characters: 1 = holding Start (pad) or Backspace while selecting */
+static int g_super_hold[2];       /* player n holds Start */
 static volatile LONG g_menu_open;   /* menu F1 aperto (menu.h): gioco in pausa */
 /* closing the window (X, Alt+F4): the game thread saves the high scores and the configuration (keys and
    options changed in the game's menus) the way "Exit to DOS" does, then quits */
@@ -302,11 +304,32 @@ static void akuma_shortcut(void)
         G16(step) = 9; G16(timer) = 0x500;
     }
 }
+/* Super shortcut: right after a selection the game listens for the Super code (Jab, 4 directions, Jab, about
+   one second). While the player holds Start (or Backspace), the code for the character under the cursor is put in
+   the game's own buffer, read from the game's own table: the game then checks it and picks the Super version,
+   with its voice sample, exactly as if the code had been typed. */
+static void super_shortcut(void)
+{
+    if (!g_super_easy || !V || !g_base) return;
+    int bs = GetForegroundWindow() == g_hwnd && (GetAsyncKeyState(VK_BACK) & 0x8000);
+    for (int p = 0; p < 2; p++) {
+        if (!(g_super_hold[p] || bs)) continue;
+        uint32_t cnt = V->super_count + 2 * p, buf = V->super_count + 0xc + 0xc * p;
+        uint32_t ch = G32(V->select_cursor + 4 * p);
+        uint16_t n = G16(cnt);
+        if (ch > 15 || n == 0 || n == 7 || G16(V->colour + 2 * p) >= 8) continue;
+        for (int i = 0; i < 5; i++) G16(buf + 2 + 2 * i) = G8(V->super_table + 5 * ch + i);
+        G16(buf + 12) = 0x10;
+        G16(cnt) = 7;
+        static int nlog; if (nlog++ < 8) lg("Super shortcut: player %d, character %u", p + 1, ch);
+    }
+}
 static int g_scale = 3;
 static volatile LONG g_quit;
 static int g_sfx_gain;          /* definito in sfx.h */
 #include "video_d3d.h"
 #include "artwork.h"
+#include "panels.h"
 #include "menu.h"
 
 static char g_base_dir[MAX_PATH];   /* folder of ssf2t.exe: everything is relative to it */
@@ -408,6 +431,13 @@ static DWORD WINAPI ui_thread(LPVOID p)
                 while (e && *e && wn < 16) { char *q; wa[wn] = strtoul(e, &q, 16); wv[wn++] = -1; if (q == e) break; e = *q == ',' ? q + 1 : q; } }
             if (V && g_base) for (int i = 0; i < wn; i++) { int v = G8(wa[i]); if (v != wv[i]) { wv[i] = v; lg("WATCH f%ld %06x=%02x", (long)g_frames, wa[i], v); } }
         }
+        {   /* test: SF2T_POKE=frame:addr:word,... writes a game word at that frame */
+            static long pf[32]; static uint32_t pa[32], pv[32]; static int pn = -1, pi;
+            if (pn < 0) { pn = 0; const char *e = getenv("SF2T_POKE");
+                while (e && *e && pn < 32) { char *q; pf[pn] = strtol(e, &q, 10); if (*q != ':') break; pa[pn] = strtoul(q + 1, &q, 16); if (*q != ':') break;
+                    pv[pn++] = strtoul(q + 1, &q, 16); e = *q == ',' ? q + 1 : q; } }
+            while (V && g_base && pi < pn && g_frames >= pf[pi]) { G16(pa[pi]) = (uint16_t)pv[pi]; lg("POKE f%ld %06x=%04x", (long)g_frames, pa[pi], pv[pi]); pi++; }
+        }
         {   /* test: SF2T_RAWSC=frame:byte,... pushes raw keyboard bytes (no automatic release) */
             static long rf[64]; static int rb[64], rn = -1, ri;
             if (rn < 0) { rn = 0; const char *e = getenv("SF2T_RAWSC");
@@ -485,6 +515,7 @@ static DWORD WINAPI ui_thread(LPVOID p)
         }
         pad_poll();
         akuma_shortcut();
+        super_shortcut();
         MsgWaitForMultipleObjects(0, NULL, FALSE, 5, QS_ALLINPUT);
     }
     return 0;
