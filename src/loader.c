@@ -375,6 +375,12 @@ static DWORD WINAPI ui_thread(LPVOID p)
         if (shot_every && g_frames / shot_every != last / shot_every && last >= 0) {
             char nm[64]; sprintf(nm, "shot_%05ld.bmp", (long)g_frames); save_bmp(nm);
         }
+        {   /* test: SF2T_WATCH=addr,addr,... logs every change of those game bytes, with the frame */
+            static uint32_t wa[16]; static int wn = -1; static int wv[16];
+            if (wn < 0) { wn = 0; const char *e = getenv("SF2T_WATCH");
+                while (e && *e && wn < 16) { char *q; wa[wn] = strtoul(e, &q, 16); wv[wn++] = -1; if (q == e) break; e = *q == ',' ? q + 1 : q; } }
+            if (V && g_base) for (int i = 0; i < wn; i++) { int v = G8(wa[i]); if (v != wv[i]) { wv[i] = v; lg("WATCH f%ld %06x=%02x", (long)g_frames, wa[i], v); } }
+        }
         {   /* test: SF2T_RAWSC=frame:byte,... pushes raw keyboard bytes (no automatic release) */
             static long rf[64]; static int rb[64], rn = -1, ri;
             if (rn < 0) { rn = 0; const char *e = getenv("SF2T_RAWSC");
