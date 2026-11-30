@@ -22,7 +22,7 @@ enum {
     S_ERR_VERSION,
     S_SETUP_TITLE, S_SETUP_WELCOME, S_SETUP_PICK, S_SETUP_FILTER_IMG, S_SETUP_FILTER_ALL,
     S_SETUP_ASK_FOLDER, S_SETUP_PICK_FOLDER, S_SETUP_ASK_AUDIO,
-    S_SETUP_STEP_READ, S_SETUP_STEP_EXTRACT, S_SETUP_STEP_AUDIO, S_SETUP_STEP_COPY,
+    S_SETUP_STEP_READ, S_SETUP_STEP_EXTRACT, S_SETUP_STEP_AUDIO, S_SETUP_STEP_COPY, S_SETUP_STEP_PATCH,
     S_SETUP_DONE, S_SETUP_DONE_NOAUDIO, S_SETUP_FAILED,
     S_E_OPEN, S_E_FORMAT, S_E_NODATA, S_E_NOGAME, S_E_WRITE, S_E_ISO,
     S_COUNT
@@ -119,6 +119,7 @@ static const char *g_str[S_COUNT][L_COUNT] = {
     [S_SETUP_STEP_EXTRACT] = { "Estrazione dei file del gioco: %d di %d", "Extracting game files: %d of %d", "Extraindo arquivos do jogo: %d de %d", "Extrayendo archivos del juego: %d de %d" },
     [S_SETUP_STEP_AUDIO] = { "Preparazione delle tracce audio: %d di %d", "Preparing audio tracks: %d of %d", "Preparando faixas de \xc3\xa1udio: %d de %d", "Preparando pistas de audio: %d de %d" },
     [S_SETUP_STEP_COPY] = { "Copia dei file del gioco: %d", "Copying game files: %d", "Copiando arquivos do jogo: %d", "Copiando archivos del juego: %d" },
+    [S_SETUP_STEP_PATCH] = { "Applicazione delle patch ufficiali (cartella patches)...", "Applying the official patches (patches folder)...", "Aplicando os patches oficiais (pasta patches)...", "Aplicando los parches oficiales (carpeta patches)..." },
     [S_SETUP_DONE] = { "Installazione completata (%s). Buon divertimento!", "Setup complete (%s). Have fun!", "Instala\xc3\xa7\xc3\xa3o conclu\xc3\xad" "da (%s). Divirta-se!", "Instalaci\xc3\xb3n completada (%s). \xc2\xa1" "Divi\xc3\xa9rtete!" },
     [S_SETUP_DONE_NOAUDIO] = { "Installazione completata (%s), ma senza musica: nessuna traccia audio trovata.",
                                "Setup complete (%s), but without music: no audio tracks found.",

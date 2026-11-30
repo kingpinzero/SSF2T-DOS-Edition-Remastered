@@ -27,7 +27,7 @@ Running it today is a chore: DOS extender, CD checks, Sound Blaster setup, CD au
 * **🎵 The CD soundtrack**, read from your own disc image and mixed with the original sound effects, with separate music and effects volume
 * **👹 Akuma shortcut**: pick the secret boss with one button combination, no code needed (optional)
 * **🌍 Multi-language**: English, Italiano, Português, Español (menu and setup)
-* **💿 One-click setup** from almost any disc image (CUE/BIN, MDS/MDF, CCD/IMG, NRG, ISO + MP3/OGG/FLAC/WAV tracks), or from an existing installation, including the official 1.5 patch
+* **💿 One-click setup** from almost any disc image (CUE/BIN, MDS/MDF, CCD/IMG, NRG, ISO + MP3/OGG/FLAC/WAV tracks), or from an existing installation, **and the official 1.5 / 1.6 patches applied automatically**
 * **📁 Fully portable**: one folder and relative paths only. Rename it, move it, put it on a USB stick.
 * **🐞 Fixes**: the 1995 options-screen speed bug is gone thanks to a proper frame limiter; F12 screenshots
 
@@ -56,14 +56,35 @@ To run the setup again (for example with a better image), start `ssf2t.exe --set
 
 The image must be the **CD version**. That is the one with the Red Book soundtrack; the floppy version uses MIDI and is not supported.
 
-**Already have an installed game folder?** Cancel the file picker. The setup then offers to copy an existing installation (for example one with the official **1.5 patch**), and afterwards asks for the disc image to take the music from.
+**Already have an installed game folder?** Cancel the file picker. The setup then offers to copy an existing installation (for example one already patched to **1.6**), and afterwards asks for the disc image to take the music from.
 
 ### Supported game versions
 
 | Version | `SF2TURBO.EXE` | |
 |---|---|---|
-| 1.0, original CD | 1,900,544 bytes, CRC32 `bf996840` | installed directly from the disc by the setup |
-| 1.5, official patch | 1,818,624 bytes, CRC32 `e656242b` | use an installed folder that already has the patch |
+| 1.0, original CD (US) | 1,900,544 bytes, CRC32 `bf996840` | installed from the disc by the setup |
+| 1.5, official US patch | 1,908,736 bytes, CRC32 `8720f0dc` | 1.0 + the 1.5 patch |
+| 1.6, official patch | 1,818,624 bytes, CRC32 `e656242b` | 1.5 + the 1.6 patch: **recommended** |
+
+### Official patches: the `patches` folder
+
+Version 1.0 has bugs that the official patches fix, Akuma's included. The 1.5 patch also adds the MIDI music, the sound card setup and more. Put the patches in a **`patches`** folder next to `ssf2t.exe`, exactly as you downloaded them. They are free on [PCGamingWiki](https://www.pcgamingwiki.com/wiki/Super_Street_Fighter_II_Turbo). The setup applies them automatically, in the right order:
+
+```
+ssf2t\
+  patches\
+    ssf2t.zip                  1.0 -> 1.5 (US)
+    SF2TUSC6.ZIP               1.5 -> 1.6
+    pat-01643-ssf2tukc5.7z     1.0 -> 1.5 (UK)
+    pat-01643-ssf2tukc6.7z     1.5 -> 1.6
+```
+
+* `.zip`, `.7z`, self-extracting `.exe` and plain `PATCH.RTP` files are all read, also archives inside archives.
+* Each patch carries checksums of the files it starts from, so the loader picks only the ones that fit your files and chains them (1.0 → 1.5 → 1.6). The others are skipped and nothing is touched. A patch is applied whole or not at all.
+* Patches added later are applied at the next start, with no need to run the setup again. `ssf2t.log` lists what was applied.
+* The patches are read by the loader's own RTPatch reader, and the result is identical, byte for byte, to the original DOS `PATCH.EXE`.
+
+The UK 1.5 patch is for the UK disc. Only the US disc has been tested so far: if you have a UK disc and it is not recognised, please open an issue with the size and CRC shown in the message.
 
 Any other executable is rejected with a message showing its size and CRC. See [docs/PORTING.md](docs/PORTING.md) to add a version.
 
@@ -132,7 +153,7 @@ An original example, `example_cabinet.png`, is included. No third-party artwork 
 | Option | Effect |
 |---|---|
 | `--setup [image or folder]` | run the setup again, optionally without the dialogs |
-| `NOSOUND`, `NOSFX`, `NOLEVELSFX` | passed to the game (`NOSOUND` also disables the CD music; `NOLEVELSFX` is 1.5 only) |
+| `NOSOUND`, `NOSFX`, `NOLEVELSFX` | passed to the game (`NOSOUND` also disables the CD music; `NOLEVELSFX` needs the 1.5 or 1.6 patch) |
 
 ---
 

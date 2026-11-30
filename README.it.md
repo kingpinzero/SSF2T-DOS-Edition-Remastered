@@ -27,7 +27,7 @@ Farlo girare oggi è un'impresa: extender DOS, controllo del CD, configurazione 
 * **🎵 La colonna sonora del CD**, letta dalla tua immagine del disco e mixata con gli effetti originali, con volumi separati
 * **👹 Scorciatoia per Akuma**: il boss segreto con una combinazione di tasti, senza codice (facoltativa)
 * **🌍 Multilingua**: italiano, inglese, portoghese, spagnolo (menu e setup)
-* **💿 Setup con un clic** da quasi ogni immagine (CUE/BIN, MDS/MDF, CCD/IMG, NRG, ISO + tracce MP3/OGG/FLAC/WAV), oppure da un'installazione esistente, anche con la patch ufficiale 1.5
+* **💿 Setup con un clic** da quasi ogni immagine (CUE/BIN, MDS/MDF, CCD/IMG, NRG, ISO + tracce MP3/OGG/FLAC/WAV), oppure da un'installazione esistente, **con le patch ufficiali 1.5 / 1.6 applicate in automatico**
 * **📁 Completamente portatile**: una cartella sola, solo percorsi relativi. Rinominala, spostala, mettila su una chiavetta.
 * **🐞 Correzioni**: niente più bug di velocità della schermata opzioni grazie al limitatore di frame; screenshot con F12
 
@@ -54,14 +54,35 @@ Per rifare il setup: `ssf2t.exe --setup`, oppure cancella la cartella `game`.
 
 Serve la **versione CD**, quella con la colonna sonora audio. La versione floppy usa la MIDI e non è supportata.
 
-**Hai già una cartella con il gioco installato?** Premi Annulla nella scelta del file: il setup propone di copiare un'installazione esistente (anche con la **patch 1.5** ufficiale) e poi chiede l'immagine del disco da cui prendere la musica.
+**Hai già una cartella con il gioco installato?** Premi Annulla nella scelta del file: il setup propone di copiare un'installazione esistente (anche già aggiornata alla **1.6**) e poi chiede l'immagine del disco da cui prendere la musica.
 
 ### Versioni del gioco supportate
 
 | Versione | `SF2TURBO.EXE` | |
 |---|---|---|
-| 1.0, CD originale | 1.900.544 byte, CRC32 `bf996840` | installata direttamente dal disco dal setup |
-| 1.5, patch ufficiale | 1.818.624 byte, CRC32 `e656242b` | da una cartella installata già patchata |
+| 1.0, CD originale (US) | 1.900.544 byte, CRC32 `bf996840` | installata dal disco dal setup |
+| 1.5, patch ufficiale US | 1.908.736 byte, CRC32 `8720f0dc` | 1.0 + patch 1.5 |
+| 1.6, patch ufficiale | 1.818.624 byte, CRC32 `e656242b` | 1.5 + patch 1.6: **consigliata** |
+
+### Patch ufficiali: la cartella `patches`
+
+La versione 1.0 ha dei bug che le patch ufficiali correggono, compresi quelli di Akuma. La 1.5 aggiunge anche le musiche MIDI, il setup delle schede audio e altro. Metti le patch in una cartella **`patches`** accanto a `ssf2t.exe`, così come le hai scaricate. Si trovano gratis su [PCGamingWiki](https://www.pcgamingwiki.com/wiki/Super_Street_Fighter_II_Turbo). Il setup le applica da solo, nell'ordine giusto:
+
+```
+ssf2t\
+  patches\
+    ssf2t.zip                  1.0 -> 1.5 (US)
+    SF2TUSC6.ZIP               1.5 -> 1.6
+    pat-01643-ssf2tukc5.7z     1.0 -> 1.5 (UK)
+    pat-01643-ssf2tukc6.7z     1.5 -> 1.6
+```
+
+* Legge `.zip`, `.7z`, `.exe` autoestraenti e file `PATCH.RTP`, anche archivi dentro altri archivi.
+* Ogni patch contiene i checksum dei file da cui parte. Il loader sceglie solo quelle adatte ai tuoi file e le applica in catena (1.0 → 1.5 → 1.6). Le altre le salta senza toccare niente, e una patch si applica tutta o per niente.
+* Le patch aggiunte dopo vengono applicate al successivo avvio, senza rifare il setup. `ssf2t.log` dice cosa è stato applicato.
+* Le patch le legge il lettore RTPatch del loader, e il risultato è identico, byte per byte, a quello del `PATCH.EXE` originale per DOS.
+
+La patch 1.5 UK è per il disco inglese. Finora è stato provato solo il disco US: se hai un disco UK e non viene riconosciuto, apri una segnalazione con dimensione e CRC mostrati nel messaggio.
 
 ## Cartelle e portabilità
 

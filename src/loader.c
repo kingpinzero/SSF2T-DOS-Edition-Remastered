@@ -122,9 +122,22 @@ static int g_framelimit = 1;
 static int g_akuma_easy;          /* F1 > Game > Akuma: 1 = holding Back (pad) or Tab completes the secret code */
 static int g_akuma_hold[2];       /* set by the pad code each frame: player n holds Back */
 static volatile LONG g_menu_open;   /* menu F1 aperto (menu.h): gioco in pausa */
+/* closing the window (X, Alt+F4): the game thread saves the high scores and the configuration (keys and
+   options changed in the game's menus) the way "Exit to DOS" does, then quits */
+static volatile LONG g_close_req;
+static void game_close_check(void)
+{
+    if (!g_close_req || !V || !g_base) return;
+    lg("closing: saving high scores and configuration");
+    ((void (*)(void))G(V->fn_save_hiscores))();
+    ((void (*)(void))G(V->fn_save_config))();
+    lg("closed");
+    ExitProcess(0);
+}
 static void present_limit_ex(int always)
 {
-    while (g_menu_open) Sleep(5);
+    game_close_check();
+    while (g_menu_open) { Sleep(5); game_close_check(); }
     if (g_framelimit || always) {
         while (g_frames == g_last_present) { deliver_pending_safe(); WaitForSingleObject(g_vsync_evt, 2); }
     }
@@ -170,6 +183,7 @@ static void __cdecl h_blit_scroll(REGS *r)
 static void __cdecl h_vsync(REGS *r)
 {
     (void)r;
+    game_close_check();
     /* aspetta il prossimo "retrace" a 70 Hz, consegnando nel frattempo gli IRQ */
     while (g_menu_open) Sleep(5);     /* menu F1 aperto: gioco in pausa */
     LONG f = g_frames;
@@ -311,22 +325,31 @@ static uint8_t sc_from_lparam(LPARAM lp, int *ext) { *ext = (lp >> 24) & 1; retu
 static LRESULT CALLBACK wndproc(HWND h, UINT m, WPARAM w, LPARAM l)
 {
     switch (m) {
-    case WM_CLOSE: g_quit = 1; lg("finestra chiusa: uscita"); ExitProcess(0);
+    case WM_CLOSE:
+        lg("window closed");
+        if (V && g_base && !g_close_req) { g_close_req = 1; SetTimer(h, 77, 2000, NULL); return 0; }   /* the game thread saves and exits */
+        g_quit = 1; ExitProcess(0);
+    case WM_TIMER: if (w == 77) { lg("closing: the game did not answer, quitting without saving"); ExitProcess(0); } break;
     case WM_KEYDOWN: case WM_SYSKEYDOWN: case WM_KEYUP: case WM_SYSKEYUP: {
         int isdown = (m == WM_KEYDOWN || m == WM_SYSKEYDOWN);
         if (isdown && w == VK_F1 && !(l & 0x40000000)) { menu_set_open(!g_menu_open); return 0; }
         if (isdown && w == VK_F12 && !(l & 0x40000000)) { screenshot(); return 0; }
         if (m == WM_SYSKEYDOWN && w == VK_RETURN && !(l & 0x40000000)) { set_fullscreen(!g_fullscreen); cfg_save(); return 0; }
+        if (m == WM_SYSKEYDOWN && w == VK_F4) { PostMessageA(h, WM_CLOSE, 0, 0); return 0; }
         if (w == VK_F1 || w == VK_F12) return 0;
         if (g_menu_open) { if (isdown) menu_vk((int)w); return 0; }
         if (w == VK_PAUSE) return 0;   /* not passed on: sending the game its pause code broke version 1.0's controls */
         int ext; uint8_t sc = sc_from_lparam(l, &ext);
         int up = (m == WM_KEYUP || m == WM_SYSKEYUP);
-        if (m == WM_KEYDOWN && (l & 0x40000000)) return 0;   /* autorepeat: il gioco legge lo stato */
+        if ((m == WM_KEYDOWN || m == WM_SYSKEYDOWN) && (l & 0x40000000)) return 0;   /* autorepeat: il gioco legge lo stato */
         if (ext) kq_push(0xe0);
         kq_push(sc | (up ? 0x80 : 0));
         return 0;
     }
+    /* Alt+letter would reach DefWindowProc as a menu shortcut and Windows would ding: the game reads Alt itself */
+    case WM_SYSCHAR: case WM_CHAR: return 0;
+    case WM_MENUCHAR: return MAKELRESULT(0, MNC_CLOSE);
+    case WM_SYSCOMMAND: if ((w & 0xfff0) == SC_KEYMENU) return 0; break;
     case WM_PAINT: { PAINTSTRUCT ps; BeginPaint(h, &ps); EndPaint(h, &ps); return 0; }
     }
     return DefWindowProcA(h, m, w, l);
@@ -374,6 +397,10 @@ static DWORD WINAPI ui_thread(LPVOID p)
         }
         if (shot_every && g_frames / shot_every != last / shot_every && last >= 0) {
             char nm[64]; sprintf(nm, "shot_%05ld.bmp", (long)g_frames); save_bmp(nm);
+        }
+        {   /* test: SF2T_CLOSEAT=frame closes the window like the X button */
+            static long ca = -2; if (ca == -2) { const char *e = getenv("SF2T_CLOSEAT"); ca = e ? atol(e) : -1; }
+            if (ca > 0 && g_frames >= ca) { ca = -1; PostMessageA(g_hwnd, WM_CLOSE, 0, 0); }
         }
         {   /* test: SF2T_WATCH=addr,addr,... logs every change of those game bytes, with the frame */
             static uint32_t wa[16]; static int wn = -1; static int wv[16];
@@ -957,6 +984,10 @@ int main(int argc, char **argv)
     if (force_setup || GetFileAttributesA(exe_path) == INVALID_FILE_ATTRIBUTES) {
         if (!setup_main(g_base_dir, setup_src)) return 1;
         if (getenv("SF2T_SETUP_ONLY")) return 0;
+    }
+    {   /* patches dropped in later are applied at the next start, no new setup needed */
+        int n = patches_apply(g_base_dir, game_dir);
+        if (n) lg("%d patch(es) applied at start", n);
     }
     SetCurrentDirectoryA(game_dir);
     fix_resource_cfg();

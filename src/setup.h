@@ -46,6 +46,8 @@ static int write_file(const char *path, const void *data, size_t n)
     return ok;
 }
 
+#include "rtpatch.h"
+
 /* ------------------------------------------------------------------ ISO9660 */
 typedef struct { const DTRACK *t; uint32_t root_lba, root_len; } ISOFS;
 typedef struct { char name[64]; uint32_t lba, size; int dir; } ISOENT;
@@ -209,7 +211,7 @@ static void write_defaults(const char *game)
 }
 
 /* ------------------------------------------------------------------ the actual work */
-typedef struct { char base[MAX_PATH], image[MAX_PATH], folder[MAX_PATH]; int ok, audio_tracks; char err[512], ver[64]; } SETUPJOB;
+typedef struct { char base[MAX_PATH], image[MAX_PATH], folder[MAX_PATH]; int ok, audio_tracks, patches; char err[512], ver[64]; } SETUPJOB;
 
 static int setup_from_image(SETUPJOB *j, int want_game)
 {
@@ -310,6 +312,9 @@ static DWORD WINAPI setup_worker(LPVOID arg)
             snprintf(p, MAX_PATH, "%s\\audio\\disc.txt", j->base); write_file(p, "data 5559\n", 10);
         }
     } else if (!setup_from_image(j, 1)) goto done;
+    /* official patches the user put in the patches folder (1.0 -> 1.5 -> 1.6) */
+    setup_status("%s", T(S_SETUP_STEP_PATCH));
+    j->patches = patches_apply(j->base, game);
     /* identify the executable we ended up with */
     {
         FILE *f = fopen(exe, "rb");

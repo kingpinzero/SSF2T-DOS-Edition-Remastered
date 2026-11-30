@@ -24,10 +24,11 @@ typedef struct {
     /* player select, Akuma code: per-player words (P2 = P1 + 2) holding the code timer and the code step
        (9 = code complete, Jab on Ryu then picks Akuma); P1 cursor (dword, P2 = P1 + 4, 0 = Ryu) */
     uint32_t akuma_timer, akuma_step, select_cursor;
+    uint32_t fn_save_hiscores, fn_save_config;   /* what "Exit to DOS" calls before quitting */
 } GAMEVER;
 
 static const GAMEVER g_versions[] = {
-    {   "1.5 (patched CD)", 1818624, 0xe656242bu,
+    {   "1.6 (official patches 1.5 + 1.6)", 1818624, 0xe656242bu,
         0x115384, 0x115614, 0x13e260, 0x13e394, 0x13e3c8,
         0x1420f8,
         0x155fa2, 0x15602f, 0x15654b, 0x156578, 0x1566bd,
@@ -37,7 +38,20 @@ static const GAMEVER g_versions[] = {
         0x21fab1, 0x21fb31, 0x22cfe4, 0x22cfee, 0x2dfbc0,
         0x232728, 0x23272a,
         0x2dfce0, 1,
-        0x2c93e6, 0x2c93ea, 0x2c83a4 },
+        0x2c93e6, 0x2c93ea, 0x2c83a4,
+        0x154d70, 0x145984 },
+    {   "1.5 (official US patch)", 1908736, 0x8720f0dcu,
+        0x115c84, 0x115f14, 0x142938, 0x142a58, 0x142a8b,
+        0x146e70,
+        0x15b21e, 0x15b2ab, 0x15b7c7, 0x15b7f4, 0x15b939,
+        0x2036af, 0x2037b8, 0x2038a5, 0x20391f, 0x203a2f, 0x203bb4, 0x203cb5, 0x203cf6, 0x203d30, 0x203d6b,
+        0x22e44c, 0x22e544, 0x22e548, 0x22f87c, 0x2eee44, 0x2f585c,
+        0x230668, 0x2d94b0,
+        0x230681, 0x230701, 0x23e464, 0x23e46e, 0x2f1060,
+        0x243bc8, 0x243bca,
+        0x2f1180, 1,
+        0x2da886, 0x2da88a, 0x2d9844,
+        0x15a00f, 0x14a7b8 },
     {   "1.0 (original CD)", 1900544, 0xbf996840u,
         0x140d29, 0x1412a1, 0x1410d1, 0x1411f1, 0x141224,
         0x1452e1,
@@ -48,7 +62,8 @@ static const GAMEVER g_versions[] = {
         0x22f2f9, 0x22f379, 0x23ce8c, 0x23ce96, 0x2f01a4,
         0x242588, 0x24258a,
         0x2f02bc, 0,
-        0x2d8156, 0x2d815a, 0x2d7114 },
+        0x2d8156, 0x2d815a, 0x2d7114,
+        0x157f63, 0x148a74 },
 };
 static const GAMEVER *V;
 
