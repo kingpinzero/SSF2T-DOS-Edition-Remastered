@@ -66,7 +66,7 @@ Serve la **versione CD**, quella con la colonna sonora audio. La versione floppy
 
 ### Patch ufficiali: la cartella `patches`
 
-La versione 1.0 ha dei bug che le patch ufficiali correggono, compresi quelli di Akuma. La 1.5 aggiunge anche le musiche MIDI, il setup delle schede audio e altro. Metti le patch in una cartella **`patches`** accanto a `ssf2t.exe`, così come le hai scaricate. Si trovano gratis su [PCGamingWiki](https://www.pcgamingwiki.com/w/index.php?search=Super+Street+Fighter+II+Turbo). Il setup le applica da solo, nell'ordine giusto:
+La versione 1.0 ha dei bug che le patch ufficiali correggono, compresi quelli di Akuma. La 1.5 aggiunge anche le musiche MIDI, il setup delle schede audio e altro. Metti le patch in una cartella **`patches`** accanto a `ssf2t.exe`, così come le hai scaricate. Si trovano gratis su [PCGamingWiki](https://www.pcgamingwiki.com/wiki/Super_Street_Fighter_II_Turbo). Il setup le applica da solo, nell'ordine giusto:
 
 ```
 ssf2t\
