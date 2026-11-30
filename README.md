@@ -176,6 +176,15 @@ See **[docs/TECHNICAL.md](docs/TECHNICAL.md)** for the PE loading, interrupt and
 * **The game says the CD is missing**: the `cd` folder is missing or empty. Run the setup again.
 * Anything else: look at `ssf2t.log`, and attach it if you open an issue.
 
+## Stay updated
+
+New versions are published on the [Releases](../../releases) page. To get notified automatically, add this project to **[KZ Release Tracker](https://github.com/kingpinzero/kz-release-tracker)**: a small portable Windows app, from the same author, that follows the latest release of the projects you care about (GitHub, GitLab, Codeberg, Gitea/Forgejo) and tells you when a new one comes out. No account, no token.
+
+## More projects by the same author
+
+* **[KZ Release Tracker](https://github.com/kingpinzero/kz-release-tracker)**: one place to follow the releases of all your ports, recompilations, emulators and tools.
+* **[TOTO: Prism Arts Rally Collection](https://github.com/kingpinzero/TOTO)**: static recompilation of *Rally de Africa* and *Rally de Europe* (PlayStation) for Windows, with native widescreen, PGXP precision and extended draw distance.
+
 ## Legal
 
 This project contains **no part of the game** and does not help you obtain it. It is an independent compatibility layer for people who own the original disc. *Super Street Fighter II Turbo* is © Capcom. The PC version was developed by Eurocom and published by GameTek. All trademarks belong to their owners. This project is not affiliated with or endorsed by any of them.
