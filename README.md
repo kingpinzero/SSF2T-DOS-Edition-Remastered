@@ -149,9 +149,9 @@ Put images in the `artwork` folder and choose one in the menu. The folder is rea
 * An **opaque image** (for example a 16:9 picture) is drawn on both sides of the game.
 * A **PNG with transparency** (a bezel with a transparent "screen") is drawn **over** the game. If the hole is smaller than the screen, lower *Game size* until it fits. 16:9 bezels made for MAME or RetroArch with a 4:3 screen work.
 
-An original example, `example_cabinet.png`, is included. No third-party artwork is shipped or downloaded.
+Two original examples are included: `example_cabinet.png` and `example_panels.png`, made for the move list panels (its two frames are exactly where the panels go; colours inspired by the game's artwork, no image from it). No third-party artwork is shipped or downloaded.
 
-**Move list panels.** When there is room at the sides (a 16:9 screen with the game in 4:3), the loader draws two panels for the character of player 1 (or player 2, set in *F1 → Artwork*): tips on the left, Super Combo and special moves on the right. They follow the cursor on the player select screen and stay during the fight, over the artwork too. Directions are shown for a player facing right; `[←]` means hold about 2 seconds (charge). They need Direct3D (not the GDI fallback).
+**Move list panels.** When there is room at the sides (a 16:9 screen with the game in 4:3), the loader draws two panels for the character of player 1 (or player 2, set in *F1 → Artwork*): tips on the left, Super Combo and special moves on the right. They follow the cursor on the player select screen and stay during the fight, over the artwork too. The text always stays inside its panel (the font gets smaller if needed) on a dark background, so it reads over any bezel. Directions are shown for a player facing right; `[←]` means hold about 2 seconds (charge). They need Direct3D (not the GDI fallback).
 
 ## Command line
 

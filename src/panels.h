@@ -43,15 +43,14 @@ static void pc_text(PCANVAS *pc, HFONT f, const char *utf8, COLORREF c, int inde
     pc->y = r.bottom + gap;
 }
 
-/* converts the white-on-black GDI text of a column into colour + alpha over a dark box */
-static void pc_finish(PCANVAS *pc, uint32_t *out, int top, int pad)
+/* converts the white-on-black GDI text of a column into colour + alpha over a dark box (the panel zone) */
+static void pc_finish(PCANVAS *pc, uint32_t *out, int bx0, int by0, int bx1, int by1)
 {
-    int bx0 = pc->x0 - pad, bx1 = pc->x1 + pad, by0 = top - pad, by1 = pc->y + pad;
     if (bx0 < 0) bx0 = 0;
     if (bx1 > pc->w) bx1 = pc->w;
     if (by0 < 0) by0 = 0;
     if (by1 > pc->h) by1 = pc->h;
-    const double abg = 0.62;
+    const double abg = 0.72;
     for (int y = by0; y < by1; y++) {
         COLORREF c = RGB(255, 255, 255);
         for (int i = 0; i < pc->ns; i++) if (y >= pc->span[i].y0 && y < pc->span[i].y1) c = pc->span[i].c;
@@ -60,8 +59,8 @@ static void pc_finish(PCANVAS *pc, uint32_t *out, int top, int pad)
             uint32_t s = pc->px[y * pc->w + x];
             int g = (int)((s >> 16) & 255); if ((int)((s >> 8) & 255) > g) g = (s >> 8) & 255; if ((int)(s & 255) > g) g = s & 255;
             double cov = g / 255.0, a = 1.0 - (1.0 - abg) * (1.0 - cov);
-            int r = (int)(cr * cov / a + 0.5), gg = (int)(cg * cov / a + 0.5), b = (int)(cb * cov / a + 0.5);
-            out[y * pc->w + x] = (uint32_t)r | ((uint32_t)gg << 8) | ((uint32_t)b << 16) | ((uint32_t)(a * 255 + 0.5) << 24);
+            int r = (int)(cr * cov / a + 0.5), gg = (int)(cg * cov / a + 0.5), bb = (int)(cb * cov / a + 0.5);
+            out[y * pc->w + x] = (uint32_t)r | ((uint32_t)gg << 8) | ((uint32_t)bb << 16) | ((uint32_t)(a * 255 + 0.5) << 24);
         }
     }
 }
@@ -87,62 +86,83 @@ static HFONT pc_font(int px, int bold, const char *face)
                        ANTIALIASED_QUALITY, DEFAULT_PITCH, face);
 }
 
+/* Panel zones: one column on each side of the game, from 6% to 94% of the height, with a margin from the
+   screen edge and from the game (the example bezel example_panels.png has its frames in the same place).
+   The text always stays inside: if it does not fit, the font gets smaller. */
+static void panel_zone(int w, int h, int vx, int vw, int side, int *x0, int *y0, int *x1, int *y1)
+{
+    int m = w / 96;
+    if (side == 0) { *x0 = m; *x1 = vx - m; } else { *x0 = vx + vw + m; *x1 = w - m; }
+    *y0 = h * 6 / 100; *y1 = h * 94 / 100;
+}
+
+static int panels_draw(PCANVAS *L, PCANVAS *R, int fs, int ch, int sup, int ybot)
+{
+    static const char *const txt_faces[] = { "Segoe UI", "DejaVu Sans", "Arial", NULL };
+    static const char *const sym_faces[] = { "Segoe UI Symbol", "DejaVu Sans", "Arial Unicode MS", "Lucida Sans Unicode", NULL };
+    const char *ft = pc_face(L->dc, txt_faces), *fy = pc_face(L->dc, sym_faces);
+    HFONT fName = pc_font(fs * 2, 1, ft), fHdr = pc_font(fs * 5 / 4, 1, ft), fTxt = pc_font(fs, 0, ft),
+          fMove = pc_font(fs, 1, ft), fIn = pc_font(fs, 0, fy), fSmall = pc_font(fs * 4 / 5, 0, ft);
+    const COLORREF cName = RGB(255, 204, 64), cHdr = RGB(255, 110, 90), cMove = RGB(255, 255, 255), cIn = RGB(150, 215, 255),
+                   cTxt = RGB(230, 225, 235), cNote = RGB(175, 170, 185);
+    const MOVESET *m = &g_moves[ch];
+    int gap = fs / 2;
+    char name[64]; snprintf(name, sizeof name, "%s%s", sup ? "Super " : "", m->name);
+    memset(L->px, 0, (size_t)L->w * L->h * 4);
+    L->ns = R->ns = 0;
+    int ly = L->y, ry = R->y;
+
+    pc_text(L, fName, name, cName, 0, gap);
+    pc_text(L, fHdr, T(S_PAN_TIPS), cHdr, 0, gap);
+    for (int i = 0; i < 3; i++) {
+        char t[400]; snprintf(t, sizeof t, "\xe2\x80\xa2 %s", m->tips[i][g_lang]);
+        pc_text(L, fTxt, t, cTxt, 0, gap);
+    }
+    if (sup) { L->y += gap; pc_text(L, fSmall, T(S_PAN_SUPERVER), cNote, 0, gap); }
+    L->y += gap; pc_text(L, fSmall, T(S_PAN_LEGEND), cNote, 0, 0);
+
+    pc_text(R, fName, name, cName, 0, gap);
+    if (m->super.name && !sup) {
+        pc_text(R, fHdr, "SUPER COMBO", cHdr, 0, gap / 2);
+        pc_text(R, fMove, m->super.name, cMove, 0, 0);
+        pc_text(R, fIn, m->super.input, cIn, fs, gap * 2);
+    }
+    pc_text(R, fHdr, T(S_PAN_SPECIALS), cHdr, 0, gap / 2);
+    for (int i = 0; i < 6 && m->sp[i].name; i++) {
+        pc_text(R, fMove, m->sp[i].name, cMove, 0, 0);
+        pc_text(R, fIn, m->sp[i].input, cIn, fs, gap);
+    }
+    GdiFlush();
+    DeleteObject(fName); DeleteObject(fHdr); DeleteObject(fTxt); DeleteObject(fMove); DeleteObject(fIn); DeleteObject(fSmall);
+    int fits = L->y <= ybot && R->y <= ybot;
+    if (!fits) { L->y = ly; R->y = ry; }
+    return fits;
+}
+
 static int panels_build(uint32_t *out, int w, int h, int vx, int vw, int ch, int sup)
 {
     memset(out, 0, (size_t)w * h * 4);
-    int margin = w / 80 + 4, colw = vx - 2 * margin;
-    if (colw < w / 14) return 0;          /* no room at the sides */
+    int lx0, ly0, lx1, ly1, rx0, ry0, rx1, ry1;
+    panel_zone(w, h, vx, vw, 0, &lx0, &ly0, &lx1, &ly1);
+    panel_zone(w, h, vx, vw, 1, &rx0, &ry0, &rx1, &ry1);
+    int zw = lx1 - lx0;
+    if (zw < w / 14) return 0;            /* no room at the sides */
     BITMAPINFO bi = {{ sizeof(BITMAPINFOHEADER), w, -h, 1, 32, BI_RGB, 0, 0, 0, 0, 0 }};
     void *bits = NULL;
     HDC dc = CreateCompatibleDC(NULL);
     HBITMAP bm = CreateDIBSection(dc, &bi, DIB_RGB_COLORS, &bits, NULL, 0);
     if (!bm || !bits) { DeleteDC(dc); return 0; }
     HGDIOBJ oldbm = SelectObject(dc, bm);
-    memset(bits, 0, (size_t)w * h * 4);
     SetBkMode(dc, TRANSPARENT); SetTextColor(dc, RGB(255, 255, 255));
-    int fs = colw / 12; if (fs > h / 34) fs = h / 34; if (fs < 11) fs = 11;
-    static const char *const txt_faces[] = { "Segoe UI", "DejaVu Sans", "Arial", NULL };
-    static const char *const sym_faces[] = { "Segoe UI Symbol", "DejaVu Sans", "Arial Unicode MS", "Lucida Sans Unicode", NULL };
-    const char *ft = pc_face(dc, txt_faces), *fy = pc_face(dc, sym_faces);
-    HFONT fName = pc_font(fs * 2, 1, ft), fHdr = pc_font(fs * 5 / 4, 1, ft), fTxt = pc_font(fs, 0, ft),
-          fMove = pc_font(fs, 1, ft), fIn = pc_font(fs, 0, fy), fSmall = pc_font(fs * 4 / 5, 0, ft);
-    const COLORREF cName = RGB(255, 204, 64), cHdr = RGB(255, 128, 64), cMove = RGB(255, 255, 255), cIn = RGB(140, 215, 255),
-                   cTxt = RGB(225, 225, 225), cNote = RGB(170, 170, 170);
-    const MOVESET *m = &g_moves[ch];
-    int top = h / 8, gap = fs / 2, pad = fs;
-    char name[64]; snprintf(name, sizeof name, "%s%s", sup ? "Super " : "", m->name);
-
-    /* left: tips */
-    PCANVAS L = { dc, bits, w, h, margin, margin + colw, top };
-    pc_text(&L, fName, name, cName, 0, gap);
-    pc_text(&L, fHdr, T(S_PAN_TIPS), cHdr, 0, gap);
-    for (int i = 0; i < 3; i++) {
-        char t[400]; snprintf(t, sizeof t, "\xe2\x80\xa2 %s", m->tips[i][g_lang]);
-        pc_text(&L, fTxt, t, cTxt, 0, gap);
-    }
-    if (sup) { L.y += gap; pc_text(&L, fSmall, T(S_PAN_SUPERVER), cNote, 0, gap); }
-    L.y += gap; pc_text(&L, fSmall, T(S_PAN_LEGEND), cNote, 0, 0);
-
-    /* right: Super Combo and special moves */
-    int rx = vx + vw + margin;
-    PCANVAS R = { dc, bits, w, h, rx, rx + (w - rx - margin), top };
-    if (R.x1 - R.x0 > colw) R.x1 = R.x0 + colw;
-    pc_text(&R, fName, name, cName, 0, gap);
-    if (m->super.name && !sup) {
-        pc_text(&R, fHdr, "SUPER COMBO", cHdr, 0, gap / 2);
-        pc_text(&R, fMove, m->super.name, cMove, 0, 0);
-        pc_text(&R, fIn, m->super.input, cIn, fs, gap * 2);
-    }
-    pc_text(&R, fHdr, T(S_PAN_SPECIALS), cHdr, 0, gap / 2);
-    for (int i = 0; i < 6 && m->sp[i].name; i++) {
-        pc_text(&R, fMove, m->sp[i].name, cMove, 0, 0);
-        pc_text(&R, fIn, m->sp[i].input, cIn, fs, gap);
-    }
-    GdiFlush();
-    pc_finish(&L, out, top, pad);
-    pc_finish(&R, out, top, pad);
+    int pad = zw / 12; if (pad < 6) pad = 6;
+    PCANVAS L = { dc, bits, w, h, lx0 + pad, lx1 - pad, ly0 + pad };
+    PCANVAS R = { dc, bits, w, h, rx0 + pad, rx1 - pad, ry0 + pad };
+    int fs = (zw - 2 * pad) / 9; if (fs > h / 30) fs = h / 30;
+    while (fs > 8 && !panels_draw(&L, &R, fs, ch, sup, ly1 - pad)) fs--;
+    if (fs <= 8) panels_draw(&L, &R, 8, ch, sup, 1 << 30);
+    pc_finish(&L, out, lx0, ly0, lx1, ly1);
+    pc_finish(&R, out, rx0, ry0, rx1, ry1);
     SelectObject(dc, oldbm);
-    DeleteObject(fName); DeleteObject(fHdr); DeleteObject(fTxt); DeleteObject(fMove); DeleteObject(fIn); DeleteObject(fSmall);
     DeleteObject(bm); DeleteDC(dc);
     return 1;
 }
