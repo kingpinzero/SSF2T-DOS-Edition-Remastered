@@ -68,7 +68,7 @@ The image must be the **CD version**. That is the one with the Red Book soundtra
 
 ### Official patches: the `patches` folder
 
-Version 1.0 has bugs that the official patches fix, Akuma's included. The 1.5 patch also adds the MIDI music, the sound card setup and more. Put the patches in a **`patches`** folder next to `ssf2t.exe`, exactly as you downloaded them. They are free on [PCGamingWiki](https://www.pcgamingwiki.com/wiki/Super_Street_Fighter_II_Turbo). The setup applies them automatically, in the right order:
+Version 1.0 has bugs that the official patches fix, Akuma's included. The 1.5 patch also adds the MIDI music, the sound card setup and more. Put the patches in a **`patches`** folder next to `ssf2t.exe`, exactly as you downloaded them. They are free on [PCGamingWiki](https://www.pcgamingwiki.com/w/index.php?search=Super+Street+Fighter+II+Turbo). The setup applies them automatically, in the right order:
 
 ```
 ssf2t\
