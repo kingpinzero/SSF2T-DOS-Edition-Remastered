@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.3 (in progress)
+
+* **Official patches applied automatically.** Put the 1.5 and 1.6 patches (free on PCGamingWiki) in a `patches` folder next to `ssf2t.exe`, as `.zip`, `.7z`, self-extracting `.exe` or `PATCH.RTP`. The setup, and every start, applies the ones that fit your files in chain: 1.0 → 1.5 → 1.6. New RTPatch 2.00 reader, byte-identical to the original DOS `PATCH.EXE`.
+* **Version 1.5 (US patch) supported**, and the version previously listed as "1.5" is correctly named **1.6** (1.5 + the 1.6 patch).
+* **Closing the window saves like "Exit to DOS"**: with the X or Alt+F4 the game's configuration (keys and options changed in its menus) and the high scores are saved.
+* **No more Windows "ding"** with Alt + key combinations. Alt+F4 closes the game.
+
+
 ## v1.2
 
 * **Fix: punches and kicks not working** with game version 1.0 (the one the setup installs from the disc). The pause on Start added in v1.1 sent the game its pause code, and with version 1.0 that left the controls broken on many PCs. The pause on Start has been removed: Start works as Enter again, as in v1.0, and the Pause key is no longer passed to the game.

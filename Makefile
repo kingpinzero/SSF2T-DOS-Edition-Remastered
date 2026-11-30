@@ -5,8 +5,9 @@ CC      ?= i686-w64-mingw32-gcc
 WINDRES ?= $(patsubst %gcc,%windres,$(CC))
 CFLAGS  ?= -O2 -Wall -Wno-unused-function
 LIBS     = -lwinmm -lgdi32 -luser32 -lole32 -lshell32 -lcomdlg32
-SRC      = src/loader.c third_party/blast.c third_party/stb_vorbis.c
-HDR      = $(wildcard src/*.h) $(wildcard third_party/*.h)
+LZMA     = $(wildcard third_party/lzma/*.c)
+SRC      = src/loader.c src/unpack7z.c third_party/blast.c third_party/stb_vorbis.c third_party/puff.c $(LZMA)
+HDR      = $(wildcard src/*.h) $(wildcard third_party/*.h) $(wildcard third_party/lzma/*.h)
 
 ifeq ($(CC),cc)
 CC = i686-w64-mingw32-gcc
