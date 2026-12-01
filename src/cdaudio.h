@@ -37,10 +37,10 @@ static void alt_open(int track, int fast)
     if (g_alt_f) { fclose(g_alt_f); g_alt_f = NULL; }
     if (g_music_active != MUS_3DO) return;
     /* stages (looped) and the other screens identified on the 3DO disc (intro, select (looped), VS, continue) */
-    static const struct { int track, loop; const char *name; } other[] = { { 2, 0, "intro" }, { 3, 1, "select" }, { 41, 0, "vs" }, { 38, 0, "continue" } };
+    static const struct { int track, loop; const char *name; } other[] = { { 2, 0, "intro" }, { 3, 1, "select" }, { 41, 0, "vs" }, { 38, 0, "continue" }, { 39, 0, "winlose" } };
     const char *name = NULL; int loop = 1;
     if (track >= 4 && track <= 19) name = g_alt_names[track - 4];
-    else for (int i = 0; i < 4; i++) if (other[i].track == track) { name = other[i].name; loop = other[i].loop; fast = 0; }
+    else for (int i = 0; i < 5; i++) if (other[i].track == track) { name = other[i].name; loop = other[i].loop; fast = 0; }
     if (!name) return;
     char p[MAX_PATH]; snprintf(p, sizeof p, "%s\\music\\3do\\%s%s.wav", g_base_dir, name, fast ? "_fast" : "");
     FILE *f = fopen(p, "rb"); if (!f) return;
