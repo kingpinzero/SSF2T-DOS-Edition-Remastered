@@ -46,6 +46,7 @@ static uint32_t slot_mask(int player, int slot) { return slot < 4 ? g_dirmask[sl
 static int g_menu_capture = -1;
 static void menu_set_open(int on);
 static void menu_move(int dir);
+static void menu_tab(int dir);
 static void menu_change(int dir);
 static void menu_activate(void);
 static void menu_capture_button(int player, uint32_t mask);
@@ -145,6 +146,8 @@ static void pad_route(int player, uint32_t now)
         if (edge & XB_DOWN) menu_move(+1);
         if (edge & XB_LEFT) menu_change(-1);
         if (edge & XB_RIGHT) menu_change(+1);
+        if (edge & XB_LB) menu_tab(-1);
+        if (edge & XB_RB) menu_tab(+1);
         if (edge & XB_A) menu_activate();
         if (edge & (XB_B | XB_BACK)) menu_set_open(0);
         return;

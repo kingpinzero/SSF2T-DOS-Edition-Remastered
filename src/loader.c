@@ -353,6 +353,7 @@ static int g_sfx_gain;          /* definito in sfx.h */
 #include "artwork.h"
 #include "panels.h"
 #include "menu.h"
+#include "menu_hd.h"
 #include "midi.h"
 
 static char g_base_dir[MAX_PATH];   /* folder of ssf2t.exe: everything is relative to it */

@@ -94,7 +94,8 @@ static const char g_hlsl[] =
 "  }\n"
 "  if (artOn > 0) { if (!inside) col = art.rgb * art.a; else if (artAlpha > 0) col = lerp(col, art.rgb, art.a); }\n"
 "  if (sideOn > 0 && !inside) { float4 s = tSide.Load(int3(int2(pos.xy), 0)); col = lerp(col, s.rgb, s.a); }\n"
-"  if (ovlOn > 0 && inside) { float4 o = tOvl.Sample(sLin, uv0); col = lerp(col, o.rgb, o.a); }\n"
+"  if (ovlOn > 1.5) { float4 o = tOvl.Load(int3(int2(pos.xy), 0)); col = lerp(col, o.rgb, o.a); }\n"
+"  else if (ovlOn > 0 && inside) { float4 o = tOvl.Sample(sLin, uv0); col = lerp(col, o.rgb, o.a); }\n"
 "  return float4(col, 1);\n"
 "}\n";
 
@@ -224,6 +225,8 @@ struct VIDCFG { int scale, filter, scan, curve, mask, vignette, bloom; };
 static struct VIDCFG g_vid = { 0, 0, 60, 30, 1, 1, 1 };
 
 static void panels_update(int vx, int vy, int vw, int vh);
+static int menu_hd_update(void);
+static ID3D11ShaderResourceView *g_s_menu_hd;
 static int g_side_on;
 static ID3D11ShaderResourceView *g_s_side;
 static void d3d_present(const uint8_t *vga, const uint8_t *pal6, int ovl_on, int vsync)
@@ -244,6 +247,8 @@ static void d3d_present(const uint8_t *vga, const uint8_t *pal6, int ovl_on, int
     p.out_w = (float)g_bb_w; p.out_h = (float)g_bb_h; p.view_x = (float)vx; p.view_y = (float)vy; p.view_w = (float)vw; p.view_h = (float)vh;
     p.filter = (float)g_vid.filter; p.scan = g_vid.scan / 100.0f; p.curve = g_vid.curve / 100.0f * 0.6f;
     p.mask = g_vid.mask ? 0.35f : 0.0f; p.vignette = g_vid.vignette ? 0.35f : 0.0f; p.ovl_on = ovl_on ? 1.0f : 0.0f;
+    int hdmenu = g_menu_open && menu_hd_update();
+    if (hdmenu) p.ovl_on = 2.0f;
     p.bloom = g_vid.bloom ? 1.0f : 0.0f;
     if (g_s_art && g_art_w > 0) {
         double sx = (double)g_bb_w / g_art_w, sy = (double)g_bb_h / g_art_h;
@@ -261,7 +266,7 @@ static void d3d_present(const uint8_t *vga, const uint8_t *pal6, int ovl_on, int
     ID3D11DeviceContext_IASetInputLayout(g_ctx, NULL);
     ID3D11DeviceContext_VSSetShader(g_ctx, g_vs, NULL, 0);
     ID3D11DeviceContext_PSSetShader(g_ctx, g_ps, NULL, 0);
-    ID3D11ShaderResourceView *srv[5] = { g_s_idx, g_s_pal, g_s_ovl, g_s_art, g_s_side };
+    ID3D11ShaderResourceView *srv[5] = { g_s_idx, g_s_pal, hdmenu ? g_s_menu_hd : g_s_ovl, g_s_art, g_s_side };
     ID3D11DeviceContext_PSSetShaderResources(g_ctx, 0, 5, srv);
     ID3D11DeviceContext_PSSetSamplers(g_ctx, 0, 1, &g_samp_lin);
     ID3D11DeviceContext_PSSetConstantBuffers(g_ctx, 0, 1, &g_cb);

@@ -3,6 +3,10 @@
 
 1 ICON "ssf2t.ico"
 
+// fonts of the settings menu (SIL Open Font License, see fonts/OFL-*.txt)
+101 RCDATA "fonts/Anton-Regular.ttf"
+102 RCDATA "fonts/BarlowSemiCondensed-SemiBold.ttf"
+
 VS_VERSION_INFO VERSIONINFO
 FILEVERSION 1,2,0,0
 PRODUCTVERSION 1,2,0,0
