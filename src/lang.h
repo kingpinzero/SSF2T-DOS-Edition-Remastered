@@ -15,6 +15,7 @@ enum {
     S_MUSIC_VOL, S_SFX_VOL, S_FRAMELIMIT, S_LANGUAGE, S_AKUMA, S_O_AKUMA_CODE, S_O_AKUMA_EASY,
     S_SUPER, S_O_SUPER_EASY, S_PANELS, S_O_PLAYER1, S_O_PLAYER2,
     S_PAN_SPECIALS, S_PAN_TIPS, S_PAN_LEGEND, S_PAN_SUPERVER, S_MUSIC_SRC, S_O_MUS_CD, S_RESTART, S_BUILD, S_SKIP_LOGOS, S_VSYNC,
+    S_TAB_VIDEO, S_TAB_ART, S_TAB_AUDIO, S_TAB_CHEATS, S_TAB_CONTROLS, S_TAB_SYSTEM, S_MENU_HELP_TABS,
     S_HIT_LP, S_HIT_MP, S_HIT_HP, S_HIT_LK, S_HIT_MK, S_HIT_HK,
     S_PAD_RESET, S_CLOSE, S_QUIT,
     S_O_WINDOW, S_O_FULLSCREEN, S_O_43, S_O_43INT, S_O_STRETCH,
@@ -31,7 +32,7 @@ enum {
 };
 
 static const char *g_str[S_COUNT][L_COUNT] = {
-    [S_MENU_TITLE] = { "IMPOSTAZIONI", "SETTINGS", "CONFIGURA\xc3\x87\xc3\x95" "ES", "AJUSTES" },
+    [S_MENU_TITLE] = { "MENU OPZIONI REMASTER", "REMASTER OPTIONS MENU", "MENU DE OP\xc3\x87\xc3\x95" "ES REMASTER", "MEN\xc3\x9a DE OPCIONES REMASTER" },
     [S_HDR_VIDEO] = { "VIDEO", "VIDEO", "V\xc3\x8d" "DEO", "V\xc3\x8d" "DEO" },
     [S_HDR_ARTWORK] = { "ARTWORK (cartella artwork)", "ARTWORK (artwork folder)", "ARTE (pasta artwork)", "ILUSTRACIONES (carpeta artwork)" },
     [S_HDR_AUDIO] = { "AUDIO", "AUDIO", "\xc3\x81UDIO", "AUDIO" },
@@ -68,6 +69,16 @@ static const char *g_str[S_COUNT][L_COUNT] = {
     [S_BUILD] = { "Gioco %s", "Game %s", "Jogo %s", "Juego %s" },
     [S_SKIP_LOGOS] = { "Salta loghi iniziali", "Skip start logos", "Pular logotipos", "Saltar logotipos" },
     [S_VSYNC] = { "Sincronizzazione verticale", "Vertical sync", "Sincroniza\xc3\xa7\xc3\xa3o vertical", "Sincronizaci\xc3\xb3n vertical" },
+    [S_TAB_VIDEO] = { "Video", "Video", "V\xc3\xad" "deo", "V\xc3\xad" "deo" },
+    [S_TAB_ART] = { "Artwork", "Artwork", "Arte", "Arte" },
+    [S_TAB_AUDIO] = { "Audio", "Audio", "\xc3\x81udio", "Audio" },
+    [S_TAB_CHEATS] = { "Trucchi", "Cheats", "Truques", "Trucos" },
+    [S_TAB_CONTROLS] = { "Controlli", "Controls", "Controles", "Controles" },
+    [S_TAB_SYSTEM] = { "Sistema", "System", "Sistema", "Sistema" },
+    [S_MENU_HELP_TABS] = { "LB/RB, Tab: scheda      Su/Gi\xc3\xb9: scegli      Sx/Dx: cambia      Invio/A: conferma      F1/Esc/B: chiudi",
+                           "LB/RB, Tab: tab      Up/Down: select      Left/Right: change      Enter/A: confirm      F1/Esc/B: close",
+                           "LB/RB, Tab: aba      Cima/Baixo: escolher      Esq/Dir: mudar      Enter/A: confirmar      F1/Esc/B: fechar",
+                           "LB/RB, Tab: pesta\xc3\xb1" "a      Arriba/Abajo: elegir      Izq/Der: cambiar      Intro/A: confirmar      F1/Esc/B: cerrar" },
     [S_PAN_SPECIALS] = { "MOSSE SPECIALI", "SPECIAL MOVES", "GOLPES ESPECIAIS", "MOVIMIENTOS ESPECIALES" },
     [S_PAN_TIPS] = { "CONSIGLI", "TIPS & TRICKS", "DICAS", "CONSEJOS" },
     [S_PAN_LEGEND] = { "[\xe2\x86\x90] = tieni premuto 2 secondi (carica). P = pugno, K = calcio. Le mosse a 3 pugni o 3 calci vogliono solo medio + forte.",

@@ -11,6 +11,7 @@
 * **MIDI and FM music** (*F1 → Audio → Music*, with the 1.5 / 1.6 patch): the game's own MIDI soundtrack as **General MIDI** (Windows synthesizer) or **FM** on an emulated OPL2 (emu8950) with the game's instrument banks. The loader plays the HMP files itself, loops included.
 * **Smoother picture**: every frame is presented as soon as the game has drawn it (before, the window thread sometimes looked a moment too early: a frame shown twice and the next one skipped, the small hitch testers noticed). Flip-model swap chain, so G-SYNC / FreeSync monitors run at the game's 70 Hz; new *F1 → Video → Vertical sync* option.
 * **Skip start logos** (*F1 → Game*, on by default): the GameTek and Eurocom films are not played; the game starts from the Capcom screen.
+* **Remaster options menu** (F1), redrawn: tabs (Video, Artwork, Audio, Cheats, Controls, System; LB / RB or Tab), drawn at the screen's resolution with embedded fonts (Anton, Barlow, SIL OFL) and the flame gradient of the game's own menus.
 * **F1 menu**: *Restart the game* (saves like closing and starts again, e.g. after changing the music) and the game build in use (1.0 / 1.5 / 1.6) at the top right.
 * **PlayStation pads**: DualSense and DualShock 4 (and other DirectInput pads) work next to the Xbox ones, with the same button names.
 * **Fix for the 1995 music speed-up bug**: when a player gets close to KO the CD switches to the fast part of the stage music; the game never switched back, so the fast music went on into the next rounds. Now each new round starts with the normal music again.

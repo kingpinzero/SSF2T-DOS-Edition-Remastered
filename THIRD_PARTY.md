@@ -8,7 +8,8 @@
 | **dr_mp3**, **dr_flac**, **dr_wav** by David Reid | `third_party/dr_*.h` | Public domain (Unlicense) or MIT-0, your choice |
 | **emu8950** (Yamaha YM3812 / Y8950 emulator) by Mitsutaka Okazaki | `third_party/emu8950/` | MIT |
 | **stb_vorbis** by Sean Barrett and contributors | `third_party/stb_vorbis.c` | Public domain (Unlicense) or MIT, your choice |
-| **DejaVu Sans Mono Bold** glyphs, rasterised to an 8×16 bitmap font for the settings menu | `src/font.h` | Bitstream Vera / DejaVu font licence (free use, modification and redistribution) |
+| **Anton** by Vernon Adams and **Barlow Semi Condensed SemiBold** by Jeremy Tribby, fonts of the settings menu (embedded in the exe) | `res/fonts/` | SIL Open Font License 1.1 (`res/fonts/OFL-*.txt`) |
+| **DejaVu Sans Mono Bold** glyphs, rasterised to an 8×16 bitmap font for the settings menu when Direct3D is not available | `src/font.h` | Bitstream Vera / DejaVu font licence (free use, modification and redistribution) |
 
 The example bezel `artwork/example_cabinet.png` and the application icon `res/ssf2t.ico` were made for this project and are covered by the project's MIT licence.
 

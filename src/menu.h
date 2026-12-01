@@ -12,6 +12,7 @@ static int g_music_vol = 100, g_sfx_vol = 78;
 enum { MUS_CD = 0, MUS_GM = 1, MUS_FM = 2 };
 static int g_music_mode;               /* F1 > Audio > Music; takes effect at the next start (midi.h) */
 static int g_music_active;             /* what this session uses */
+static volatile LONG g_menu_hd_dirty = 1;  /* the HD menu (menu_hd.h) must be drawn again */
 static int g_skip_logos = 1;
 static int g_vsync_on = 1;             /* F1 > Video > Vertical sync */           /* F1 > Game > Skip logos (next start) */
 static char g_ini_path[MAX_PATH];
@@ -126,48 +127,70 @@ static void menu_strings(void)
 
 static ITEM g_items[64];
 static int g_nitems;
+/* tabs: Video, Artwork, Audio, Cheats, Controls, System; only the current tab's items are built */
+enum { TAB_VIDEO, TAB_ART, TAB_AUDIO, TAB_CHEATS, TAB_CONTROLS, TAB_SYSTEM, TAB_COUNT };
+static int g_menu_tab;
 static void menu_build(void)
 {
     int n = 0;
     menu_strings();
 #define ADD(t, l, v, o, no, a) g_items[n++] = (ITEM){ t, l, v, o, no, a }
-    ADD(IT_HDR, T(S_HDR_VIDEO), NULL, NULL, 0, 0);
-    ADD(IT_CHOICE, T(S_SCREEN), &g_fullscreen, o_screen, 2, 1);
-    ADD(IT_CHOICE, T(S_ASPECT), &g_vid.scale, o_scale, 3, 0);
-    ADD(IT_CHOICE, T(S_FILTER), &g_vid.filter, o_filter, 4, 0);
-    ADD(IT_PERC, T(S_SCAN), &g_vid.scan, NULL, 0, 0);
-    ADD(IT_PERC, T(S_CURVE), &g_vid.curve, NULL, 0, 0);
-    ADD(IT_CHOICE, T(S_MASK), &g_vid.mask, o_onoff, 2, 0);
-    ADD(IT_CHOICE, T(S_BLOOM), &g_vid.bloom, o_onoff, 2, 0);
-    ADD(IT_CHOICE, T(S_VIGNETTE), &g_vid.vignette, o_onoff, 2, 0);
-    ADD(IT_CHOICE, T(S_VSYNC), &g_vsync_on, o_onoff, 2, 0);
-    ADD(IT_HDR, T(S_HDR_ARTWORK), NULL, NULL, 0, 0);
-    ADD(IT_CHOICE, T(S_ART_IMAGE), &g_art_sel, g_art_opts, g_art_n, 2);
-    ADD(IT_CHOICE, T(S_ART_FIT), &g_art_fit, o_artfit, 2, 0);
-    ADD(IT_PERC, T(S_GAME_SIZE), &g_game_size, NULL, 0, 5);
-    ADD(IT_CHOICE, T(S_PANELS), &g_panels, o_panels, 3, 0);
-    ADD(IT_ACT, T(S_ART_OPEN), NULL, NULL, 0, 4);
-    ADD(IT_HDR, T(S_HDR_AUDIO), NULL, NULL, 0, 0);
-    if (V && V->fn_midi_play) ADD(IT_CHOICE, T(S_MUSIC_SRC), &g_music_mode, o_music, 3, 0);
-    ADD(IT_PERC, T(S_MUSIC_VOL), &g_music_vol, NULL, 0, 0);
-    ADD(IT_PERC, T(S_SFX_VOL), &g_sfx_vol, NULL, 0, 0);
-    ADD(IT_HDR, T(S_HDR_GAME), NULL, NULL, 0, 0);
-    ADD(IT_CHOICE, T(S_LANGUAGE), &g_lang, g_lang_names, L_COUNT, 5);
-    ADD(IT_CHOICE, T(S_FRAMELIMIT), &g_framelimit, o_onoff, 2, 0);
-    ADD(IT_CHOICE, T(S_AKUMA), &g_akuma_easy, o_akuma, 2, 0);
-    ADD(IT_CHOICE, T(S_SUPER), &g_super_easy, o_super, 2, 0);
-    ADD(IT_CHOICE, T(S_SKIP_LOGOS), &g_skip_logos, o_onoff, 2, 0);
-    for (int p = 0; p < 2; p++) {
-        ADD(IT_HDR, T(p ? S_HDR_PAD2 : S_HDR_PAD1), NULL, NULL, 0, 0);
-        for (int i = 0; i < 6; i++) ADD(IT_BTN, o_hits[i], &g_dummy, NULL, 0, p * 6 + i);
+    switch (g_menu_tab) {
+    case TAB_VIDEO:
+        ADD(IT_CHOICE, T(S_SCREEN), &g_fullscreen, o_screen, 2, 1);
+        ADD(IT_CHOICE, T(S_ASPECT), &g_vid.scale, o_scale, 3, 0);
+        ADD(IT_CHOICE, T(S_FILTER), &g_vid.filter, o_filter, 4, 0);
+        ADD(IT_PERC, T(S_SCAN), &g_vid.scan, NULL, 0, 0);
+        ADD(IT_PERC, T(S_CURVE), &g_vid.curve, NULL, 0, 0);
+        ADD(IT_CHOICE, T(S_MASK), &g_vid.mask, o_onoff, 2, 0);
+        ADD(IT_CHOICE, T(S_BLOOM), &g_vid.bloom, o_onoff, 2, 0);
+        ADD(IT_CHOICE, T(S_VIGNETTE), &g_vid.vignette, o_onoff, 2, 0);
+        ADD(IT_CHOICE, T(S_VSYNC), &g_vsync_on, o_onoff, 2, 0);
+        ADD(IT_CHOICE, T(S_FRAMELIMIT), &g_framelimit, o_onoff, 2, 0);
+        break;
+    case TAB_ART:
+        ADD(IT_CHOICE, T(S_ART_IMAGE), &g_art_sel, g_art_opts, g_art_n, 2);
+        ADD(IT_CHOICE, T(S_ART_FIT), &g_art_fit, o_artfit, 2, 0);
+        ADD(IT_PERC, T(S_GAME_SIZE), &g_game_size, NULL, 0, 5);
+        ADD(IT_CHOICE, T(S_PANELS), &g_panels, o_panels, 3, 0);
+        ADD(IT_ACT, T(S_ART_OPEN), NULL, NULL, 0, 4);
+        break;
+    case TAB_AUDIO:
+        if (V && V->fn_midi_play) ADD(IT_CHOICE, T(S_MUSIC_SRC), &g_music_mode, o_music, 3, 0);
+        ADD(IT_PERC, T(S_MUSIC_VOL), &g_music_vol, NULL, 0, 0);
+        ADD(IT_PERC, T(S_SFX_VOL), &g_sfx_vol, NULL, 0, 0);
+        break;
+    case TAB_CHEATS:
+        ADD(IT_CHOICE, T(S_AKUMA), &g_akuma_easy, o_akuma, 2, 0);
+        ADD(IT_CHOICE, T(S_SUPER), &g_super_easy, o_super, 2, 0);
+        break;
+    case TAB_CONTROLS:
+        for (int p = 0; p < 2; p++) {
+            ADD(IT_HDR, T(p ? S_HDR_PAD2 : S_HDR_PAD1), NULL, NULL, 0, 0);
+            for (int i = 0; i < 6; i++) ADD(IT_BTN, o_hits[i], &g_dummy, NULL, 0, p * 6 + i);
+        }
+        ADD(IT_ACT, T(S_PAD_RESET), NULL, NULL, 0, 1);
+        break;
+    default:
+        ADD(IT_CHOICE, T(S_LANGUAGE), &g_lang, g_lang_names, L_COUNT, 5);
+        ADD(IT_CHOICE, T(S_SKIP_LOGOS), &g_skip_logos, o_onoff, 2, 0);
+        ADD(IT_ACT, T(S_CLOSE), NULL, NULL, 0, 2);
+        ADD(IT_ACT, T(S_RESTART), NULL, NULL, 0, 6);
+        ADD(IT_ACT, T(S_QUIT), NULL, NULL, 0, 3);
+        break;
     }
-    ADD(IT_HDR, "", NULL, NULL, 0, 0);
-    ADD(IT_ACT, T(S_PAD_RESET), NULL, NULL, 0, 1);
-    ADD(IT_ACT, T(S_CLOSE), NULL, NULL, 0, 2);
-    ADD(IT_ACT, T(S_RESTART), NULL, NULL, 0, 6);
-    ADD(IT_ACT, T(S_QUIT), NULL, NULL, 0, 3);
 #undef ADD
     g_nitems = n;
+    if (g_menu_sel < 0 || g_menu_sel >= n || g_items[g_menu_sel].type == IT_HDR) {
+        g_menu_sel = 0; while (g_menu_sel < n - 1 && g_items[g_menu_sel].type == IT_HDR) g_menu_sel++;
+    }
+}
+static void menu_draw(void);
+static void menu_tab(int dir)
+{
+    g_menu_tab = (g_menu_tab + dir + TAB_COUNT) % TAB_COUNT;
+    g_menu_sel = 0; g_menu_top = 0; g_menu_msg[0] = 0;
+    menu_build(); menu_draw();
 }
 
 /* ------------------------------------------------------------------ disegno */
@@ -222,6 +245,7 @@ static void menu_draw(void)
 {
     memset(g_ovl, 0, sizeof g_ovl);
     if (!g_menu_open) { g_ovl_dirty = 1; return; }
+    g_menu_hd_dirty = 1;
     int px = 60, py = 16, pw = 520, ph = 368;
     ovl_rect(0, 0, OVL_W, OVL_H, RGBA(0, 0, 0, 110));
     ovl_rect(px, py, pw, ph, RGBA(12, 14, 34, 235));
@@ -233,7 +257,18 @@ static void menu_draw(void)
         char s[64]; snprintf(s, sizeof s, T(S_BUILD), b);
         ovl_text(px + pw - 12 - text_w(s), py + 8, s, RGBA(150, 160, 190, 0));
     }
-    int lines = 18, y0 = py + 32;
+    {   /* tabs (bitmap menu: GDI fallback) */
+        static const int tabs[TAB_COUNT] = { S_TAB_VIDEO, S_TAB_ART, S_TAB_AUDIO, S_TAB_CHEATS, S_TAB_CONTROLS, S_TAB_SYSTEM };
+        int tw = 0; for (int i = 0; i < TAB_COUNT; i++) tw += text_w(T(tabs[i])) + (i ? 16 : 0);
+        int tx = px + (pw - tw) / 2;
+        for (int i = 0; i < TAB_COUNT; i++) {
+            int w = text_w(T(tabs[i]));
+            if (i == g_menu_tab) ovl_rect(tx - 4, py + 29, w + 8, 18, RGBA(60, 70, 140, 255));
+            ovl_text(tx, py + 30, T(tabs[i]), i == g_menu_tab ? RGBA(255, 210, 60, 0) : RGBA(150, 150, 175, 0));
+            tx += w + 16;
+        }
+    }
+    int lines = 17, y0 = py + 56;
     if (g_menu_sel < g_menu_top + 1) g_menu_top = g_menu_sel - 1;
     if (g_menu_sel >= g_menu_top + lines) g_menu_top = g_menu_sel - lines + 1;
     if (g_menu_top < 0) g_menu_top = 0;
@@ -251,6 +286,7 @@ static void menu_draw(void)
     const char *help = g_menu_msg[0] ? g_menu_msg : T(S_MENU_HELP);
     ovl_text(px + (pw - text_w(help)) / 2, py + ph - 22, help, RGBA(170, 170, 190, 0));
     g_ovl_dirty = 1;
+    g_menu_hd_dirty = 1;
 }
 
 /* ------------------------------------------------------------------ apertura / azioni */
@@ -267,7 +303,7 @@ static void menu_set_open(int on)
     if (on) {
         char cur[MAX_PATH] = ""; if (g_art_sel > 0) strcpy(cur, g_art_files[g_art_sel - 1]);
         art_scan(); art_select_by_name(cur);
-        menu_build(); if (g_menu_sel <= 0 || g_menu_sel >= g_nitems || g_items[g_menu_sel].type == IT_HDR) g_menu_sel = 1;
+        menu_build();
     }
     else cfg_save();
     g_menu_open = on;
@@ -350,5 +386,8 @@ static void menu_vk(int vk)
     case VK_RIGHT: menu_change(+1); break;
     case VK_RETURN: case VK_SPACE: menu_activate(); break;
     case VK_ESCAPE: case VK_F1: menu_set_open(0); break;
+    case VK_TAB: menu_tab(GetKeyState(VK_SHIFT) < 0 ? -1 : +1); break;
+    case VK_PRIOR: menu_tab(-1); break;
+    case VK_NEXT: menu_tab(+1); break;
     }
 }

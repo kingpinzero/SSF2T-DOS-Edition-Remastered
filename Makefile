@@ -20,13 +20,13 @@ all: ssf2t.exe
 ssf2t.exe: $(SRC) $(HDR) res/ssf2t.res.o
 	$(CC) $(CFLAGS) -o $@ $(SRC) res/ssf2t.res.o $(LIBS) -static-libgcc
 
-res/ssf2t.res.o: res/ssf2t.rc res/ssf2t.ico
+res/ssf2t.res.o: res/ssf2t.rc res/ssf2t.ico $(wildcard res/fonts/*.ttf)
 	$(WINDRES) -i res/ssf2t.rc -o $@
 
 dist: ssf2t.exe
 	rm -rf dist && mkdir -p dist/ssf2t/artwork
 	cp ssf2t.exe dist/ssf2t/
-	cp artwork/example_cabinet.png dist/ssf2t/artwork/
+	cp artwork/example_*.png dist/ssf2t/artwork/
 	cp README.md README.it.md LICENSE THIRD_PARTY.md CHANGELOG.md dist/ssf2t/
 	cd dist && zip -r ssf2t.zip ssf2t
 

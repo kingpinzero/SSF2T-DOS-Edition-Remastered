@@ -125,7 +125,10 @@ I codici originali funzionano, da tastiera o da pad:
   **Scorciatoia:** imposta *F1 → Gioco → Personaggi Super* su *Tieni Start/Backspace*. Poi tieni premuto **Start** sul pad (o **Backspace** sulla tastiera) mentre scegli il personaggio con un pulsante qualsiasi. Il loader inserisce per te il codice del gioco per quel personaggio, quindi funziona come l'originale (si risente il nome del personaggio). Le versioni Super non hanno la Super Combo.
 * **Colori**: ogni pulsante di pugno e calcio dà un colore diverso. Tenere premuti uno o due pulsanti mentre scegli ne dà altri due.
 
-## Menu impostazioni (F1)
+## Menu opzioni Remaster (F1)
+
+F1 (o Back + Start sul pad) apre il **Menu opzioni Remaster**, disegnato alla risoluzione del tuo schermo. Ha sei schede: Video, Artwork, Audio, Trucchi, Controlli e Sistema; si cambia scheda con **LB / RB** sul pad o **Tab** sulla tastiera. In alto a destra c'è la versione del gioco in uso.
+
 
 * **Video**: finestra/schermo intero, proporzioni (4:3, 4:3 a multipli interi, adatta), filtro (**Nitido**, **Morbido**, **Scanline**, **CRT**), intensità scanline, curvatura, maschera dei fosfori, bagliore, vignettatura
 * **Artwork**: immagine dalla cartella `artwork`, adattamento, dimensione del gioco (per allinearlo alla finestra di una cornice), **pannelli delle mosse** (no, giocatore 1, giocatore 2), apri cartella

@@ -144,16 +144,19 @@ The 1.5 patch added the game's MIDI soundtrack (`midi` folder), the same one as 
 
 The loader plays the files itself (the HMI drivers of the game are not used). The MT-32 files are not supported.
 
-## Settings menu (F1)
+## Remaster options menu (F1)
 
-* **Video**: window or fullscreen; aspect (4:3, integer-scaled 4:3, stretch); filter (**Sharp**, **Smooth**, **Scanline**, **CRT**); scanline strength; curvature, phosphor mask, glow and vignette for CRT; **vertical sync**
+F1 (or Back + Start on the pad) opens the **Remaster options menu**, drawn at your screen's resolution. It has six tabs: change tab with **LB / RB** on the pad or **Tab** on the keyboard. The game build in use is shown at the top right.
+
+
+* **Video** tab: window or fullscreen; aspect (4:3, integer-scaled 4:3, stretch); filter (**Sharp**, **Smooth**, **Scanline**, **CRT**); scanline strength; curvature, phosphor mask, glow and vignette for CRT; **vertical sync**
 
   **Smooth motion.** The game runs at 70 frames per second. Each frame is shown as soon as the game has drawn it, through a flip-model swap chain: on a **G-SYNC / FreeSync** monitor the display then runs at exactly 70 Hz (in the NVIDIA control panel, G-SYNC must be enabled for the mode you use: fullscreen here is a borderless window). On a fixed-refresh monitor 70 frames cannot divide evenly into 60, 144 or 240 Hz: with *Vertical sync* on there is no tearing, with it off you get the lowest delay and some tearing.
-* **Artwork**: pick an image from the `artwork` folder, choose how it fits, set the game size (to line up with a bezel's window), **move list panels** (off, player 1, player 2), and open the folder
-* **Audio**: **music** (CD audio, General MIDI, FM OPL2; applied at the next start, MIDI needs the 1.5 or 1.6 patch), music volume, effects volume
-* **Game**: **language** (English, Italiano, Português, Español), frame limiter, **Akuma shortcut**, **Super characters shortcut**, **skip the GameTek and Eurocom logos** at start (on by default, next start)
-* **Restart the game** (saves like closing, then starts again: useful after changing the music) and **Quit**. The game build in use (1.0, 1.5, 1.6) is shown at the top right
-* **Player 1 / 2 pad**: assign the six attacks to any button (A B X Y LB RB LT RT L3 R3)
+* **Artwork** tab: pick an image from the `artwork` folder, choose how it fits, set the game size (to line up with a bezel's window), **move list panels** (off, player 1, player 2), and open the folder
+* **Audio** tab: **music** (CD audio, General MIDI, FM OPL2; applied at the next start, MIDI needs the 1.5 or 1.6 patch), music volume, effects volume
+* **Cheats** tab: **Akuma shortcut**, **Super characters shortcut**
+* **System** tab: **language** (English, Italiano, Português, Español), **skip the GameTek and Eurocom logos** at start (on by default, next start), **Restart the game** (saves like closing, then starts again: useful after changing the music) and **Quit**. The frame limiter is in the Video tab
+* **Controls** tab: player 1 and 2 pad, assign the six attacks to any button (A B X Y LB RB LT RT L3 R3)
 
 The language defaults to your Windows language and can be changed from the menu. The setup windows use it too.
 
