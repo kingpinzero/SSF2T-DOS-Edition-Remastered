@@ -1,6 +1,6 @@
 # Changelog
 
-## v1.3 (in progress)
+## v1.3
 
 * **Official patches applied automatically.** Put the 1.5 and 1.6 patches (free on PCGamingWiki) in a `patches` folder next to `ssf2t.exe`, as `.zip`, `.7z`, self-extracting `.exe` or `PATCH.RTP`. The setup, and every start, applies the ones that fit your files in chain: 1.0 → 1.5 → 1.6. New RTPatch 2.00 reader, byte-identical to the original DOS `PATCH.EXE`.
 * **Version 1.5 (US patch) supported**, and the version previously listed as "1.5" is correctly named **1.6** (1.5 + the 1.6 patch).
