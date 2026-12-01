@@ -134,7 +134,7 @@ I codici originali funzionano, da tastiera o da pad:
 * **Audio**: **musica** (CD audio, General MIDI, FM OPL2; vale dal prossimo avvio, il MIDI richiede la patch 1.5 o 1.6), volume musica ed effetti
 
   **Musica CD, General MIDI o FM.** La patch 1.5 aggiunge la colonna sonora MIDI del gioco (cartella `midi`), la stessa della versione floppy. *CD audio* è quella su CD, la più famosa; *General MIDI* usa il sintetizzatore MIDI di Windows; *FM (OPL2)* suona i file FM su un Yamaha YM3812 emulato con i banchi di strumenti del gioco (`drv\melodic.bnk`, `drv\drum.bnk`): il suono di una Sound Blaster del 1995. I file li suona il loader (i driver HMI del gioco non servono); i file MT-32 non sono supportati.
-* **Gioco**: **lingua** (English, Italiano, Português, Español), limitatore di frame, **scorciatoia per Akuma**, **scorciatoia per i personaggi Super**
+* **Gioco**: **lingua** (English, Italiano, Português, Español), limitatore di frame, **scorciatoia per Akuma**, **scorciatoia per i personaggi Super**, **salta i loghi GameTek ed Eurocom** all'avvio (attivo di default, dal prossimo avvio)
 * **Riavvia il gioco** (salva come alla chiusura e riparte: utile dopo aver cambiato la musica) ed **Esci**. In alto a destra c'è la versione del gioco in uso (1.0, 1.5, 1.6)
 * **Pad giocatore 1 / 2**: i sei colpi si assegnano a qualsiasi pulsante
 

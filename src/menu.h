@@ -12,6 +12,7 @@ static int g_music_vol = 100, g_sfx_vol = 78;
 enum { MUS_CD = 0, MUS_GM = 1, MUS_FM = 2 };
 static int g_music_mode;               /* F1 > Audio > Music; takes effect at the next start (midi.h) */
 static int g_music_active;             /* what this session uses */
+static int g_skip_logos = 1;           /* F1 > Game > Skip logos (next start) */
 static char g_ini_path[MAX_PATH];
 static char g_menu_msg[160];
 
@@ -56,6 +57,7 @@ static void cfg_load(void)
     g_framelimit = ini_get("limitatore_frame", 1);
     g_akuma_easy = ini_get("akuma", 0);
     g_super_easy = ini_get("super", 0);
+    g_skip_logos = ini_get("salta_loghi", 1);
     g_panels = ini_get("pannelli_mosse", 1);
     if (getenv("SF2T_FRAMELIMIT")) g_framelimit = atoi(getenv("SF2T_FRAMELIMIT"));
     if (getenv("SF2T_SFXVOL")) g_sfx_vol = atoi(getenv("SF2T_SFXVOL"));
@@ -75,7 +77,7 @@ static void cfg_save(void)
     WritePrivateProfileStringA("ssf2t", "artwork", g_art_sel > 0 ? g_art_files[g_art_sel - 1] : "", g_ini_path);
     WritePrivateProfileStringA("ssf2t", "language", g_lang_codes[g_lang], g_ini_path);
     ini_set("volume_musica", g_music_vol); ini_set("musica", g_music_mode); ini_set("volume_effetti", g_sfx_vol); ini_set("limitatore_frame", g_framelimit); ini_set("akuma", g_akuma_easy);
-    ini_set("super", g_super_easy); ini_set("pannelli_mosse", g_panels);
+    ini_set("super", g_super_easy); ini_set("salta_loghi", g_skip_logos); ini_set("pannelli_mosse", g_panels);
     for (int p = 0; p < 2; p++) for (int i = 0; i < 6; i++) { char k[32]; sprintf(k, "pad%d_colpo%d", p + 1, i + 1); ini_set(k, (int)g_padbtn[p][i]); }
 }
 
@@ -151,6 +153,7 @@ static void menu_build(void)
     ADD(IT_CHOICE, T(S_FRAMELIMIT), &g_framelimit, o_onoff, 2, 0);
     ADD(IT_CHOICE, T(S_AKUMA), &g_akuma_easy, o_akuma, 2, 0);
     ADD(IT_CHOICE, T(S_SUPER), &g_super_easy, o_super, 2, 0);
+    ADD(IT_CHOICE, T(S_SKIP_LOGOS), &g_skip_logos, o_onoff, 2, 0);
     for (int p = 0; p < 2; p++) {
         ADD(IT_HDR, T(p ? S_HDR_PAD2 : S_HDR_PAD1), NULL, NULL, 0, 0);
         for (int i = 0; i < 6; i++) ADD(IT_BTN, o_hits[i], &g_dummy, NULL, 0, p * 6 + i);
