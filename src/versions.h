@@ -35,6 +35,7 @@ typedef struct {
     uint32_t fn_midi_play, fn_midi_stop, fn_midi_shutdown, fn_midi_fade;
     uint32_t midi_type;           /* dword: 0 = FM files (xxx_f.hmp), 1 = General MIDI (xxx_g.hmp), 2 = MT-32 */
     uint32_t midi_stage_on;       /* dword: 1 = stage music started (MIDI mode); + 4 = fast (KO) song started */
+    uint32_t fn_play_fmv;         /* plays an intro\*.fmv film: only the GameTek and Eurocom logos use it */
 } GAMEVER;
 
 static const GAMEVER g_versions[] = {
@@ -51,7 +52,8 @@ static const GAMEVER g_versions[] = {
         0x2c93e6, 0x2c93ea, 0x2c83a4,
         0x154d70, 0x145984,
         0x2c93ee, 0x21cf72, 0x21d01e, 0x2c81b0,
-        0x13db08, 0x13dc64, 0x13dca4, 0x13dd24, 0x211af4, 0x219c44 },
+        0x13db08, 0x13dc64, 0x13dca4, 0x13dd24, 0x211af4, 0x219c44,
+        0x13d5cc },
     {   "1.5 (official US patch)", 1908736, 0x8720f0dcu,
         0x115c84, 0x115f14, 0x142938, 0x142a58, 0x142a8b,
         0x146e70,
@@ -65,7 +67,8 @@ static const GAMEVER g_versions[] = {
         0x2da886, 0x2da88a, 0x2d9844,
         0x15a00f, 0x14a7b8,
         0x2da88e, 0x22db42, 0x22dbee, 0x2d9650,
-        0x1421ec, 0x14234e, 0x142390, 0x142415, 0x222418, 0x22a5d0 },
+        0x1421ec, 0x14234e, 0x142390, 0x142415, 0x222418, 0x22a5d0,
+        0x141cb0 },
     {   "1.0 (original CD)", 1900544, 0xbf996840u,
         0x140d29, 0x1412a1, 0x1410d1, 0x1411f1, 0x141224,
         0x1452e1,
@@ -79,7 +82,8 @@ static const GAMEVER g_versions[] = {
         0x2d8156, 0x2d815a, 0x2d7114,
         0x157f63, 0x148a74,
         0x2d815e, 0x22c7f6, 0x22c8a2, 0x2d6f20,
-        0, 0, 0, 0, 0, 0 },
+        0, 0, 0, 0, 0, 0,
+        0x140534 },
 };
 static const GAMEVER *V;
 

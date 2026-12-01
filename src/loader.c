@@ -349,6 +349,31 @@ static int g_sfx_gain;          /* definito in sfx.h */
 
 static char g_base_dir[MAX_PATH];   /* folder of ssf2t.exe: everything is relative to it */
 
+/* F1 > Game > Skip logos: the GameTek and Eurocom films at start are not played (the game calls this
+   function only for them; it returns nothing) */
+static uint32_t g_fmv_open, g_fmv_close;   /* the film's own setup / cleanup calls (screen buffer) */
+static void fmv_find_calls(void)
+{
+    /* inside the film function: the first call (allocates the screen buffer the caller then uses) and the
+       last call before the epilogue (frees it); read from the game code, the same in every build */
+    uint32_t f = V->fn_play_fmv;
+    for (uint32_t o = 6; o < 0x30; o++) if (G8(f + o) == 0xe8) { g_fmv_open = f + o + 5 + G32(f + o + 1); break; }
+    for (uint32_t o = 0x40; o < 0x140; o++)
+        if (G8(f + o) == 0xe8 && G8(f + o + 5) == 0x5f && G8(f + o + 6) == 0x5e && G8(f + o + 7) == 0x5b && G8(f + o + 8) == 0x5d && G8(f + o + 9) == 0xc3) {
+            g_fmv_close = f + o + 5 + G32(f + o + 1); break;
+        }
+    lg("logos: film setup 0x%x, cleanup 0x%x", g_fmv_open, g_fmv_close);
+}
+static void __cdecl h_skip_fmv(REGS *r)
+{
+    /* what the film leaves behind, without the film: the screen buffer allocated and freed (the caller
+       reuses the pointer), and the tick counter recorded where the game's frame clamp compares it
+       (counter + 0xc; without it the clamp keeps pulling the counter back and the game waits for ever) */
+    if (g_fmv_open && g_fmv_close) { ((void (*)(void))G(g_fmv_open))(); ((void (*)(void))G(g_fmv_close))(); }
+    G32(V->tick_counter + 0xc) = G32(V->tick_counter);
+    lg("logo skipped: %s", (const char *)arg(r, 0));
+}
+
 static void screenshot(void)
 {
     char nm[MAX_PATH]; SYSTEMTIME t; GetLocalTime(&t);
@@ -1061,6 +1086,11 @@ int main(int argc, char **argv)
     cd_install(audio_dir);
     hook(V->fn_menu_key, h_menu_key,     "menu_key");
     midi_setup();
+    if (!g_ini_path[0]) ini_path_init();
+    if (ini_get("salta_loghi", 1) && V->fn_play_fmv) {
+        fmv_find_calls();
+        if (g_fmv_open && g_fmv_close) hook(V->fn_play_fmv, h_skip_fmv, "play_fmv (logos skipped)");
+    }
 
     AddVectoredExceptionHandler(1, veh);
     DuplicateHandle(GetCurrentProcess(), GetCurrentThread(), GetCurrentProcess(), &g_game_thread, 0, FALSE, DUPLICATE_SAME_ACCESS);
