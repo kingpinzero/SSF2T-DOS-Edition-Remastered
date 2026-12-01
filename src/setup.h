@@ -179,6 +179,25 @@ static int convert_track(const DTRACK *t, const char *out)
     return ok;
 }
 
+/* ------------------------------------------------------------------ disc images in disc\DOS and disc\3DO */
+/* first disc image found in a folder: sheets first (cue, mds, ccd), then nrg / iso / bin / img */
+static int find_image_in(const char *dir, char *out)
+{
+    static const char *const ext[] = { "cue", "mds", "ccd", "nrg", "iso", "bin", "img", "mdf", NULL };
+    for (int i = 0; ext[i]; i++) {
+        char pat[MAX_PATH]; snprintf(pat, MAX_PATH, "%s\\*.%s", dir, ext[i]);
+        WIN32_FIND_DATAA fd; HANDLE h = FindFirstFileA(pat, &fd);
+        if (h == INVALID_HANDLE_VALUE) continue;
+        snprintf(out, MAX_PATH, "%s\\%s", dir, fd.cFileName);
+        FindClose(h);
+        return 1;
+    }
+    return 0;
+}
+static DWORD WINAPI import3do_thread(LPVOID p);
+static char g_3do_image[MAX_PATH];
+static int music3do_present(void);
+
 /* ------------------------------------------------------------------ copy of an installed game folder */
 static int copy_tree(const char *src, const char *dst, int *count)
 {
@@ -379,7 +398,9 @@ static int setup_main(const char *base, const char *src)
         if (j.folder[0] && img2) strcpy(j.image, img2);
     } else {
         if (MessageBoxW(NULL, W(T(S_SETUP_WELCOME)), W(T(S_SETUP_TITLE)), MB_OKCANCEL | MB_ICONINFORMATION) != IDOK) return 0;
-        if (!pick_image(j.image)) {
+        char dd[MAX_PATH]; snprintf(dd, MAX_PATH, "%s\\disc\\DOS", base);
+        if (find_image_in(dd, j.image)) lg("setup: image found in disc\\DOS");
+        else if (!pick_image(j.image)) {
             if (MessageBoxW(NULL, W(T(S_SETUP_ASK_FOLDER)), W(T(S_SETUP_TITLE)), MB_YESNO | MB_ICONQUESTION) != IDYES || !pick_folder(j.folder)) return 0;
             if (MessageBoxW(NULL, W(T(S_SETUP_ASK_AUDIO)), W(T(S_SETUP_TITLE)), MB_YESNO | MB_ICONQUESTION) == IDYES) pick_image(j.image);
         }
@@ -408,6 +429,10 @@ static int setup_main(const char *base, const char *src)
     }
     snprintf(m, sizeof m, T(j.audio_tracks ? S_SETUP_DONE : S_SETUP_DONE_NOAUDIO), j.ver);
     lg("setup OK: %s, %d audio tracks", j.ver, j.audio_tracks);
+    {   /* a 3DO disc in disc\3DO: its soundtrack is imported too */
+        char d3[MAX_PATH]; snprintf(d3, MAX_PATH, "%s\\disc\\3DO", base);
+        if (!music3do_present() && find_image_in(d3, g_3do_image)) import3do_thread(NULL);
+    }
     if (!quiet) MessageBoxW(NULL, W(m), W(T(S_SETUP_TITLE)), MB_ICONINFORMATION);
     return 1;
 }

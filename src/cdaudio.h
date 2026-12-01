@@ -30,7 +30,7 @@ static int g_play_fast;
 static FILE *g_alt_f;
 static uint32_t g_alt_data, g_alt_len, g_alt_pos;
 static const char *const g_alt_names[16] = { "ryu", "honda", "blanka", "guile", "ken", "chunli", "zangief", "dhalsim",
-                                             "balrog", "sagat", "vega", "bison", "cammy", "thawk", "feilong", "deejay" };
+                                             "bison", "sagat", "balrog", "vega", "cammy", "thawk", "feilong", "deejay" };
 static void alt_open(int track, int fast)
 {
     if (g_alt_f) { fclose(g_alt_f); g_alt_f = NULL; }
