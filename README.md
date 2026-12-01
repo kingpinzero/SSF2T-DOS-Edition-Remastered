@@ -147,7 +147,7 @@ The loader plays the files itself (the HMI drivers of the game are not used). Th
 
 ### The 3DO soundtrack
 
-The 3DO version of *Super Street Fighter II Turbo* has its own arrangement of the stage themes, in CD quality, each with its fast "near KO" version. If you own the 3DO disc you can hear it in this game too: *F1 → Audio → Import the 3DO soundtrack…*: the image in `disc\3DO` is used, otherwise you pick your 3DO disc image (bin/cue, iso and the other formats of the setup). If `disc\3DO` already holds it at the first setup, it is imported then. In a few seconds 36 tracks are converted into `music\3do`; then choose **3DO** in *Music* and restart. The stages (fast versions included), the intro, the player select, the VS screen and the continue screen use the 3DO music; the title, the endings and the rest keep the CD music. Nothing from the 3DO disc is included in this project.
+The 3DO version of *Super Street Fighter II Turbo* has its own arrangement of the stage themes, in CD quality, each with its fast "near KO" version. If you own the 3DO disc you can hear it in this game too: *F1 → Audio → Import the 3DO soundtrack…*: the image in `disc\3DO` is used, otherwise you pick your 3DO disc image (bin/cue, iso and the other formats of the setup). If `disc\3DO` already holds it at the first setup, it is imported then. In a few seconds 37 tracks are converted into `music\3do`; then choose **3DO** in *Music* and restart. The stages (fast versions included), the intro, the player select, the VS screen, the winner's quote screen and the continue screen use the 3DO music; the title, the endings and the rest keep the CD music. Nothing from the 3DO disc is included in this project.
 
 ## Remaster options menu (F1)
 
