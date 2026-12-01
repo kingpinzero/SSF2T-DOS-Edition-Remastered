@@ -870,8 +870,23 @@ static const char *map_path(const char *n, char *buf)
     }
     return n;
 }
+/* F1 > System > Boss names = Japanese: the three bosses' name pictures are handed to the game swapped, so the
+   boxer is called M. Bison, the claw Balrog and the dictator Vega, as in Japan. The pictures are the game's
+   own: misc\*nam.spr under the health bar (files named the Japanese way, holding the Western names) and
+   playsele\*t.spr on the player select and VS screens (files named the Western way). */
+static const char *jp_name_file(const char *n)
+{
+    static const char *const sw[][2] = {
+        { "misc\\bisnam.spr", "misc\\vegnam.spr" }, { "misc\\balnam.spr", "misc\\bisnam.spr" }, { "misc\\vegnam.spr", "misc\\balnam.spr" },
+        { "playsele\\balrt.spr", "playsele\\mbist.spr" }, { "playsele\\vegat.spr", "playsele\\balrt.spr" }, { "playsele\\mbist.spr", "playsele\\vegat.spr" },
+    };
+    if (!g_jp_names) return n;
+    for (int i = 0; i < 6; i++) if (!_stricmp(n, sw[i][0])) return sw[i][1];
+    return n;
+}
 static HANDLE WINAPI my_CreateFileA(LPCSTR n, DWORD a, DWORD s, LPSECURITY_ATTRIBUTES sa, DWORD d, DWORD f, HANDLE t)
 {
+    if (!(a & GENERIC_WRITE)) n = jp_name_file(n);
     char b[MAX_PATH]; const char *m = map_path(n, b);
     if (m != n && (a & GENERIC_WRITE)) {   /* il CD e' di sola lettura (il gioco lo verifica con sf2test.tst) */
         lg("CreateFile(\"%s\", W) -> negato: CD in sola lettura", n);

@@ -160,7 +160,7 @@ F1 (or Back + Start on the pad) opens the **Remaster options menu**, drawn at yo
 * **Artwork** tab: pick an image from the `artwork` folder, choose how it fits, set the game size (to line up with a bezel's window), **move list panels** (off, player 1, player 2), and open the folder
 * **Audio** tab: **music** (CD audio, General MIDI, FM OPL2, **3DO**; applied at the next start, MIDI needs the 1.5 or 1.6 patch), music volume, effects volume
 * **Cheats** tab: **Akuma shortcut**, **Super characters shortcut**
-* **System** tab: **language** (English, Italiano, Português, Español), **skip the GameTek and Eurocom logos** at start (on by default, next start), **Restart the game** (saves like closing, then starts again: useful after changing the music) and **Quit**. The frame limiter is in the Video tab
+* **System** tab: **language** (English, Italiano, Português, Español), **boss names** (World, or the original Japanese ones: the boxer is M. Bison, the claw Balrog, the dictator Vega; on the select and VS screens, under the health bar and in the move panels), **skip the GameTek and Eurocom logos** at start (on by default, next start), **Restart the game** (saves like closing, then starts again: useful after changing the music) and **Quit**. The frame limiter is in the Video tab
 * **Controls** tab: player 1 and 2 pad, assign the six attacks to any button (A B X Y LB RB LT RT L3 R3)
 
 The language defaults to your Windows language and can be changed from the menu. The setup windows use it too.
