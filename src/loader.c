@@ -127,6 +127,17 @@ static volatile LONG g_menu_open;   /* menu F1 aperto (menu.h): gioco in pausa *
 /* closing the window (X, Alt+F4): the game thread saves the high scores and the configuration (keys and
    options changed in the game's menus) the way "Exit to DOS" does, then quits */
 static volatile LONG g_close_req;
+static volatile LONG g_restart_req;   /* F1 > Restart: like closing, then the loader starts again */
+static void restart_spawn(void)
+{
+    char exe[MAX_PATH]; GetModuleFileNameA(NULL, exe, MAX_PATH);
+    char cmd[2048]; snprintf(cmd, sizeof cmd, "%s", GetCommandLineA());   /* the loader's own command line */
+    char dir[MAX_PATH]; snprintf(dir, sizeof dir, "%s", exe);
+    char *sl = strrchr(dir, '\\'); if (sl) *sl = 0;
+    STARTUPINFOA si = { sizeof si }; PROCESS_INFORMATION pi;
+    if (CreateProcessA(exe, cmd, NULL, NULL, FALSE, 0, NULL, dir, &si, &pi)) { CloseHandle(pi.hThread); CloseHandle(pi.hProcess); lg("restart"); }
+    else lg("restart failed (%lu)", GetLastError());
+}
 static void game_close_check(void)
 {
     if (!g_close_req || !V || !g_base) return;
@@ -134,6 +145,7 @@ static void game_close_check(void)
     ((void (*)(void))G(V->fn_save_hiscores))();
     ((void (*)(void))G(V->fn_save_config))();
     lg("closed");
+    if (g_restart_req) restart_spawn();
     ExitProcess(0);
 }
 static void present_limit_ex(int always)
@@ -356,7 +368,7 @@ static LRESULT CALLBACK wndproc(HWND h, UINT m, WPARAM w, LPARAM l)
         lg("window closed");
         if (V && g_base && !g_close_req) { g_close_req = 1; SetTimer(h, 77, 2000, NULL); return 0; }   /* the game thread saves and exits */
         g_quit = 1; ExitProcess(0);
-    case WM_TIMER: if (w == 77) { lg("closing: the game did not answer, quitting without saving"); ExitProcess(0); } break;
+    case WM_TIMER: if (w == 77) { lg("closing: the game did not answer, quitting without saving"); if (g_restart_req) restart_spawn(); ExitProcess(0); } break;
     case WM_KEYDOWN: case WM_SYSKEYDOWN: case WM_KEYUP: case WM_SYSKEYUP: {
         int isdown = (m == WM_KEYDOWN || m == WM_SYSKEYDOWN);
         if (isdown && w == VK_F1 && !(l & 0x40000000)) { menu_set_open(!g_menu_open); return 0; }

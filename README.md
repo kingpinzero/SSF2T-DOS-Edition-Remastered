@@ -150,6 +150,7 @@ The loader plays the files itself (the HMI drivers of the game are not used). Th
 * **Artwork**: pick an image from the `artwork` folder, choose how it fits, set the game size (to line up with a bezel's window), **move list panels** (off, player 1, player 2), and open the folder
 * **Audio**: **music** (CD audio, General MIDI, FM OPL2; applied at the next start, MIDI needs the 1.5 or 1.6 patch), music volume, effects volume
 * **Game**: **language** (English, Italiano, Português, Español), frame limiter, **Akuma shortcut**, **Super characters shortcut**
+* **Restart the game** (saves like closing, then starts again: useful after changing the music) and **Quit**. The game build in use (1.0, 1.5, 1.6) is shown at the top right
 * **Player 1 / 2 pad**: assign the six attacks to any button (A B X Y LB RB LT RT L3 R3)
 
 The language defaults to your Windows language and can be changed from the menu. The setup windows use it too.
