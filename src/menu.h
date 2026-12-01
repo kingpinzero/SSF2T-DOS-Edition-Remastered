@@ -158,6 +158,7 @@ static void menu_build(void)
     ADD(IT_HDR, "", NULL, NULL, 0, 0);
     ADD(IT_ACT, T(S_PAD_RESET), NULL, NULL, 0, 1);
     ADD(IT_ACT, T(S_CLOSE), NULL, NULL, 0, 2);
+    ADD(IT_ACT, T(S_RESTART), NULL, NULL, 0, 6);
     ADD(IT_ACT, T(S_QUIT), NULL, NULL, 0, 3);
 #undef ADD
     g_nitems = n;
@@ -221,6 +222,11 @@ static void menu_draw(void)
     ovl_rect(px, py, pw, 2, RGBA(240, 180, 40, 255)); ovl_rect(px, py + ph - 2, pw, 2, RGBA(240, 180, 40, 255));
     const char *title = T(S_MENU_TITLE);
     ovl_text(px + (pw - text_w(title)) / 2, py + 8, title, RGBA(255, 210, 60, 0));
+    if (V) {   /* the game build in use, top right */
+        char b[32], *sp; snprintf(b, sizeof b, "%s", V->name); if ((sp = strchr(b, ' '))) *sp = 0;
+        char s[64]; snprintf(s, sizeof s, T(S_BUILD), b);
+        ovl_text(px + pw - 12 - text_w(s), py + 8, s, RGBA(150, 160, 190, 0));
+    }
     int lines = 18, y0 = py + 32;
     if (g_menu_sel < g_menu_top + 1) g_menu_top = g_menu_sel - 1;
     if (g_menu_sel >= g_menu_top + lines) g_menu_top = g_menu_sel - lines + 1;
@@ -291,6 +297,12 @@ static void menu_activate(void)
         if (it->arg == 1) { for (int p = 0; p < 2; p++) memcpy(g_padbtn[p], g_padbtn_def, sizeof g_padbtn_def); menu_draw(); }
         if (it->arg == 2) menu_set_open(0);
         if (it->arg == 3) { cfg_save(); lg("uscita dal menu"); ExitProcess(0); }
+        if (it->arg == 6) {   /* restart: the game saves as on closing, then a new loader starts (new audio choice too) */
+            cfg_save(); lg("restart from the menu");
+            g_restart_req = 1;
+            if (V && g_base) { g_close_req = 1; SetTimer(g_hwnd, 77, 2000, NULL); menu_set_open(0); }
+            else { restart_spawn(); ExitProcess(0); }
+        }
         if (it->arg == 4) {   /* apre Esplora risorse; per vedere i file nuovi basta richiudere e riaprire il menu */
             if (g_fullscreen) set_fullscreen(0);
             ShellExecuteA(NULL, "open", g_art_dir, NULL, NULL, SW_SHOWNORMAL);

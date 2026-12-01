@@ -9,6 +9,7 @@
 * **Super characters shortcut** (*F1 → Game → Super characters*): hold Start on the pad, or Backspace, while selecting, and you get the old "Super" (SSF2) version of that fighter. The loader types the game's own secret code, which otherwise has to be entered in about one second.
 * **Move list panels** (*F1 → Artwork*): at the sides of the game, tips on the left and the Super Combo and special moves on the right, for the character of player 1 or 2, in the 4 languages. They follow the cursor on the select screen. The text always stays inside its panel. New example bezel `example_panels.png`, with two frames exactly where the panels go.
 * **MIDI and FM music** (*F1 → Audio → Music*, with the 1.5 / 1.6 patch): the game's own MIDI soundtrack as **General MIDI** (Windows synthesizer) or **FM** on an emulated OPL2 (emu8950) with the game's instrument banks. The loader plays the HMP files itself, loops included.
+* **F1 menu**: *Restart the game* (saves like closing and starts again, e.g. after changing the music) and the game build in use (1.0 / 1.5 / 1.6) at the top right.
 * **PlayStation pads**: DualSense and DualShock 4 (and other DirectInput pads) work next to the Xbox ones, with the same button names.
 * **Fix for the 1995 music speed-up bug**: when a player gets close to KO the CD switches to the fast part of the stage music; the game never switched back, so the fast music went on into the next rounds. Now each new round starts with the normal music again.
 

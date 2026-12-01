@@ -135,6 +135,7 @@ I codici originali funzionano, da tastiera o da pad:
 
   **Musica CD, General MIDI o FM.** La patch 1.5 aggiunge la colonna sonora MIDI del gioco (cartella `midi`), la stessa della versione floppy. *CD audio* è quella su CD, la più famosa; *General MIDI* usa il sintetizzatore MIDI di Windows; *FM (OPL2)* suona i file FM su un Yamaha YM3812 emulato con i banchi di strumenti del gioco (`drv\melodic.bnk`, `drv\drum.bnk`): il suono di una Sound Blaster del 1995. I file li suona il loader (i driver HMI del gioco non servono); i file MT-32 non sono supportati.
 * **Gioco**: **lingua** (English, Italiano, Português, Español), limitatore di frame, **scorciatoia per Akuma**, **scorciatoia per i personaggi Super**
+* **Riavvia il gioco** (salva come alla chiusura e riparte: utile dopo aver cambiato la musica) ed **Esci**. In alto a destra c'è la versione del gioco in uso (1.0, 1.5, 1.6)
 * **Pad giocatore 1 / 2**: i sei colpi si assegnano a qualsiasi pulsante
 
 La lingua parte da quella di Windows e si cambia dal menu; la usa anche il setup.
