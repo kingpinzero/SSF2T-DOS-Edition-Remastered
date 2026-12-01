@@ -160,9 +160,15 @@ static void present_limit_ex(int always)
 }
 static void present_limit(void) { present_limit_ex(0); }
 
+/* the game has a new picture in g_vga: the window thread presents it now (not at its next poll, which
+   sometimes came before and sometimes after the game's copy: a frame shown twice and the next one skipped) */
+static HANDLE g_ready_evt;
+static volatile LONG g_ready_seq;
+static void frame_ready(void) { InterlockedIncrement(&g_ready_seq); if (g_ready_evt) SetEvent(g_ready_evt); }
+
 static void __cdecl h_clear_screen(REGS *r) { (void)r; memset(g_vga, 0, sizeof g_vga); }
 
-static void __cdecl h_blit_full(REGS *r) { present_limit(); memcpy(g_vga, (void *)arg(r, 0), 64000); G32(V->blit_src) = arg(r, 0); }
+static void __cdecl h_blit_full(REGS *r) { present_limit(); memcpy(g_vga, (void *)arg(r, 0), 64000); G32(V->blit_src) = arg(r, 0); frame_ready(); }
 
 static void __cdecl h_blit_rect(REGS *r)
 {
@@ -192,12 +198,14 @@ static void __cdecl h_blit_scroll(REGS *r)
     ebx = (ebx & 0xffff0000u) | (uint16_t)((uint16_t)ebx - 0x140);
     uint8_t *dst = g_vga;
     for (int row = 0; row < 200; row++) { memcpy(dst, src, 320); dst += 320; src += 320 + ebx; }
+    frame_ready();
 }
 
 static void midi_frame(void);
 static void __cdecl h_vsync(REGS *r)
 {
     (void)r;
+    frame_ready();       /* waiting for the retrace: the frame is complete (screens drawn with blit_rect) */
     game_close_check();
     midi_frame();
     /* aspetta il prossimo "retrace" a 70 Hz, consegnando nel frattempo gli IRQ */
@@ -522,9 +530,20 @@ static DWORD WINAPI ui_thread(LPVOID p)
         }
         LONG f = g_frames;
         if (g_d3d_ok) {
-            if (f != last || g_ovl_dirty) {
+            /* a new picture from the game (once per 70 Hz tick), the menu, or a tick without any picture
+               (palette-only screens) */
+            static LONG last_seq, last_shown;
+            LONG seq = g_ready_seq;
+            int ready = seq != last_seq && f != last_shown;
+            if (ready || g_ovl_dirty || f - last_shown >= 2) {
                 int newf = f != last; last = f;
-                d3d_present(g_vga, g_pal, 1, 1);
+                last_seq = seq; last_shown = f;
+                d3d_present(g_vga, g_pal, 1, g_vsync_on);
+                if (getenv("SF2T_PRESENTLOG")) {   /* test: presents per second and frames skipped */
+                    static LONG cnt, skipped, prevf; static DWORD t0; cnt++; if (prevf && f - prevf > 1) skipped += f - prevf - 1; prevf = f;
+                    if (!t0) t0 = GetTickCount();
+                    if (GetTickCount() - t0 >= 2000) { lg("present: %ld in 2 s, %ld ticks without a picture", cnt, skipped); cnt = skipped = 0; t0 = GetTickCount(); }
+                }
                 if (final_shots && shot_every && newf && f % shot_every == 0) { char nm[64]; sprintf(nm, "final_%05ld.bmp", (long)f); d3d_capture(nm); }
             }
         } else if (f != last) {
@@ -557,7 +576,7 @@ static DWORD WINAPI ui_thread(LPVOID p)
         pad_poll();
         akuma_shortcut();
         super_shortcut();
-        MsgWaitForMultipleObjects(0, NULL, FALSE, 5, QS_ALLINPUT);
+        MsgWaitForMultipleObjects(g_ready_evt ? 1 : 0, &g_ready_evt, FALSE, 5, QS_ALLINPUT);
     }
     return 0;
 }
@@ -1065,6 +1084,7 @@ int main(int argc, char **argv)
     fix_resource_cfg();
     QueryPerformanceFrequency(&g_qpf); QueryPerformanceCounter(&g_t0);
     g_vsync_evt = CreateEventA(NULL, FALSE, FALSE, NULL);
+    g_ready_evt = CreateEventA(NULL, FALSE, FALSE, NULL);
     g_thunks = VirtualAlloc(NULL, 65536, MEM_RESERVE | MEM_COMMIT, PAGE_EXECUTE_READWRITE);
     g_dummy_iret = g_thunks + 60000; g_dummy_iret[0] = 0xcf;   /* iretd */
     build_irq_tramps(g_thunks + 61000);

@@ -12,7 +12,8 @@ static int g_music_vol = 100, g_sfx_vol = 78;
 enum { MUS_CD = 0, MUS_GM = 1, MUS_FM = 2 };
 static int g_music_mode;               /* F1 > Audio > Music; takes effect at the next start (midi.h) */
 static int g_music_active;             /* what this session uses */
-static int g_skip_logos = 1;           /* F1 > Game > Skip logos (next start) */
+static int g_skip_logos = 1;
+static int g_vsync_on = 1;             /* F1 > Video > Vertical sync */           /* F1 > Game > Skip logos (next start) */
 static char g_ini_path[MAX_PATH];
 static char g_menu_msg[160];
 
@@ -55,6 +56,7 @@ static void cfg_load(void)
     g_music_mode = ini_get("musica", 0);
     g_sfx_vol = ini_get("volume_effetti", 78);
     g_framelimit = ini_get("limitatore_frame", 1);
+    g_vsync_on = ini_get("vsync", 1);
     g_akuma_easy = ini_get("akuma", 0);
     g_super_easy = ini_get("super", 0);
     g_skip_logos = ini_get("salta_loghi", 1);
@@ -76,7 +78,7 @@ static void cfg_save(void)
     ini_set("dimensione_gioco", g_game_size); ini_set("artwork_adatta", g_art_fit);
     WritePrivateProfileStringA("ssf2t", "artwork", g_art_sel > 0 ? g_art_files[g_art_sel - 1] : "", g_ini_path);
     WritePrivateProfileStringA("ssf2t", "language", g_lang_codes[g_lang], g_ini_path);
-    ini_set("volume_musica", g_music_vol); ini_set("musica", g_music_mode); ini_set("volume_effetti", g_sfx_vol); ini_set("limitatore_frame", g_framelimit); ini_set("akuma", g_akuma_easy);
+    ini_set("volume_musica", g_music_vol); ini_set("musica", g_music_mode); ini_set("volume_effetti", g_sfx_vol); ini_set("limitatore_frame", g_framelimit); ini_set("vsync", g_vsync_on); ini_set("akuma", g_akuma_easy);
     ini_set("super", g_super_easy); ini_set("salta_loghi", g_skip_logos); ini_set("pannelli_mosse", g_panels);
     for (int p = 0; p < 2; p++) for (int i = 0; i < 6; i++) { char k[32]; sprintf(k, "pad%d_colpo%d", p + 1, i + 1); ini_set(k, (int)g_padbtn[p][i]); }
 }
@@ -138,6 +140,7 @@ static void menu_build(void)
     ADD(IT_CHOICE, T(S_MASK), &g_vid.mask, o_onoff, 2, 0);
     ADD(IT_CHOICE, T(S_BLOOM), &g_vid.bloom, o_onoff, 2, 0);
     ADD(IT_CHOICE, T(S_VIGNETTE), &g_vid.vignette, o_onoff, 2, 0);
+    ADD(IT_CHOICE, T(S_VSYNC), &g_vsync_on, o_onoff, 2, 0);
     ADD(IT_HDR, T(S_HDR_ARTWORK), NULL, NULL, 0, 0);
     ADD(IT_CHOICE, T(S_ART_IMAGE), &g_art_sel, g_art_opts, g_art_n, 2);
     ADD(IT_CHOICE, T(S_ART_FIT), &g_art_fit, o_artfit, 2, 0);

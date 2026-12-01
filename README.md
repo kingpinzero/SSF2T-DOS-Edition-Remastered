@@ -146,7 +146,9 @@ The loader plays the files itself (the HMI drivers of the game are not used). Th
 
 ## Settings menu (F1)
 
-* **Video**: window or fullscreen; aspect (4:3, integer-scaled 4:3, stretch); filter (**Sharp**, **Smooth**, **Scanline**, **CRT**); scanline strength; curvature, phosphor mask, glow and vignette for CRT
+* **Video**: window or fullscreen; aspect (4:3, integer-scaled 4:3, stretch); filter (**Sharp**, **Smooth**, **Scanline**, **CRT**); scanline strength; curvature, phosphor mask, glow and vignette for CRT; **vertical sync**
+
+  **Smooth motion.** The game runs at 70 frames per second. Each frame is shown as soon as the game has drawn it, through a flip-model swap chain: on a **G-SYNC / FreeSync** monitor the display then runs at exactly 70 Hz (in the NVIDIA control panel, G-SYNC must be enabled for the mode you use: fullscreen here is a borderless window). On a fixed-refresh monitor 70 frames cannot divide evenly into 60, 144 or 240 Hz: with *Vertical sync* on there is no tearing, with it off you get the lowest delay and some tearing.
 * **Artwork**: pick an image from the `artwork` folder, choose how it fits, set the game size (to line up with a bezel's window), **move list panels** (off, player 1, player 2), and open the folder
 * **Audio**: **music** (CD audio, General MIDI, FM OPL2; applied at the next start, MIDI needs the 1.5 or 1.6 patch), music volume, effects volume
 * **Game**: **language** (English, Italiano, Português, Español), frame limiter, **Akuma shortcut**, **Super characters shortcut**, **skip the GameTek and Eurocom logos** at start (on by default, next start)
