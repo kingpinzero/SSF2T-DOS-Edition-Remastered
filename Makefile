@@ -4,9 +4,10 @@
 CC      ?= i686-w64-mingw32-gcc
 WINDRES ?= $(patsubst %gcc,%windres,$(CC))
 CFLAGS  ?= -O2 -Wall -Wno-unused-function
-LIBS     = -lwinmm -lgdi32 -luser32 -lole32 -lshell32 -lcomdlg32
+LIBS     = -ldinput8 -ldxguid -lwinmm -lgdi32 -luser32 -lole32 -lshell32 -lcomdlg32
 LZMA     = $(wildcard third_party/lzma/*.c)
-SRC      = src/loader.c src/unpack7z.c third_party/blast.c third_party/stb_vorbis.c third_party/puff.c $(LZMA)
+OPL      = third_party/emu8950/emu8950.c third_party/emu8950/emuadpcm.c
+SRC      = src/loader.c src/unpack7z.c third_party/blast.c third_party/stb_vorbis.c third_party/puff.c $(LZMA) $(OPL)
 HDR      = $(wildcard src/*.h) $(wildcard third_party/*.h) $(wildcard third_party/lzma/*.h)
 
 ifeq ($(CC),cc)

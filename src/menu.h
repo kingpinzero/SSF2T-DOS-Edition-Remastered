@@ -9,6 +9,9 @@
 static int g_menu_sel = 1, g_menu_top;
 static int g_fullscreen;
 static int g_music_vol = 100, g_sfx_vol = 78;
+enum { MUS_CD = 0, MUS_GM = 1, MUS_FM = 2 };
+static int g_music_mode;               /* F1 > Audio > Music; takes effect at the next start (midi.h) */
+static int g_music_active;             /* what this session uses */
 static char g_ini_path[MAX_PATH];
 static char g_menu_msg[160];
 
@@ -48,6 +51,7 @@ static void cfg_load(void)
     g_art_fit = ini_get("artwork_adatta", 0);
     { char a[MAX_PATH]; GetPrivateProfileStringA("ssf2t", "artwork", "", a, MAX_PATH, g_ini_path); art_scan(); art_select_by_name(a); }
     g_music_vol = ini_get("volume_musica", 100);
+    g_music_mode = ini_get("musica", 0);
     g_sfx_vol = ini_get("volume_effetti", 78);
     g_framelimit = ini_get("limitatore_frame", 1);
     g_akuma_easy = ini_get("akuma", 0);
@@ -70,7 +74,7 @@ static void cfg_save(void)
     ini_set("dimensione_gioco", g_game_size); ini_set("artwork_adatta", g_art_fit);
     WritePrivateProfileStringA("ssf2t", "artwork", g_art_sel > 0 ? g_art_files[g_art_sel - 1] : "", g_ini_path);
     WritePrivateProfileStringA("ssf2t", "language", g_lang_codes[g_lang], g_ini_path);
-    ini_set("volume_musica", g_music_vol); ini_set("volume_effetti", g_sfx_vol); ini_set("limitatore_frame", g_framelimit); ini_set("akuma", g_akuma_easy);
+    ini_set("volume_musica", g_music_vol); ini_set("musica", g_music_mode); ini_set("volume_effetti", g_sfx_vol); ini_set("limitatore_frame", g_framelimit); ini_set("akuma", g_akuma_easy);
     ini_set("super", g_super_easy); ini_set("pannelli_mosse", g_panels);
     for (int p = 0; p < 2; p++) for (int i = 0; i < 6; i++) { char k[32]; sprintf(k, "pad%d_colpo%d", p + 1, i + 1); ini_set(k, (int)g_padbtn[p][i]); }
 }
@@ -99,7 +103,7 @@ static void set_fullscreen(int on)
 /* ------------------------------------------------------------------ voci del menu */
 enum { IT_HDR, IT_CHOICE, IT_PERC, IT_BTN, IT_ACT };
 typedef struct { int type; const char *label; int *val; const char **opts; int nopts; int arg; } ITEM;
-static const char *o_screen[2], *o_scale[3], *o_filter[4], *o_onoff[2], *o_artfit[2], *o_hits[6], *o_akuma[2], *o_super[2], *o_panels[3];
+static const char *o_screen[2], *o_scale[3], *o_filter[4], *o_onoff[2], *o_artfit[2], *o_hits[6], *o_akuma[2], *o_super[2], *o_panels[3], *o_music[3];
 static int g_dummy;
 static void menu_strings(void)
 {
@@ -109,6 +113,7 @@ static void menu_strings(void)
     o_onoff[0] = T(S_O_NO); o_onoff[1] = T(S_O_YES);
     o_akuma[0] = T(S_O_AKUMA_CODE); o_akuma[1] = T(S_O_AKUMA_EASY);
     o_super[0] = T(S_O_AKUMA_CODE); o_super[1] = T(S_O_SUPER_EASY);
+    o_music[0] = T(S_O_MUS_CD); o_music[1] = "General MIDI"; o_music[2] = "FM (OPL2)";
     o_panels[0] = T(S_O_NO); o_panels[1] = T(S_O_PLAYER1); o_panels[2] = T(S_O_PLAYER2);
     o_artfit[0] = T(S_O_ART_FILL); o_artfit[1] = T(S_O_ART_FIT);
     for (int i = 0; i < 6; i++) o_hits[i] = T(S_HIT_LP + i);
@@ -138,6 +143,7 @@ static void menu_build(void)
     ADD(IT_CHOICE, T(S_PANELS), &g_panels, o_panels, 3, 0);
     ADD(IT_ACT, T(S_ART_OPEN), NULL, NULL, 0, 4);
     ADD(IT_HDR, T(S_HDR_AUDIO), NULL, NULL, 0, 0);
+    if (V && V->fn_midi_play) ADD(IT_CHOICE, T(S_MUSIC_SRC), &g_music_mode, o_music, 3, 0);
     ADD(IT_PERC, T(S_MUSIC_VOL), &g_music_vol, NULL, 0, 0);
     ADD(IT_PERC, T(S_SFX_VOL), &g_sfx_vol, NULL, 0, 0);
     ADD(IT_HDR, T(S_HDR_GAME), NULL, NULL, 0, 0);

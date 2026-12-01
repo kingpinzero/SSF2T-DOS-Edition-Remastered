@@ -7,7 +7,11 @@
  * (0x21fab1 normali, 0x21fb31 estesi con prefisso E0) e iniettato come un tasto vero:
  * funziona quindi anche nei menu e rispetta la configurazione dei tasti del gioco.
  * Controller 1 -> giocatore 1, controller 2 -> giocatore 2. Incluso da loader.c.
+ * Pads: XInput (Xbox and compatible) first, then DirectInput pads that are not XInput (PlayStation
+ * DualSense / DualShock 4 over USB or Bluetooth, generic pads), read with the same button names.
  */
+#define DIRECTINPUT_VERSION 0x0800
+#include <dinput.h>
 typedef struct { WORD wButtons; BYTE bLeftTrigger, bRightTrigger; SHORT sThumbLX, sThumbLY, sThumbRX, sThumbRY; } XPAD;
 typedef struct { DWORD dwPacketNumber; XPAD Gamepad; } XSTATE;
 typedef DWORD (WINAPI *XInputGetState_t)(DWORD, XSTATE *);
@@ -148,8 +152,99 @@ static void pad_route(int player, uint32_t now)
     pad_apply(player, now);
 }
 
+/* ---------- DirectInput pads ---------- */
+#define DI_MAX 4
+static LPDIRECTINPUT8A g_di;
+static LPDIRECTINPUTDEVICE8A g_did[DI_MAX];
+static int g_ndi, g_di_sony[DI_MAX];
+static volatile LONG g_di_rescan;                   /* WM_DEVICECHANGE: a device was plugged or unplugged */
+static DWORD g_xi_ids[16]; static int g_nxi_ids;      /* VID/PID of XInput devices (read through XInput) */
+
+static void di_xinput_ids(void)
+{
+    g_nxi_ids = 0;
+    UINT n = 0;
+    if (GetRawInputDeviceList(NULL, &n, sizeof(RAWINPUTDEVICELIST)) != 0 || !n) return;
+    RAWINPUTDEVICELIST *l = malloc(n * sizeof *l);
+    if (!l) return;
+    n = GetRawInputDeviceList(l, &n, sizeof(RAWINPUTDEVICELIST));
+    for (UINT i = 0; i < n && i < 256 && g_nxi_ids < 16; i++) {
+        if (l[i].dwType != RIM_TYPEHID) continue;
+        char name[512]; UINT sz = sizeof name;
+        if (GetRawInputDeviceInfoA(l[i].hDevice, RIDI_DEVICENAME, name, &sz) == (UINT)-1) continue;
+        if (!strstr(name, "IG_") && !strstr(name, "ig_")) continue;
+        const char *v = strstr(name, "VID_"), *p = strstr(name, "PID_");
+        if (!v) v = strstr(name, "vid_");
+        if (!p) p = strstr(name, "pid_");
+        if (v && p) g_xi_ids[g_nxi_ids++] = (DWORD)strtoul(p + 4, NULL, 16) << 16 | (DWORD)strtoul(v + 4, NULL, 16);
+    }
+    free(l);
+}
+
+static BOOL CALLBACK di_enum_cb(LPCDIDEVICEINSTANCEA inst, LPVOID ctx)
+{
+    (void)ctx;
+    if (g_ndi >= DI_MAX) return DIENUM_STOP;
+    DWORD id = inst->guidProduct.Data1;                 /* PID << 16 | VID */
+    for (int i = 0; i < g_nxi_ids; i++) if (g_xi_ids[i] == id) return DIENUM_CONTINUE;   /* read by XInput */
+    LPDIRECTINPUTDEVICE8A d = NULL;
+    if (FAILED(IDirectInput8_CreateDevice(g_di, &inst->guidInstance, &d, NULL)) || !d) return DIENUM_CONTINUE;
+    if (FAILED(IDirectInputDevice8_SetDataFormat(d, &c_dfDIJoystick2))) { IDirectInputDevice8_Release(d); return DIENUM_CONTINUE; }
+    IDirectInputDevice8_SetCooperativeLevel(d, g_hwnd, DISCL_BACKGROUND | DISCL_NONEXCLUSIVE);
+    DIPROPRANGE pr; memset(&pr, 0, sizeof pr);
+    pr.diph.dwSize = sizeof pr; pr.diph.dwHeaderSize = sizeof pr.diph; pr.diph.dwHow = DIPH_BYOFFSET;
+    pr.lMin = -32768; pr.lMax = 32767;
+    pr.diph.dwObj = DIJOFS_X; IDirectInputDevice8_SetProperty(d, DIPROP_RANGE, &pr.diph);
+    pr.diph.dwObj = DIJOFS_Y; IDirectInputDevice8_SetProperty(d, DIPROP_RANGE, &pr.diph);
+    IDirectInputDevice8_Acquire(d);
+    g_di_sony[g_ndi] = (id & 0xffff) == 0x054c;
+    g_did[g_ndi++] = d;
+    lg("gamepad DirectInput: %s (VID %04lx PID %04lx)%s", inst->tszProductName, id & 0xffff, id >> 16, g_di_sony[g_ndi - 1] ? ", PlayStation layout" : "");
+    return DIENUM_CONTINUE;
+}
+
+static void di_scan(void)
+{
+    for (int i = 0; i < g_ndi; i++) { IDirectInputDevice8_Unacquire(g_did[i]); IDirectInputDevice8_Release(g_did[i]); }
+    g_ndi = 0;
+    if (!g_di || !g_hwnd) return;
+    di_xinput_ids();
+    IDirectInput8_EnumDevices(g_di, DI8DEVCLASS_GAMECTRL, di_enum_cb, NULL, DIEDFL_ATTACHEDONLY);
+}
+
+/* DirectInput state -> the same bits as an Xbox pad. PlayStation (and most generic pads in DirectInput):
+   0 Square = X, 1 Cross = A, 2 Circle = B, 3 Triangle = Y, 4 L1 = LB, 5 R1 = RB, 6 L2 = LT, 7 R2 = RT,
+   8 Share/Create = Back, 9 Options = Start; d-pad on the POV hat, left stick = d-pad. */
+static int di_read(int i, uint32_t *out)
+{
+    LPDIRECTINPUTDEVICE8A d = g_did[i];
+    DIJOYSTATE2 js;
+    if (FAILED(IDirectInputDevice8_Poll(d))) { IDirectInputDevice8_Acquire(d); IDirectInputDevice8_Poll(d); }
+    HRESULT hr = IDirectInputDevice8_GetDeviceState(d, sizeof js, &js);
+    if (hr == DIERR_INPUTLOST || hr == DIERR_NOTACQUIRED) { IDirectInputDevice8_Acquire(d); hr = IDirectInputDevice8_GetDeviceState(d, sizeof js, &js); }
+    if (FAILED(hr)) return 0;
+    static const uint32_t map[10] = { XB_X, XB_A, XB_B, XB_Y, XB_LB, XB_RB, XB_LT, XB_RT, XB_BACK, XB_START };
+    uint32_t b = 0;
+    for (int k = 0; k < 10; k++) if (js.rgbButtons[k] & 0x80) b |= map[k];
+    DWORD pov = js.rgdwPOV[0];
+    if (LOWORD(pov) != 0xffff) {
+        if (pov >= 31500 || pov <= 4500) b |= XB_UP;
+        if (pov >= 4500 && pov <= 13500) b |= XB_RIGHT;
+        if (pov >= 13500 && pov <= 22500) b |= XB_DOWN;
+        if (pov >= 22500 && pov <= 31500) b |= XB_LEFT;
+    }
+    if (js.lX < -13000) b |= XB_LEFT;
+    if (js.lX > 13000) b |= XB_RIGHT;
+    if (js.lY < -13000) b |= XB_UP;            /* DirectInput: Y grows downwards */
+    if (js.lY > 13000) b |= XB_DOWN;
+    *out = b;
+    return 1;
+}
+
 static void pad_init(void)
 {
+    if (FAILED(DirectInput8Create(GetModuleHandleA(NULL), DIRECTINPUT_VERSION, &IID_IDirectInput8A, (void **)&g_di, NULL))) g_di = NULL;
+    else di_scan();
     const char *dlls[] = { "xinput1_4.dll", "xinput1_3.dll", "xinput9_1_0.dll" };
     for (int i = 0; i < 3 && !pXInputGetState; i++) {
         HMODULE m = LoadLibraryA(dlls[i]);
@@ -179,16 +274,24 @@ static void pad_poll(void)
         pad_route(0, fk_cur);
         return;
     }
-    if (!pXInputGetState) return;
-    for (int p = 0; p < 2; p++) {
+    /* the connected pads in order: XInput 1-4, then DirectInput; the first two are players 1 and 2 */
+    uint32_t state[2] = { 0, 0 }; int np = 0;
+    for (int x = 0; x < 4 && np < 2 && pXInputGetState; x++) {
         XSTATE st; memset(&st, 0, sizeof st);
-        int ok = pXInputGetState(p, &st) == 0;
+        if (pXInputGetState(x, &st) == 0) state[np++] = pad_read(&st);
+    }
+    if (g_di) {
+        if (g_di_rescan) { g_di_rescan = 0; int had = g_ndi; di_scan(); if (g_ndi != had) lg("gamepad DirectInput: %d", g_ndi); }
+        for (int i = 0; i < g_ndi && np < 2; i++) { uint32_t b; if (di_read(i, &b)) state[np++] = b; }
+    }
+    for (int p = 0; p < 2; p++) {
+        int ok = p < np;
         if (ok != g_pad_present[p]) {
             g_pad_present[p] = ok;
             lg("gamepad %d %s", p + 1, ok ? "collegato -> giocatore" : "scollegato");
             if (!ok) pad_apply(p, 0);   /* rilascia tutto */
         }
-        if (ok) pad_route(p, pad_read(&st));
+        if (ok) pad_route(p, state[p]);
     }
 }
 
