@@ -8,8 +8,8 @@
 102 RCDATA "fonts/BarlowSemiCondensed-SemiBold.ttf"
 
 VS_VERSION_INFO VERSIONINFO
-FILEVERSION 1,2,0,0
-PRODUCTVERSION 1,2,0,0
+FILEVERSION 1,3,0,0
+PRODUCTVERSION 1,3,0,0
 FILEOS VOS_NT_WINDOWS32
 FILETYPE VFT_APP
 BEGIN
@@ -19,8 +19,8 @@ BEGIN
     BEGIN
       VALUE "FileDescription", "SSF2T DOS Edition Remastered"
       VALUE "ProductName", "SSF2T DOS Edition Remastered"
-      VALUE "FileVersion", "1.2"
-      VALUE "ProductVersion", "1.2"
+      VALUE "FileVersion", "1.3"
+      VALUE "ProductVersion", "1.3"
       VALUE "OriginalFilename", "ssf2t.exe"
       VALUE "LegalCopyright", "MIT licence - game not included"
     END
