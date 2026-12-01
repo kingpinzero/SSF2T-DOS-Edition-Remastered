@@ -19,6 +19,8 @@ static volatile LONG g_ovl_dirty;
 static ID3D11Device *g_dev;
 static ID3D11DeviceContext *g_ctx;
 static IDXGISwapChain *g_swap;
+static UINT g_swap_flags;          /* DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING when the system has it */
+static int g_swap_flip;            /* flip model: needed for G-SYNC / FreeSync in a window or borderless fullscreen */
 static ID3D11RenderTargetView *g_rtv;
 static ID3D11Texture2D *g_t_idx, *g_t_pal, *g_t_ovl;
 static ID3D11ShaderResourceView *g_s_idx, *g_s_pal, *g_s_ovl;
@@ -131,13 +133,30 @@ static int d3d_init(HWND hwnd)
     D3D11CreateDeviceAndSwapChain_t create = (D3D11CreateDeviceAndSwapChain_t)GetProcAddress(md, "D3D11CreateDeviceAndSwapChain");
     D3DCompile_t compile = (D3DCompile_t)GetProcAddress(mc, "D3DCompile");
     if (!create || !compile) return 0;
-    DXGI_SWAP_CHAIN_DESC sd = {0};
-    sd.BufferCount = 2; sd.BufferDesc.Format = DXGI_FORMAT_R8G8B8A8_UNORM; sd.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT;
-    sd.OutputWindow = hwnd; sd.SampleDesc.Count = 1; sd.Windowed = TRUE; sd.SwapEffect = DXGI_SWAP_EFFECT_DISCARD;
-    D3D_FEATURE_LEVEL fl;
-    HRESULT hr = create(NULL, D3D_DRIVER_TYPE_HARDWARE, NULL, 0, NULL, 0, D3D11_SDK_VERSION, &sd, &g_swap, &g_dev, &fl, &g_ctx);
-    if (FAILED(hr)) hr = create(NULL, D3D_DRIVER_TYPE_WARP, NULL, 0, NULL, 0, D3D11_SDK_VERSION, &sd, &g_swap, &g_dev, &fl, &g_ctx);
+    /* swap chain: flip model with tearing allowed (Windows 10+), then flip model, then the old blit model.
+       The flip model lets the compositor hand the window straight to the display ("independent flip"), so a
+       variable refresh monitor runs at the game's own 70 Hz instead of showing each frame 3 or 4 times. */
+    static const struct { DXGI_SWAP_EFFECT eff; UINT flags; const char *name; } modes[] = {
+        { (DXGI_SWAP_EFFECT)4 /* FLIP_DISCARD */, 0x800 /* ALLOW_TEARING */, "flip discard + tearing" },
+        { (DXGI_SWAP_EFFECT)4, 0, "flip discard" },
+        { (DXGI_SWAP_EFFECT)3 /* FLIP_SEQUENTIAL */, 0, "flip sequential" },
+        { DXGI_SWAP_EFFECT_DISCARD, 0, "blit" },
+    };
+    D3D_FEATURE_LEVEL fl; HRESULT hr = E_FAIL;
+    for (int m = 0; m < 4 && FAILED(hr); m++) {
+        if (getenv("SF2T_BLITMODEL") && m < 3) continue;
+        DXGI_SWAP_CHAIN_DESC sd = {0};
+        sd.BufferCount = 2; sd.BufferDesc.Format = DXGI_FORMAT_R8G8B8A8_UNORM; sd.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT;
+        sd.OutputWindow = hwnd; sd.SampleDesc.Count = 1; sd.Windowed = TRUE; sd.SwapEffect = modes[m].eff; sd.Flags = modes[m].flags;
+        hr = create(NULL, D3D_DRIVER_TYPE_HARDWARE, NULL, 0, NULL, 0, D3D11_SDK_VERSION, &sd, &g_swap, &g_dev, &fl, &g_ctx);
+        if (FAILED(hr) && m == 3) hr = create(NULL, D3D_DRIVER_TYPE_WARP, NULL, 0, NULL, 0, D3D11_SDK_VERSION, &sd, &g_swap, &g_dev, &fl, &g_ctx);
+        if (SUCCEEDED(hr)) { g_swap_flags = modes[m].flags; g_swap_flip = m < 3; lg("video: swap chain %s", modes[m].name); }
+    }
     if (FAILED(hr)) { lg("video: creazione dispositivo D3D11 fallita (0x%lx) -> GDI", hr); return 0; }
+    {   /* at most one frame queued: the picture leaves as soon as the game has drawn it */
+        IDXGIDevice1 *dd = NULL;
+        if (SUCCEEDED(ID3D11Device_QueryInterface(g_dev, &IID_IDXGIDevice1, (void **)&dd)) && dd) { IDXGIDevice1_SetMaximumFrameLatency(dd, 1); IDXGIDevice1_Release(dd); }
+    }
     /* Alt+Invio lo gestiamo noi (schermo intero senza bordi) */
     IDXGIFactory *fac = NULL;
     if (SUCCEEDED(IDXGISwapChain_GetParent(g_swap, &IID_IDXGIFactory, (void **)&fac))) { IDXGIFactory_MakeWindowAssociation(fac, hwnd, DXGI_MWA_NO_ALT_ENTER); IDXGIFactory_Release(fac); }
@@ -197,7 +216,7 @@ static void d3d_resize(void)
     if (w == g_bb_w && h == g_bb_h) return;
     ID3D11DeviceContext_OMSetRenderTargets(g_ctx, 0, NULL, NULL);
     if (g_rtv) { ID3D11RenderTargetView_Release(g_rtv); g_rtv = NULL; }
-    IDXGISwapChain_ResizeBuffers(g_swap, 0, w, h, DXGI_FORMAT_UNKNOWN, 0);
+    IDXGISwapChain_ResizeBuffers(g_swap, 0, w, h, DXGI_FORMAT_UNKNOWN, g_swap_flags);
     d3d_make_rtv();
 }
 
@@ -247,7 +266,7 @@ static void d3d_present(const uint8_t *vga, const uint8_t *pal6, int ovl_on, int
     ID3D11DeviceContext_PSSetSamplers(g_ctx, 0, 1, &g_samp_lin);
     ID3D11DeviceContext_PSSetConstantBuffers(g_ctx, 0, 1, &g_cb);
     ID3D11DeviceContext_Draw(g_ctx, 3, 0);
-    IDXGISwapChain_Present(g_swap, vsync ? 1 : 0, 0);
+    IDXGISwapChain_Present(g_swap, vsync ? 1 : 0, !vsync && (g_swap_flags & 0x800) ? 0x200 /* ALLOW_TEARING */ : 0);
 }
 
 /* cattura dell'immagine finale (con filtri) in BMP 24 bit */
