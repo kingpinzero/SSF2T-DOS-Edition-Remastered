@@ -19,4 +19,5 @@ The RTPatch reader (`src/rtpatch.h`) is original code written from the reverse-e
 
 * The game, *Super Street Fighter II Turbo* (PC CD-ROM, Eurocom / GameTek 1995, © Capcom). You need your own disc.
 * The official 1.5 and 1.6 patches (free on PCGamingWiki): put them in the `patches` folder.
+* The 3DO version's music: it is imported from the user's own 3DO disc.
 * Third-party bezels and artwork. Put any image you like in the `artwork` folder.

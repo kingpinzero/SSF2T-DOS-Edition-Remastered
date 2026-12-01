@@ -24,6 +24,7 @@ Farlo girare oggi è un'impresa: extender DOS, controllo del CD, configurazione 
 * **📺 Video moderno**: Direct3D 11, finestra o schermo intero senza bordi (Alt + Invio), 4:3 / multipli interi / adatta, filtri **Nitido, Morbido, Scanline e CRT** (curvatura, maschera dei fosfori, bagliore, vignettatura)
 * **🖼️ Artwork e cornici**: metti qualsiasi PNG/JPG nella cartella `artwork`. Le immagini opache riempiono i lati, le cornici trasparenti vanno sopra il gioco, con dimensione regolabile. È inclusa una cornice originale di esempio.
 * **🎮 Gamepad**: XInput (Xbox e compatibili) e DirectInput (**PlayStation DualSense / DualShock 4** e altri pad) per due giocatori, tasti rimappabili, croce e stick, funziona anche nei menu del gioco
+* **🕹️ La colonna sonora 3DO**: importa i temi degli stage dal tuo disco 3DO e ascoltali qui
 * **🎹 Anche musica MIDI e FM** (con la patch 1.5): oltre alla colonna sonora su CD puoi scegliere la musica **General MIDI** del gioco (sintetizzatore di Windows) o la sua versione **FM** su un chip OPL2 emulato, il suono classico della Sound Blaster
 * **🎵 La colonna sonora del CD**, letta dalla tua immagine del disco e mixata con gli effetti originali, con volumi separati
 * **👹 Scorciatoie per Akuma e per i personaggi Super**: il boss segreto, o la vecchia versione "Super" di qualsiasi lottatore, tenendo premuto un tasto, senza codice (facoltative)
@@ -138,6 +139,8 @@ F1 (o Back + Start sul pad) apre il **Menu opzioni Remaster**, disegnato alla ri
 * **Audio**: **musica** (CD audio, General MIDI, FM OPL2; vale dal prossimo avvio, il MIDI richiede la patch 1.5 o 1.6), volume musica ed effetti
 
   **Musica CD, General MIDI o FM.** La patch 1.5 aggiunge la colonna sonora MIDI del gioco (cartella `midi`), la stessa della versione floppy. *CD audio* è quella su CD, la più famosa; *General MIDI* usa il sintetizzatore MIDI di Windows; *FM (OPL2)* suona i file FM su un Yamaha YM3812 emulato con i banchi di strumenti del gioco (`drv\melodic.bnk`, `drv\drum.bnk`): il suono di una Sound Blaster del 1995. I file li suona il loader (i driver HMI del gioco non servono); i file MT-32 non sono supportati.
+
+  **Colonna sonora 3DO.** La versione 3DO ha un suo arrangiamento dei temi degli stage, in qualità CD, ognuno con la sua versione veloce "vicino al KO". Se hai il disco 3DO: *F1 → Audio → Importa colonna sonora 3DO…*, scegli l'immagine del disco (bin/cue, iso e gli altri formati del setup); in pochi secondi i 32 brani finiscono in `music\3do`. Poi scegli **3DO** in *Musica* e riavvia. Gli stage usano i temi 3DO (versione veloce compresa); titolo, menu e finali restano con la musica del CD. Nulla del disco 3DO è incluso nel progetto.
 * **Gioco**: **lingua** (English, Italiano, Português, Español), limitatore di frame, **scorciatoia per Akuma**, **scorciatoia per i personaggi Super**, **salta i loghi GameTek ed Eurocom** all'avvio (attivo di default, dal prossimo avvio)
 * **Riavvia il gioco** (salva come alla chiusura e riparte: utile dopo aver cambiato la musica) ed **Esci**. In alto a destra c'è la versione del gioco in uso (1.0, 1.5, 1.6)
 * **Pad giocatore 1 / 2**: i sei colpi si assegnano a qualsiasi pulsante

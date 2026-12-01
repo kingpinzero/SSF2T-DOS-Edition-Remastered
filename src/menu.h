@@ -9,7 +9,10 @@
 static int g_menu_sel = 1, g_menu_top;
 static int g_fullscreen;
 static int g_music_vol = 100, g_sfx_vol = 78;
-enum { MUS_CD = 0, MUS_GM = 1, MUS_FM = 2 };
+enum { MUS_CD = 0, MUS_GM = 1, MUS_FM = 2, MUS_3DO = 3 };
+static void import3do_start(void);
+static int music3do_present(void);
+static int g_music_sel, g_music_map[4], g_music_nopts = 1;   /* menu choice -> MUS_* (the choices depend on the build) */
 static int g_music_mode;               /* F1 > Audio > Music; takes effect at the next start (midi.h) */
 static int g_music_active;             /* what this session uses */
 static volatile LONG g_menu_hd_dirty = 1;  /* the HD menu (menu_hd.h) must be drawn again */
@@ -108,7 +111,7 @@ static void set_fullscreen(int on)
 /* ------------------------------------------------------------------ voci del menu */
 enum { IT_HDR, IT_CHOICE, IT_PERC, IT_BTN, IT_ACT };
 typedef struct { int type; const char *label; int *val; const char **opts; int nopts; int arg; } ITEM;
-static const char *o_screen[2], *o_scale[3], *o_filter[4], *o_onoff[2], *o_artfit[2], *o_hits[6], *o_akuma[2], *o_super[2], *o_panels[3], *o_music[3];
+static const char *o_screen[2], *o_scale[3], *o_filter[4], *o_onoff[2], *o_artfit[2], *o_hits[6], *o_akuma[2], *o_super[2], *o_panels[3], *o_music[4];
 static int g_dummy;
 static void menu_strings(void)
 {
@@ -118,7 +121,13 @@ static void menu_strings(void)
     o_onoff[0] = T(S_O_NO); o_onoff[1] = T(S_O_YES);
     o_akuma[0] = T(S_O_AKUMA_CODE); o_akuma[1] = T(S_O_AKUMA_EASY);
     o_super[0] = T(S_O_AKUMA_CODE); o_super[1] = T(S_O_SUPER_EASY);
-    o_music[0] = T(S_O_MUS_CD); o_music[1] = "General MIDI"; o_music[2] = "FM (OPL2)";
+    {   int n = 0;
+        o_music[n] = T(S_O_MUS_CD); g_music_map[n++] = MUS_CD;
+        if (V && V->fn_midi_play) { o_music[n] = "General MIDI"; g_music_map[n++] = MUS_GM; o_music[n] = "FM (OPL2)"; g_music_map[n++] = MUS_FM; }
+        o_music[n] = music3do_present() ? "3DO" : T(S_O_MUS_3DO_MISSING); g_music_map[n++] = MUS_3DO;
+        g_music_sel = 0; for (int i = 0; i < n; i++) if (g_music_map[i] == g_music_mode) g_music_sel = i;
+        g_music_nopts = n;
+    }
     o_panels[0] = T(S_O_NO); o_panels[1] = T(S_O_PLAYER1); o_panels[2] = T(S_O_PLAYER2);
     o_artfit[0] = T(S_O_ART_FILL); o_artfit[1] = T(S_O_ART_FIT);
     for (int i = 0; i < 6; i++) o_hits[i] = T(S_HIT_LP + i);
@@ -156,9 +165,10 @@ static void menu_build(void)
         ADD(IT_ACT, T(S_ART_OPEN), NULL, NULL, 0, 4);
         break;
     case TAB_AUDIO:
-        if (V && V->fn_midi_play) ADD(IT_CHOICE, T(S_MUSIC_SRC), &g_music_mode, o_music, 3, 0);
+        ADD(IT_CHOICE, T(S_MUSIC_SRC), &g_music_sel, o_music, g_music_nopts, 7);
         ADD(IT_PERC, T(S_MUSIC_VOL), &g_music_vol, NULL, 0, 0);
         ADD(IT_PERC, T(S_SFX_VOL), &g_sfx_vol, NULL, 0, 0);
+        ADD(IT_ACT, T(S_3DO_IMPORT), NULL, NULL, 0, 8);
         break;
     case TAB_CHEATS:
         ADD(IT_CHOICE, T(S_AKUMA), &g_akuma_easy, o_akuma, 2, 0);
@@ -322,6 +332,7 @@ static void menu_change(int dir)
         if (it->arg == 1) set_fullscreen(v);
         else if (it->arg == 2) { *it->val = v; art_load(); }
         else if (it->arg == 5) { *it->val = v; menu_build(); }   /* language: rebuild the labels */
+        else if (it->arg == 7) { *it->val = v; g_music_mode = g_music_map[v]; }
         else *it->val = v;
     } else if (it->type == IT_PERC) {
         int step = it->arg ? it->arg : 10, lo = it->arg ? 40 : 0;
@@ -336,6 +347,7 @@ static void menu_activate(void)
     if (it->type == IT_CHOICE) { menu_change(+1); return; }
     if (it->type == IT_BTN) { g_menu_capture = g_menu_sel; snprintf(g_menu_msg, sizeof g_menu_msg, T(S_PRESS_BUTTON_MSG), it->arg / 6 + 1); menu_draw(); return; }
     if (it->type == IT_ACT) {
+        if (it->arg == 8) { import3do_start(); menu_draw(); }
         if (it->arg == 1) { for (int p = 0; p < 2; p++) memcpy(g_padbtn[p], g_padbtn_def, sizeof g_padbtn_def); menu_draw(); }
         if (it->arg == 2) menu_set_open(0);
         if (it->arg == 3) { cfg_save(); lg("uscita dal menu"); ExitProcess(0); }

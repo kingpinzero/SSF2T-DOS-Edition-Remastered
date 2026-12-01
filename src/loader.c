@@ -398,6 +398,7 @@ static LRESULT CALLBACK wndproc(HWND h, UINT m, WPARAM w, LPARAM l)
 {
     switch (m) {
     case WM_DEVICECHANGE: g_di_rescan = 1; break;
+    case WM_APP + 3: if (g_menu_open) { char m[160]; strcpy(m, g_menu_msg); menu_build(); strcpy(g_menu_msg, m); menu_draw(); } return 0;
     case WM_CLOSE:
         lg("window closed");
         if (V && g_base && !g_close_req) { g_close_req = 1; SetTimer(h, 77, 2000, NULL); return 0; }   /* the game thread saves and exits */
@@ -938,7 +939,7 @@ static LPSTR WINAPI my_GetCommandLineA(void)
 {
     static char cl[1024];
     if (!cl[0]) {
-        snprintf(cl, sizeof cl, "SF2TURBO.EXE %s%s%s", g_user_args, getenv("SF2T_NOSFX") ? " NOSFX" : "", g_music_active != MUS_CD ? " MIDI" : "");
+        snprintf(cl, sizeof cl, "SF2TURBO.EXE %s%s%s", g_user_args, getenv("SF2T_NOSFX") ? " NOSFX" : "", (g_music_active == MUS_GM || g_music_active == MUS_FM) ? " MIDI" : "");
         lg("riga di comando per il gioco: %s", cl);
     }
     return cl;
@@ -1051,6 +1052,7 @@ static void fix_resource_cfg(void)
 }
 
 #include "setup.h"
+#include "music3do.h"
 
 int main(int argc, char **argv)
 {
@@ -1107,6 +1109,7 @@ int main(int argc, char **argv)
     cd_install(audio_dir);
     hook(V->fn_menu_key, h_menu_key,     "menu_key");
     midi_setup();
+    if (getenv("SF2T_IMPORT3DO")) { snprintf(g_3do_image, sizeof g_3do_image, "%s", getenv("SF2T_IMPORT3DO")); import3do_thread(NULL); }   /* test */
     if (!g_ini_path[0]) ini_path_init();
     if (ini_get("salta_loghi", 1) && V->fn_play_fmv) {
         fmv_find_calls();

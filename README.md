@@ -24,6 +24,7 @@ Running it today is a chore: DOS extender, CD checks, Sound Blaster setup, CD au
 * **📺 Modern video**: Direct3D 11, window or borderless fullscreen (Alt + Enter), 4:3 / integer-scaled / stretched, and **Sharp, Smooth, Scanline and CRT** filters (curvature, phosphor mask, glow, vignette)
 * **🖼️ Artwork and bezels**: drop any PNG/JPG into `artwork`. Opaque images fill the sides; transparent bezels go over the game, with adjustable game size. An original cabinet example is included.
 * **🎮 Gamepads**: XInput (Xbox and compatibles) and DirectInput (**PlayStation DualSense / DualShock 4** and other pads) for two players, remappable buttons, D-pad and stick, and working game menus
+* **🕹️ The 3DO soundtrack**: import the stage themes from your own 3DO disc and play them here
 * **🎹 MIDI and FM music too** (with the 1.5 patch): besides the CD soundtrack you can pick the game's own **General MIDI** music (Windows synthesizer) or its **FM** version on an emulated OPL2 chip, the classic Sound Blaster sound
 * **🎵 The CD soundtrack**, read from your own disc image and mixed with the original sound effects, with separate music and effects volume
 * **👹 Akuma and Super character shortcuts**: pick the secret boss, or the old "Super" version of any fighter, with one button held, no code needed (optional)
@@ -144,6 +145,10 @@ The 1.5 patch added the game's MIDI soundtrack (`midi` folder), the same one as 
 
 The loader plays the files itself (the HMI drivers of the game are not used). The MT-32 files are not supported.
 
+### The 3DO soundtrack
+
+The 3DO version of *Super Street Fighter II Turbo* has its own arrangement of the stage themes, in CD quality, each with its fast "near KO" version. If you own the 3DO disc you can hear it in this game too: *F1 → Audio → Import the 3DO soundtrack…* and pick your 3DO disc image (bin/cue, iso and the other formats of the setup). In a few seconds the 32 stage tracks are converted into `music\3do`; then choose **3DO** in *Music* and restart. The stages use the 3DO themes (fast version included); title, menus and endings keep the CD music. Nothing from the 3DO disc is included in this project.
+
 ## Remaster options menu (F1)
 
 F1 (or Back + Start on the pad) opens the **Remaster options menu**, drawn at your screen's resolution. It has six tabs: change tab with **LB / RB** on the pad or **Tab** on the keyboard. The game build in use is shown at the top right.
@@ -153,7 +158,7 @@ F1 (or Back + Start on the pad) opens the **Remaster options menu**, drawn at yo
 
   **Smooth motion.** The game runs at 70 frames per second. Each frame is shown as soon as the game has drawn it, through a flip-model swap chain: on a **G-SYNC / FreeSync** monitor the display then runs at exactly 70 Hz (in the NVIDIA control panel, G-SYNC must be enabled for the mode you use: fullscreen here is a borderless window). On a fixed-refresh monitor 70 frames cannot divide evenly into 60, 144 or 240 Hz: with *Vertical sync* on there is no tearing, with it off you get the lowest delay and some tearing.
 * **Artwork** tab: pick an image from the `artwork` folder, choose how it fits, set the game size (to line up with a bezel's window), **move list panels** (off, player 1, player 2), and open the folder
-* **Audio** tab: **music** (CD audio, General MIDI, FM OPL2; applied at the next start, MIDI needs the 1.5 or 1.6 patch), music volume, effects volume
+* **Audio** tab: **music** (CD audio, General MIDI, FM OPL2, **3DO**; applied at the next start, MIDI needs the 1.5 or 1.6 patch), music volume, effects volume
 * **Cheats** tab: **Akuma shortcut**, **Super characters shortcut**
 * **System** tab: **language** (English, Italiano, Português, Español), **skip the GameTek and Eurocom logos** at start (on by default, next start), **Restart the game** (saves like closing, then starts again: useful after changing the music) and **Quit**. The frame limiter is in the Video tab
 * **Controls** tab: player 1 and 2 pad, assign the six attacks to any button (A B X Y LB RB LT RT L3 R3)
