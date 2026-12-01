@@ -42,7 +42,7 @@ The game code runs unmodified. No game file is part of this project. **You need 
 ## Quick start
 
 1. Download `ssf2t.zip` from the [Releases](../../releases) page, or [build it](#building), and extract it to any folder.
-2. Run **`ssf2t.exe`**. On the first run the setup asks for **your disc image**.
+2. Run **`ssf2t.exe`**. On the first run the setup asks for **your disc image**, or takes it from **`disc\DOS`** if you put it there (and the 3DO one from `disc\3DO`).
 3. Wait a few seconds while the game files are unpacked and the CD audio tracks are converted, then play.
 
 To run the setup again (for example with a better image), start `ssf2t.exe --setup`, or delete the `game` folder.
@@ -147,7 +147,7 @@ The loader plays the files itself (the HMI drivers of the game are not used). Th
 
 ### The 3DO soundtrack
 
-The 3DO version of *Super Street Fighter II Turbo* has its own arrangement of the stage themes, in CD quality, each with its fast "near KO" version. If you own the 3DO disc you can hear it in this game too: *F1 → Audio → Import the 3DO soundtrack…* and pick your 3DO disc image (bin/cue, iso and the other formats of the setup). In a few seconds the 32 stage tracks are converted into `music\3do`; then choose **3DO** in *Music* and restart. The stages use the 3DO themes (fast version included); title, menus and endings keep the CD music. Nothing from the 3DO disc is included in this project.
+The 3DO version of *Super Street Fighter II Turbo* has its own arrangement of the stage themes, in CD quality, each with its fast "near KO" version. If you own the 3DO disc you can hear it in this game too: *F1 → Audio → Import the 3DO soundtrack…*: the image in `disc\3DO` is used, otherwise you pick your 3DO disc image (bin/cue, iso and the other formats of the setup). If `disc\3DO` already holds it at the first setup, it is imported then. In a few seconds the 32 stage tracks are converted into `music\3do`; then choose **3DO** in *Music* and restart. The stages use the 3DO themes (fast version included); title, menus and endings keep the CD music. Nothing from the 3DO disc is included in this project.
 
 ## Remaster options menu (F1)
 

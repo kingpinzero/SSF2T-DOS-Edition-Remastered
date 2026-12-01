@@ -13,12 +13,12 @@
 /* the game's stage order (DOS stage index 0-15) -> file name and 3DO BGM number of the theme (fast = + 1) */
 static const struct { const char *name; int bgm; } g_3do_stage[16] = {
     { "ryu", 0x02 }, { "honda", 0x04 }, { "blanka", 0x08 }, { "guile", 0x0c }, { "ken", 0x00 }, { "chunli", 0x06 },
-    { "zangief", 0x0a }, { "dhalsim", 0x0e }, { "balrog", 0x10 }, { "sagat", 0x14 }, { "vega", 0x12 }, { "bison", 0x16 },
+    { "zangief", 0x0a }, { "dhalsim", 0x0e }, { "bison", 0x16 }, { "sagat", 0x14 }, { "balrog", 0x10 }, { "vega", 0x12 },
     { "cammy", 0x1a }, { "thawk", 0x1c }, { "feilong", 0x18 }, { "deejay", 0x1e },
 };
-/* the game's own stage names (levels\<name>, midi\<name>_) use the Japanese names of the bosses:
-   its "bison" is the boxer (US Balrog), "balrog" the claw (US Vega), "vega" the dictator (US M. Bison).
-   The table above uses the US names, so index 8 (boxer) = balrog, 10 (claw) = vega, 11 (dictator) = bison. */
+/* the stage index follows Capcom's order: 8 = the dictator, 10 = the boxer, 11 = the claw (the game's own level
+   folders, levels\vega / bison / balrog, use the Japanese names of the same three). File names here use the
+   US names: bison = dictator, balrog = boxer, vega = claw. */
 
 static volatile LONG g_3do_busy;          /* import running */
 #define g_3do_msg g_menu_msg                 /* progress shown in the menu's help line */
@@ -126,7 +126,7 @@ static DWORD WINAPI import3do_thread(LPVOID p)
 end:
     if (!ok && !done) lg("3DO import: %s is not a 3DO SSF2T disc", g_3do_image);
     InterlockedExchange(&g_3do_busy, 0);
-    if (g_hwnd) PostMessageA(g_hwnd, WM_APP + 3, 0, 0);   /* the window thread rebuilds the menu (3DO now available) */
+    if (g_hwnd && IsWindow(g_hwnd)) PostMessageA(g_hwnd, WM_APP + 3, 0, 0);   /* the window thread rebuilds the menu (3DO now available) */
     return 0;
 }
 
@@ -134,8 +134,11 @@ end:
 static void import3do_start(void)
 {
     if (g_3do_busy) return;
-    if (g_fullscreen) set_fullscreen(0);              /* the file dialog needs a normal window */
-    if (!pick_image(g_3do_image)) return;
+    char d3[MAX_PATH]; snprintf(d3, MAX_PATH, "%s\\disc\\3DO", g_base_dir);
+    if (!find_image_in(d3, g_3do_image)) {                /* not in disc\3DO: ask */
+        if (g_fullscreen) set_fullscreen(0);              /* the file dialog needs a normal window */
+        if (!pick_image(g_3do_image)) return;
+    }
     InterlockedExchange(&g_3do_busy, 1);
     snprintf(g_3do_msg, sizeof g_3do_msg, T(S_3DO_PROGRESS), 0, 32);
     CreateThread(NULL, 0, import3do_thread, NULL, 0, NULL);
