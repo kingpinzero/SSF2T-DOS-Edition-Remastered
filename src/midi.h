@@ -358,7 +358,7 @@ static void __cdecl h_midi_fade(REGS *r)
    makes the game start the stage song again, and lets the fast one start again when needed. */
 static void midi_frame(void)
 {
-    if (g_music_active == MUS_CD || !V->midi_stage_on) return;
+    if ((g_music_active != MUS_GM && g_music_active != MUS_FM) || !V->midi_stage_on) return;
     if (g_song.is_ko && !G32(V->music_fast)) {
         g_song.is_ko = 0;
         G32(V->midi_stage_on) = 0; G32(V->midi_stage_on + 4) = 0;
@@ -374,6 +374,11 @@ static void midi_setup(void)
     if (!g_ini_path[0]) ini_path_init();
     g_music_mode = ini_get("musica", 0);          /* the UI thread reads the ini later */
     if (g_music_mode == MUS_CD) return;
+    if (g_music_mode == MUS_3DO) {
+        if (music3do_present()) { g_music_active = MUS_3DO; lg("music: 3DO soundtrack for the stages (music\\3do)"); }
+        else lg("music: 3DO soundtrack not imported, CD music");
+        return;
+    }
     if (!V->fn_midi_play) { lg("MIDI: not in this version of the game (1.5 patch needed), CD music"); return; }
     const char *probe = g_music_mode == MUS_FM ? "midi\\ryu_f.hmp" : "midi\\ryu_g.hmp";
     if (GetFileAttributesA(probe) == INVALID_FILE_ATTRIBUTES) { lg("MIDI: %s missing, CD music", probe); return; }

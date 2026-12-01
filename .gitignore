@@ -35,3 +35,4 @@ ssf2t.exe
 *.flac
 
 __pycache__/
+music/

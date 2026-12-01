@@ -18,7 +18,11 @@ static void cdda_fill(int16_t *out)
     memset(out, 0, CDDA_BYTES);
     if (g_menu_open) return;   /* menu F1: pausa anche per l'audio */
     EnterCriticalSection(&g_cdcs);
-    if (g_cd_playing && !g_play_paused_at && g_ntr) {
+    if (g_cd_playing && !g_play_paused_at && g_alt_f) {          /* 3DO stage track, looped */
+        DWORD got = alt_read(out, CDDA_BYTES);
+        int vol = g_cd_volume * g_music_vol / 100;
+        if (vol < 255) for (DWORD i = 0; i < got / 2; i++) out[i] = (int16_t)(out[i] * vol / 255);
+    } else if (g_cd_playing && !g_play_paused_at && g_ntr) {
         uint64_t total = (uint64_t)g_play_len * 2352;
         uint64_t left = total > g_play_pos ? total - g_play_pos : 0;
         DWORD n = (DWORD)(left < CDDA_BYTES ? left : CDDA_BYTES), got = 0;

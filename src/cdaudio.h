@@ -25,7 +25,45 @@ static volatile LONG g_cd_playing;
 static uint32_t g_play_from, g_play_len;  /* sectors */
 static LONGLONG g_play_t0, g_play_paused_at;
 static int g_cd_volume = 255;
-static int g_play_fast;                   /* the current play is the fast (near KO) part of the stage music */
+static int g_play_fast;
+/* 3DO soundtrack (music3do.h): the stage tracks are played from music\3do\<stage>[_fast].wav, looped */
+static FILE *g_alt_f;
+static uint32_t g_alt_data, g_alt_len, g_alt_pos;
+static const char *const g_alt_names[16] = { "ryu", "honda", "blanka", "guile", "ken", "chunli", "zangief", "dhalsim",
+                                             "balrog", "sagat", "vega", "bison", "cammy", "thawk", "feilong", "deejay" };
+static void alt_open(int track, int fast)
+{
+    if (g_alt_f) { fclose(g_alt_f); g_alt_f = NULL; }
+    if (g_music_active != MUS_3DO || track < 4 || track > 19) return;
+    char p[MAX_PATH]; snprintf(p, sizeof p, "%s\\music\\3do\\%s%s.wav", g_base_dir, g_alt_names[track - 4], fast ? "_fast" : "");
+    FILE *f = fopen(p, "rb"); if (!f) return;
+    uint8_t h[12]; uint32_t len = 0, off = 0;
+    if (fread(h, 1, 12, f) == 12 && !memcmp(h, "RIFF", 4)) {
+        uint8_t c[8];
+        while (fread(c, 1, 8, f) == 8) {
+            uint32_t l = c[4] | c[5] << 8 | c[6] << 16 | (uint32_t)c[7] << 24;
+            if (!memcmp(c, "data", 4)) { off = (uint32_t)ftell(f); len = l; break; }
+            fseek(f, (long)(l + (l & 1)), SEEK_CUR);
+        }
+    }
+    if (!len) { fclose(f); return; }
+    g_alt_f = f; g_alt_data = off; g_alt_len = len & ~3u; g_alt_pos = 0;
+    lg("3DO: %s%s", g_alt_names[track - 4], fast ? " (fast)" : "");
+}
+/* reads looping PCM of the 3DO track (called by the audio output with g_cdcs held) */
+static DWORD alt_read(void *buf, DWORD n)
+{
+    DWORD got = 0;
+    while (got < n && g_alt_f && g_alt_len) {
+        if (g_alt_pos >= g_alt_len) g_alt_pos = 0;
+        DWORD k = n - got; if (k > g_alt_len - g_alt_pos) k = g_alt_len - g_alt_pos;
+        fseek(g_alt_f, (long)(g_alt_data + g_alt_pos), SEEK_SET);
+        DWORD r = (DWORD)fread((uint8_t *)buf + got, 1, k, g_alt_f);
+        if (!r) break;
+        got += r; g_alt_pos += r;
+    }
+    return got;
+}                   /* the current play is the fast (near KO) part of the stage music */
 
 #include "sfx.h"
 #include "cdda_out.h"
@@ -170,6 +208,9 @@ static void __cdecl h_cd_play(REGS *r)
     g_play_fast = G32(V->music_fast) != 0;
     LeaveCriticalSection(&g_cdcs);
     int t = track_of(g_play_from);
+    EnterCriticalSection(&g_cdcs);
+    alt_open(t >= 0 ? g_tr[t].num : -1, t >= 0 && g_play_from > g_tr[t].lba);
+    LeaveCriticalSection(&g_cdcs);
     lg("cd_play: traccia %d (+%u settori) per %.1f s%s", t >= 0 ? g_tr[t].num : -1, t >= 0 ? g_play_from - g_tr[t].lba : 0, g_play_len / 75.0, g_play_fast ? " (fast)" : "");
     r->eax &= 0xffff0000u;
 }
