@@ -28,7 +28,7 @@ static int panel_char(int p, int *sup)
     return (int)ch;
 }
 
-typedef struct { HDC dc; uint32_t *px; int w, h; int x0, x1, y; struct { int y0, y1; COLORREF c; } span[64]; int ns; } PCANVAS;
+typedef struct { HDC dc; uint32_t *px; int w, h; int x0, x1, y; struct { int y0, y1; COLORREF c; } span[64]; int ns, over; } PCANVAS;
 
 static void pc_text(PCANVAS *pc, HFONT f, const char *utf8, COLORREF c, int indent, int gap)
 {
@@ -37,6 +37,7 @@ static void pc_text(PCANVAS *pc, HFONT f, const char *utf8, COLORREF c, int inde
     SelectObject(pc->dc, f);
     RECT r = { pc->x0 + indent, pc->y, pc->x1, pc->y + 4000 };
     DrawTextW(pc->dc, w, n, &r, DT_WORDBREAK | DT_NOPREFIX | DT_CALCRECT);
+    if (r.right > pc->x1) pc->over = 1;                 /* a word longer than the column */
     r.right = pc->x1;
     DrawTextW(pc->dc, w, n, &r, DT_WORDBREAK | DT_NOPREFIX);
     if (pc->ns < 64) { pc->span[pc->ns].y0 = pc->y; pc->span[pc->ns].y1 = r.bottom; pc->span[pc->ns].c = c; pc->ns++; }
@@ -86,14 +87,30 @@ static HFONT pc_font(int px, int bold, const char *face)
                        ANTIALIASED_QUALITY, DEFAULT_PITCH, face);
 }
 
-/* Panel zones: one column on each side of the game, from 6% to 94% of the height, with a margin from the
-   screen edge and from the game (the example bezel example_panels.png has its frames in the same place).
-   The text always stays inside: if it does not fit, the font gets smaller. */
+/* Panel zones: one column on each side, from 6% to 94% of the height. They are placed on the artwork as it
+   is drawn (a 16:9 picture: the columns beside its 4:3 centre, where example_panels.png has its frames), so
+   they follow the bezel whatever the window size, the fit and the game size; without artwork, beside a
+   full-height 4:3 picture. In any case they never enter the game: the text always stays inside its zone
+   (if it does not fit, the font gets smaller). */
 static void panel_zone(int w, int h, int vx, int vw, int side, int *x0, int *y0, int *x1, int *y1)
 {
-    int m = w / 96;
-    if (side == 0) { *x0 = m; *x1 = vx - m; } else { *x0 = vx + vw + m; *x1 = w - m; }
-    *y0 = h * 6 / 100; *y1 = h * 94 / 100;
+    double ax = 0, ay = 0, aw = w, ah = h;                   /* the picture the zones are measured on */
+    if (g_s_art && g_art_w > 0 && g_art_w * 10 > g_art_h * 14) {   /* a wide artwork */
+        double sx = (double)w / g_art_w, sy = (double)h / g_art_h;
+        double k = g_art_fit ? (sx < sy ? sx : sy) : (sx > sy ? sx : sy);
+        aw = g_art_w * k; ah = g_art_h * k; ax = (w - aw) / 2; ay = (h - ah) / 2;
+    }
+    double side_w = (aw - ah * 4 / 3) / 2, m = aw / 96;
+    if (side_w < aw / 14) side_w = vx;                       /* narrow picture: beside the game itself */
+    double a0 = ax + m, a1 = ax + side_w - m;
+    if (side) { a0 = ax + aw - side_w + m; a1 = ax + aw - m; }
+    int gm = w / 96;
+    *x0 = (int)a0; *x1 = (int)a1;
+    if (side == 0) { if (*x0 < gm / 2) *x0 = gm / 2; if (*x1 > vx - gm) *x1 = vx - gm; }
+    else { if (*x0 < vx + vw + gm) *x0 = vx + vw + gm; if (*x1 > w - gm / 2) *x1 = w - gm / 2; }
+    *y0 = (int)(ay + ah * 6 / 100); *y1 = (int)(ay + ah * 94 / 100);
+    if (*y0 < 0) *y0 = 0;
+    if (*y1 > h) *y1 = h;
 }
 
 static int panels_draw(PCANVAS *L, PCANVAS *R, int fs, int ch, int sup, int ybot)
@@ -109,7 +126,7 @@ static int panels_draw(PCANVAS *L, PCANVAS *R, int fs, int ch, int sup, int ybot
     int gap = fs / 2;
     char name[64]; snprintf(name, sizeof name, "%s%s", sup ? "Super " : "", m->name);
     memset(L->px, 0, (size_t)L->w * L->h * 4);
-    L->ns = R->ns = 0;
+    L->ns = R->ns = 0; L->over = R->over = 0;
     int ly = L->y, ry = R->y;
 
     pc_text(L, fName, name, cName, 0, gap);
@@ -134,7 +151,7 @@ static int panels_draw(PCANVAS *L, PCANVAS *R, int fs, int ch, int sup, int ybot
     }
     GdiFlush();
     DeleteObject(fName); DeleteObject(fHdr); DeleteObject(fTxt); DeleteObject(fMove); DeleteObject(fIn); DeleteObject(fSmall);
-    int fits = L->y <= ybot && R->y <= ybot;
+    int fits = L->y <= ybot && R->y <= ybot && !L->over && !R->over;
     if (!fits) { L->y = ly; R->y = ry; }
     return fits;
 }
@@ -145,8 +162,8 @@ static int panels_build(uint32_t *out, int w, int h, int vx, int vw, int ch, int
     int lx0, ly0, lx1, ly1, rx0, ry0, rx1, ry1;
     panel_zone(w, h, vx, vw, 0, &lx0, &ly0, &lx1, &ly1);
     panel_zone(w, h, vx, vw, 1, &rx0, &ry0, &rx1, &ry1);
-    int zw = lx1 - lx0;
-    if (zw < w / 14) return 0;            /* no room at the sides */
+    int zw = lx1 - lx0 < rx1 - rx0 ? lx1 - lx0 : rx1 - rx0;
+    if (zw < w / 20) return 0;            /* no room at the sides */
     BITMAPINFO bi = {{ sizeof(BITMAPINFOHEADER), w, -h, 1, 32, BI_RGB, 0, 0, 0, 0, 0 }};
     void *bits = NULL;
     HDC dc = CreateCompatibleDC(NULL);
@@ -174,6 +191,7 @@ static void panels_update(int vx, int vy, int vw, int vh)
     int sup = 0, ch = g_panels ? panel_char(g_panels - 1, &sup) : -1;
     if (ch < 0) { g_side_on = 0; g_side_key = 0xffffffffu; return; }
     uint32_t key = (uint32_t)ch | (uint32_t)sup << 5 | (uint32_t)g_lang << 6 | (uint32_t)(vx & 0xfff) << 8 | (uint32_t)(g_bb_w + g_bb_h * 7) << 20;
+    key ^= (uint32_t)(g_art_w * 31 + g_art_h * 17 + g_art_fit * 7 + (g_s_art != NULL)) * 2654435761u;
     if (key == g_side_key) return;
     g_side_key = key;
     if (g_side_w != g_bb_w || g_side_h != g_bb_h || !g_t_side) {
