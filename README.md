@@ -23,7 +23,8 @@ Running it today is a chore: DOS extender, CD checks, Sound Blaster setup, CD au
 * **⚙️ In-game settings menu (F1 or Back + Start)**, usable with keyboard or pad, with the game paused while it is open
 * **📺 Modern video**: Direct3D 11, window or borderless fullscreen (Alt + Enter), 4:3 / integer-scaled / stretched, and **Sharp, Smooth, Scanline and CRT** filters (curvature, phosphor mask, glow, vignette)
 * **🖼️ Artwork and bezels**: drop any PNG/JPG into `artwork`. Opaque images fill the sides; transparent bezels go over the game, with adjustable game size. An original cabinet example is included.
-* **🎮 Gamepads**: XInput (Xbox and compatibles) for two players, remappable buttons, D-pad and stick, and working game menus
+* **🎮 Gamepads**: XInput (Xbox and compatibles) and DirectInput (**PlayStation DualSense / DualShock 4** and other pads) for two players, remappable buttons, D-pad and stick, and working game menus
+* **🎹 MIDI and FM music too** (with the 1.5 patch): besides the CD soundtrack you can pick the game's own **General MIDI** music (Windows synthesizer) or its **FM** version on an emulated OPL2 chip, the classic Sound Blaster sound
 * **🎵 The CD soundtrack**, read from your own disc image and mixed with the original sound effects, with separate music and effects volume
 * **👹 Akuma and Super character shortcuts**: pick the secret boss, or the old "Super" version of any fighter, with one button held, no code needed (optional)
 * **📜 Move list panels**: at the sides of the game, the Super Combo, special moves and tips of your character, changing with the cursor on the select screen
@@ -120,7 +121,7 @@ ssf2t\
 | **Alt + Enter** | window / borderless fullscreen |
 | **F12** | screenshot |
 
-**Gamepad** (XInput: Xbox 360 / One / Series and compatibles). Controller 1 is player 1 and controller 2 is player 2. The D-pad or the left stick moves. The default buttons are **X Y RB** for punches (light, medium, heavy) and **A B RT** for kicks. **Start** works as Enter and **Back** as Esc. The pad works in the game's menus too.
+**Gamepad** (XInput: Xbox 360 / One / Series and compatibles; DirectInput: PlayStation DualSense and DualShock 4 over USB or Bluetooth, and other pads). On a PlayStation pad, Square / Cross / Circle / Triangle are X / A / B / Y, L1 / R1 / L2 / R2 are LB / RB / LT / RT, Create (Share) is Back and Options is Start. Xbox pads come first, then the others. Controller 1 is player 1 and controller 2 is player 2. The D-pad or the left stick moves. The default buttons are **X Y RB** for punches (light, medium, heavy) and **A B RT** for kicks. **Start** works as Enter and **Back** as Esc. The pad works in the game's menus too.
 
 Keep the game's own control options set to **keyboard**: the pad sends the keys configured for each player.
 
@@ -134,11 +135,20 @@ The original codes work, keyboard or pad:
   **Shortcut:** set *F1 → Game → Super characters* to *Hold Start/Backspace*. Then hold **Start** on the pad (or **Backspace** on the keyboard) while you select the character with any button. The loader types the game's own code for that character, so it works exactly like the original (you hear the character's name again). Super versions have no Super Combo.
 * **Colours**: each punch and kick button picks a different colour. Holding one or two buttons while choosing gives two more.
 
+### Music: CD, General MIDI or FM
+
+The 1.5 patch added the game's MIDI soundtrack (`midi` folder), the same one as the floppy version. Choose it in *F1 → Audio → Music*; it takes effect the next time you start the game:
+* **CD audio** (default): the CD soundtrack, the one this edition is famous for.
+* **General MIDI**: the General MIDI files, played by the Windows MIDI synthesizer (Microsoft GS Wavetable Synth, or the default MIDI device).
+* **FM (OPL2)**: the FM files on an emulated Yamaha YM3812 with the game's own instrument banks (`drv\melodic.bnk`, `drv\drum.bnk`): the sound of a 1995 Sound Blaster.
+
+The loader plays the files itself (the HMI drivers of the game are not used). The MT-32 files are not supported.
+
 ## Settings menu (F1)
 
 * **Video**: window or fullscreen; aspect (4:3, integer-scaled 4:3, stretch); filter (**Sharp**, **Smooth**, **Scanline**, **CRT**); scanline strength; curvature, phosphor mask, glow and vignette for CRT
 * **Artwork**: pick an image from the `artwork` folder, choose how it fits, set the game size (to line up with a bezel's window), **move list panels** (off, player 1, player 2), and open the folder
-* **Audio**: music volume, effects volume
+* **Audio**: **music** (CD audio, General MIDI, FM OPL2; applied at the next start, MIDI needs the 1.5 or 1.6 patch), music volume, effects volume
 * **Game**: **language** (English, Italiano, Português, Español), frame limiter, **Akuma shortcut**, **Super characters shortcut**
 * **Player 1 / 2 pad**: assign the six attacks to any button (A B X Y LB RB LT RT L3 R3)
 

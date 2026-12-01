@@ -29,6 +29,7 @@ static void cdda_fill(int16_t *out)
         if (vol < 255) for (DWORD i = 0; i < got / 2; i++) out[i] = (int16_t)(out[i] * vol / 255);
     }
     LeaveCriticalSection(&g_cdcs);
+    midi_mix(out, CDDA_FRAMES);
     sfx_mix(out, CDDA_FRAMES);
     if (g_cdda_dump) { fwrite(out, 1, CDDA_BYTES, g_cdda_dump); g_cdda_dumped += CDDA_BYTES; }
 }

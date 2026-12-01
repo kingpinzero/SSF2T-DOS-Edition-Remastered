@@ -6,6 +6,7 @@
 | **puff** (deflate decoder) by Mark Adler, from the zlib `contrib/` tree | `third_party/puff.c`, `third_party/puff.h` | zlib licence |
 | **LZMA SDK** (7z reader) by Igor Pavlov | `third_party/lzma/` | Public domain |
 | **dr_mp3**, **dr_flac**, **dr_wav** by David Reid | `third_party/dr_*.h` | Public domain (Unlicense) or MIT-0, your choice |
+| **emu8950** (Yamaha YM3812 / Y8950 emulator) by Mitsutaka Okazaki | `third_party/emu8950/` | MIT |
 | **stb_vorbis** by Sean Barrett and contributors | `third_party/stb_vorbis.c` | Public domain (Unlicense) or MIT, your choice |
 | **DejaVu Sans Mono Bold** glyphs, rasterised to an 8×16 bitmap font for the settings menu | `src/font.h` | Bitstream Vera / DejaVu font licence (free use, modification and redistribution) |
 

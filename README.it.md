@@ -23,7 +23,8 @@ Farlo girare oggi è un'impresa: extender DOS, controllo del CD, configurazione 
 * **⚙️ Menu impostazioni in gioco (F1 o Back + Start)**, usabile da tastiera o pad, con il gioco in pausa
 * **📺 Video moderno**: Direct3D 11, finestra o schermo intero senza bordi (Alt + Invio), 4:3 / multipli interi / adatta, filtri **Nitido, Morbido, Scanline e CRT** (curvatura, maschera dei fosfori, bagliore, vignettatura)
 * **🖼️ Artwork e cornici**: metti qualsiasi PNG/JPG nella cartella `artwork`. Le immagini opache riempiono i lati, le cornici trasparenti vanno sopra il gioco, con dimensione regolabile. È inclusa una cornice originale di esempio.
-* **🎮 Gamepad**: XInput (Xbox e compatibili) per due giocatori, tasti rimappabili, croce e stick, funziona anche nei menu del gioco
+* **🎮 Gamepad**: XInput (Xbox e compatibili) e DirectInput (**PlayStation DualSense / DualShock 4** e altri pad) per due giocatori, tasti rimappabili, croce e stick, funziona anche nei menu del gioco
+* **🎹 Anche musica MIDI e FM** (con la patch 1.5): oltre alla colonna sonora su CD puoi scegliere la musica **General MIDI** del gioco (sintetizzatore di Windows) o la sua versione **FM** su un chip OPL2 emulato, il suono classico della Sound Blaster
 * **🎵 La colonna sonora del CD**, letta dalla tua immagine del disco e mixata con gli effetti originali, con volumi separati
 * **👹 Scorciatoie per Akuma e per i personaggi Super**: il boss segreto, o la vecchia versione "Super" di qualsiasi lottatore, tenendo premuto un tasto, senza codice (facoltative)
 * **📜 Pannelli delle mosse**: ai lati del gioco Super Combo, mosse speciali e consigli del tuo personaggio, che cambiano col cursore nella selezione
@@ -112,7 +113,7 @@ ssf2t\
 | **Alt + Invio** | finestra / schermo intero senza bordi |
 | **F12** | screenshot |
 
-**Gamepad** (XInput: Xbox 360 / One / Series e compatibili). Il controller 1 è il giocatore 1, il 2 è il giocatore 2. Croce o stick sinistro per muoversi; di default **X Y RB** sono i pugni e **A B RT** i calci. **Start** = Invio, **Back** = Esc. Il pad funziona anche nei menu del gioco. Nelle opzioni del gioco lascia i controlli su **tastiera**.
+**Gamepad** (XInput: Xbox 360 / One / Series e compatibili; DirectInput: PlayStation DualSense e DualShock 4 via USB o Bluetooth, e altri pad). Sul pad PlayStation Quadrato / Croce / Cerchio / Triangolo valgono X / A / B / Y, L1 / R1 / L2 / R2 valgono LB / RB / LT / RT, Create (Share) è Back e Options è Start. Prima vengono i pad Xbox, poi gli altri. Il controller 1 è il giocatore 1, il 2 è il giocatore 2. Croce o stick sinistro per muoversi; di default **X Y RB** sono i pugni e **A B RT** i calci. **Start** = Invio, **Back** = Esc. Il pad funziona anche nei menu del gioco. Nelle opzioni del gioco lascia i controlli su **tastiera**.
 
 ## Segreti della versione PC
 
@@ -130,7 +131,9 @@ I codici originali funzionano, da tastiera o da pad:
 * **Artwork**: immagine dalla cartella `artwork`, adattamento, dimensione del gioco (per allinearlo alla finestra di una cornice), **pannelli delle mosse** (no, giocatore 1, giocatore 2), apri cartella
 
   **Pannelli delle mosse.** Se ai lati c'è spazio (schermo 16:9 con il gioco in 4:3), il loader disegna due pannelli per il personaggio del giocatore 1 (o 2): consigli a sinistra, Super Combo e mosse speciali a destra. Seguono il cursore nella selezione e restano durante l'incontro, anche sopra l'artwork. Il testo resta sempre dentro il suo pannello (se serve il carattere si rimpicciolisce), su fondo scuro, quindi si legge sopra qualunque cornice. La cornice di esempio `example_panels.png` ha i due riquadri esattamente dove vanno i pannelli (colori ispirati agli artwork del gioco, nessuna immagine originale). Le direzioni sono per un giocatore rivolto a destra; `[←]` vuol dire tieni premuto circa 2 secondi (carica). Servono Direct3D (non il ripiego GDI).
-* **Audio**: volume musica ed effetti
+* **Audio**: **musica** (CD audio, General MIDI, FM OPL2; vale dal prossimo avvio, il MIDI richiede la patch 1.5 o 1.6), volume musica ed effetti
+
+  **Musica CD, General MIDI o FM.** La patch 1.5 aggiunge la colonna sonora MIDI del gioco (cartella `midi`), la stessa della versione floppy. *CD audio* è quella su CD, la più famosa; *General MIDI* usa il sintetizzatore MIDI di Windows; *FM (OPL2)* suona i file FM su un Yamaha YM3812 emulato con i banchi di strumenti del gioco (`drv\melodic.bnk`, `drv\drum.bnk`): il suono di una Sound Blaster del 1995. I file li suona il loader (i driver HMI del gioco non servono); i file MT-32 non sono supportati.
 * **Gioco**: **lingua** (English, Italiano, Português, Español), limitatore di frame, **scorciatoia per Akuma**, **scorciatoia per i personaggi Super**
 * **Pad giocatore 1 / 2**: i sei colpi si assegnano a qualsiasi pulsante
 

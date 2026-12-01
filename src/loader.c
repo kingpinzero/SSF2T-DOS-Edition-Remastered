@@ -182,10 +182,12 @@ static void __cdecl h_blit_scroll(REGS *r)
     for (int row = 0; row < 200; row++) { memcpy(dst, src, 320); dst += 320; src += 320 + ebx; }
 }
 
+static void midi_frame(void);
 static void __cdecl h_vsync(REGS *r)
 {
     (void)r;
     game_close_check();
+    midi_frame();
     /* aspetta il prossimo "retrace" a 70 Hz, consegnando nel frattempo gli IRQ */
     while (g_menu_open) Sleep(5);     /* menu F1 aperto: gioco in pausa */
     LONG f = g_frames;
@@ -287,9 +289,9 @@ static DWORD WINAPI timer_thread(LPVOID p)
 
 void save_bmp(const char *path);
 static volatile LONG g_exc_count;
+static HWND g_hwnd;
 #include "gamepad.h"
 /* ------------------------------------------------------------------ finestra */
-static HWND g_hwnd;
 /* Akuma shortcut: while the player holds Back (or Tab on the keyboard) with the cursor on Ryu, the game's own
    code state is set to "complete" (step 9, timer inside the window the game checks), so Jab then selects Akuma
    exactly as if the code had been entered. Steps 0-9 only exist on the player select screen. */
@@ -331,6 +333,7 @@ static int g_sfx_gain;          /* definito in sfx.h */
 #include "artwork.h"
 #include "panels.h"
 #include "menu.h"
+#include "midi.h"
 
 static char g_base_dir[MAX_PATH];   /* folder of ssf2t.exe: everything is relative to it */
 
@@ -348,6 +351,7 @@ static uint8_t sc_from_lparam(LPARAM lp, int *ext) { *ext = (lp >> 24) & 1; retu
 static LRESULT CALLBACK wndproc(HWND h, UINT m, WPARAM w, LPARAM l)
 {
     switch (m) {
+    case WM_DEVICECHANGE: g_di_rescan = 1; break;
     case WM_CLOSE:
         lg("window closed");
         if (V && g_base && !g_close_req) { g_close_req = 1; SetTimer(h, 77, 2000, NULL); return 0; }   /* the game thread saves and exits */
@@ -877,7 +881,7 @@ static LPSTR WINAPI my_GetCommandLineA(void)
 {
     static char cl[1024];
     if (!cl[0]) {
-        snprintf(cl, sizeof cl, "SF2TURBO.EXE %s%s", g_user_args, getenv("SF2T_NOSFX") ? " NOSFX" : "");
+        snprintf(cl, sizeof cl, "SF2TURBO.EXE %s%s%s", g_user_args, getenv("SF2T_NOSFX") ? " NOSFX" : "", g_music_active != MUS_CD ? " MIDI" : "");
         lg("riga di comando per il gioco: %s", cl);
     }
     return cl;
@@ -1044,6 +1048,7 @@ int main(int argc, char **argv)
     hook(V->fn_wait_vretrace, h_vsync,        "wait_vretrace");
     cd_install(audio_dir);
     hook(V->fn_menu_key, h_menu_key,     "menu_key");
+    midi_setup();
 
     AddVectoredExceptionHandler(1, veh);
     DuplicateHandle(GetCurrentProcess(), GetCurrentThread(), GetCurrentProcess(), &g_game_thread, 0, FALSE, DUPLICATE_SAME_ACCESS);

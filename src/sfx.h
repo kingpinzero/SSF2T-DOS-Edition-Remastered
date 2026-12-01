@@ -46,7 +46,12 @@ static void sfx_mix(int16_t *out, int frames)
     LeaveCriticalSection(&g_sfxcs);
 }
 
-static void __cdecl h_snd_init(REGS *r) { r->eax = 0; lg("snd_init_drivers: driver HMI sostituiti dal mixer del loader"); }
+static void __cdecl h_snd_init(REGS *r)
+{
+    r->eax = 0;
+    if (g_music_active != MUS_CD && V->midi_type) G32(V->midi_type) = g_music_active == MUS_GM ? 1 : 0;   /* xxx_g / xxx_f files */
+    lg("snd_init_drivers: driver HMI sostituiti dal mixer del loader");
+}
 static void __cdecl h_snd_nop(REGS *r)  { r->eax = 0; }
 
 static void __cdecl h_snd_play(REGS *r)
