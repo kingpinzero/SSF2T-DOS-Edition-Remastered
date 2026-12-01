@@ -166,7 +166,7 @@ static const MOVESET g_moves[17] = {
           "O Head Press passa por cima das bolas de fogo.", "El Head Press pasa por encima de las bolas de fuego." },
         { "Il Double Knee Press mette pressione dalla media distanza.", "Double Knee Press pressures from mid range.",
           "O Double Knee Press pressiona da m\xc3\xa9" "dia dist\xc3\xa2ncia.", "El Double Knee Press presiona desde media distancia." } } },
-    { "Akuma", { "Shun Goku Satsu", "LP LP " F " LK HP" },
+    { "Akuma", { NULL, NULL },      /* as in the arcade Super Turbo: no Super Combo and no Super bar */
       { { "Gou Hadoken (+ air)", QCF " + P" }, { "Shakunetsu Hadoken", HCF " + P" },
         { "Gou Shoryuken", DP " + P" }, { "Tatsumaki Zankukyaku", QCB " + K" },
         { "Ashura Senku", DP " / " RDP " + MP+HP / MK+HK" } },
@@ -174,6 +174,6 @@ static const MOVESET g_moves[17] = {
           "A bola de fogo no ar controla o c\xc3\xa9u.", "La bola de fuego a\xc3\xa9rea controla el cielo." },
         { "L'Ashura Senku (teletrasporto) per scappare o passare dall'altra parte.", "Ashura Senku (teleport) to escape or cross over.",
           "Ashura Senku (teleporte) para fugir ou passar para o outro lado.", "Ashura Senku (teletransporte) para escapar o cruzar." },
-        { "Shun Goku Satsu: serve la barra Super piena.", "Shun Goku Satsu needs a full Super bar.",
-          "Shun Goku Satsu: precisa da barra Super cheia.", "Shun Goku Satsu: necesita la barra Super llena." } } },
+        { "Akuma non ha barra Super n\xc3\xa9 Super Combo, come in sala giochi.", "Akuma has no Super bar or Super Combo, as in the arcade.",
+          "Akuma n\xc3\xa3o tem barra Super nem Super Combo, como no arcade.", "Akuma no tiene barra Super ni Super Combo, como en el arcade." } } },
 };
