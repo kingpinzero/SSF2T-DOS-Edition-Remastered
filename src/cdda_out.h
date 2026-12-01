@@ -20,6 +20,7 @@ static void cdda_fill(int16_t *out)
     EnterCriticalSection(&g_cdcs);
     if (g_cd_playing && !g_play_paused_at && g_alt_f) {          /* 3DO stage track, looped */
         DWORD got = alt_read(out, CDDA_BYTES);
+        if (got < CDDA_BYTES && !g_alt_loop) { g_cd_playing = 0; fclose(g_alt_f); g_alt_f = NULL; lg("3DO: end of the piece"); }
         int vol = g_cd_volume * g_music_vol / 100;
         if (vol < 255) for (DWORD i = 0; i < got / 2; i++) out[i] = (int16_t)(out[i] * vol / 255);
     } else if (g_cd_playing && !g_play_paused_at && g_ntr) {

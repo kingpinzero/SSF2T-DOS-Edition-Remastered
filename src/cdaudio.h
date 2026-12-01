@@ -29,13 +29,20 @@ static int g_play_fast;
 /* 3DO soundtrack (music3do.h): the stage tracks are played from music\3do\<stage>[_fast].wav, looped */
 static FILE *g_alt_f;
 static uint32_t g_alt_data, g_alt_len, g_alt_pos;
+static int g_alt_loop;
 static const char *const g_alt_names[16] = { "ryu", "honda", "blanka", "guile", "ken", "chunli", "zangief", "dhalsim",
                                              "bison", "sagat", "balrog", "vega", "cammy", "thawk", "feilong", "deejay" };
 static void alt_open(int track, int fast)
 {
     if (g_alt_f) { fclose(g_alt_f); g_alt_f = NULL; }
-    if (g_music_active != MUS_3DO || track < 4 || track > 19) return;
-    char p[MAX_PATH]; snprintf(p, sizeof p, "%s\\music\\3do\\%s%s.wav", g_base_dir, g_alt_names[track - 4], fast ? "_fast" : "");
+    if (g_music_active != MUS_3DO) return;
+    /* stages (looped) and the other screens identified on the 3DO disc (intro, select (looped), VS, continue) */
+    static const struct { int track, loop; const char *name; } other[] = { { 2, 0, "intro" }, { 3, 1, "select" }, { 41, 0, "vs" }, { 38, 0, "continue" } };
+    const char *name = NULL; int loop = 1;
+    if (track >= 4 && track <= 19) name = g_alt_names[track - 4];
+    else for (int i = 0; i < 4; i++) if (other[i].track == track) { name = other[i].name; loop = other[i].loop; fast = 0; }
+    if (!name) return;
+    char p[MAX_PATH]; snprintf(p, sizeof p, "%s\\music\\3do\\%s%s.wav", g_base_dir, name, fast ? "_fast" : "");
     FILE *f = fopen(p, "rb"); if (!f) return;
     uint8_t h[12]; uint32_t len = 0, off = 0;
     if (fread(h, 1, 12, f) == 12 && !memcmp(h, "RIFF", 4)) {
@@ -47,15 +54,15 @@ static void alt_open(int track, int fast)
         }
     }
     if (!len) { fclose(f); return; }
-    g_alt_f = f; g_alt_data = off; g_alt_len = len & ~3u; g_alt_pos = 0;
-    lg("3DO: %s%s", g_alt_names[track - 4], fast ? " (fast)" : "");
+    g_alt_f = f; g_alt_data = off; g_alt_len = len & ~3u; g_alt_pos = 0; g_alt_loop = loop;
+    lg("3DO: %s%s", name, fast ? " (fast)" : "");
 }
 /* reads looping PCM of the 3DO track (called by the audio output with g_cdcs held) */
 static DWORD alt_read(void *buf, DWORD n)
 {
     DWORD got = 0;
     while (got < n && g_alt_f && g_alt_len) {
-        if (g_alt_pos >= g_alt_len) g_alt_pos = 0;
+        if (g_alt_pos >= g_alt_len) { if (!g_alt_loop) break; g_alt_pos = 0; }
         DWORD k = n - got; if (k > g_alt_len - g_alt_pos) k = g_alt_len - g_alt_pos;
         fseek(g_alt_f, (long)(g_alt_data + g_alt_pos), SEEK_SET);
         DWORD r = (DWORD)fread((uint8_t *)buf + got, 1, k, g_alt_f);

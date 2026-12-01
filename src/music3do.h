@@ -16,6 +16,10 @@ static const struct { const char *name; int bgm; } g_3do_stage[16] = {
     { "zangief", 0x0a }, { "dhalsim", 0x0e }, { "bison", 0x16 }, { "sagat", 0x14 }, { "balrog", 0x10 }, { "vega", 0x12 },
     { "cammy", 0x1a }, { "thawk", 0x1c }, { "feilong", 0x18 }, { "deejay", 0x1e },
 };
+/* other screens: DOS CD track -> 3DO BGM (identified by ear); loop = played again and again like the stages */
+static const struct { int track, bgm, loop; const char *name; } g_3do_extra[4] = {
+    { 2, 0x35, 0, "intro" }, { 3, 0x36, 1, "select" }, { 41, 0x37, 0, "vs" }, { 38, 0x39, 0, "continue" },
+};
 /* the stage index follows Capcom's order: 8 = the dictator, 10 = the boxer, 11 = the claw (the game's own level
    folders, levels\vega / bison / balrog, use the Japanese names of the same three). File names here use the
    US names: bison = dictator, balrog = boxer, vega = claw. */
@@ -117,12 +121,30 @@ static DWORD WINAPI import3do_thread(LPVOID p)
             }
         }
         free(buf);
-        snprintf(g_3do_msg, sizeof g_3do_msg, T(S_3DO_PROGRESS), done, 32);
+        snprintf(g_3do_msg, sizeof g_3do_msg, T(S_3DO_PROGRESS), done, 36);
+        g_menu_hd_dirty = 1; g_ovl_dirty = 1;
+    }
+    for (int x = 0; x < 4; x++) {
+        char nm[16]; snprintf(nm, sizeof nm, "%02X.BGM", g_3do_extra[x].bgm);
+        uint32_t blk, size;
+        if (!opera_find_bgm(&d.t[0], nm, &blk, &size) || size > 64u << 20) continue;
+        uint8_t *buf = malloc(((size + 2047) & ~2047u) + 16);
+        if (!buf) continue;
+        if (disc_read_data(&d.t[0], blk, (size + 2047) / 2048, buf)) {
+            uint64_t frames = 0; int16_t *pcm = aifc_decode(buf, size, &frames);
+            if (pcm) {
+                char out[MAX_PATH]; snprintf(out, sizeof out, "%s\\%s.wav", dir, g_3do_extra[x].name);
+                if (wav_write(out, pcm, frames)) done++;
+                free(pcm);
+            }
+        }
+        free(buf);
+        snprintf(g_3do_msg, sizeof g_3do_msg, T(S_3DO_PROGRESS), done, 36);
         g_menu_hd_dirty = 1; g_ovl_dirty = 1;
     }
     ok = done >= 32;
     snprintf(g_3do_msg, sizeof g_3do_msg, "%s", ok ? T(S_3DO_DONE) : T(S_3DO_NOTDISC));
-    lg("3DO import: %d of 32 files from %s", done, g_3do_image);
+    lg("3DO import: %d of 36 files from %s", done, g_3do_image);
 end:
     if (!ok && !done) lg("3DO import: %s is not a 3DO SSF2T disc", g_3do_image);
     InterlockedExchange(&g_3do_busy, 0);
@@ -140,7 +162,7 @@ static void import3do_start(void)
         if (!pick_image(g_3do_image)) return;
     }
     InterlockedExchange(&g_3do_busy, 1);
-    snprintf(g_3do_msg, sizeof g_3do_msg, T(S_3DO_PROGRESS), 0, 32);
+    snprintf(g_3do_msg, sizeof g_3do_msg, T(S_3DO_PROGRESS), 0, 36);
     CreateThread(NULL, 0, import3do_thread, NULL, 0, NULL);
 }
 
