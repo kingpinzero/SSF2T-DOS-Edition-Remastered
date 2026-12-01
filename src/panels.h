@@ -7,6 +7,8 @@
  */
 #include "moves.h"
 
+static int g_jp_names;                 /* F1 > System > Boss names: 1 = Japanese (M. Bison is the boxer) */
+
 static int g_panels = 1;            /* 0 = off, 1 = player 1, 2 = player 2 */
 static ID3D11Texture2D *g_t_side;
 static int g_side_w, g_side_h;
@@ -124,7 +126,9 @@ static int panels_draw(PCANVAS *L, PCANVAS *R, int fs, int ch, int sup, int ybot
                    cTxt = RGB(230, 225, 235), cNote = RGB(175, 170, 185);
     const MOVESET *m = &g_moves[ch];
     int gap = fs / 2;
-    char name[64]; snprintf(name, sizeof name, "%s%s", sup ? "Super " : "", m->name);
+    const char *nm = m->name;
+    if (g_jp_names) { if (ch == 6) nm = "M. Bison"; else if (ch == 14) nm = "Balrog"; else if (ch == 15) nm = "Vega"; else if (ch == 16) nm = "Gouki"; }
+    char name[64]; snprintf(name, sizeof name, "%s%s", sup ? "Super " : "", nm);
     memset(L->px, 0, (size_t)L->w * L->h * 4);
     L->ns = R->ns = 0; L->over = R->over = 0;
     int ly = L->y, ry = R->y;
@@ -191,6 +195,7 @@ static void panels_update(int vx, int vy, int vw, int vh)
     int sup = 0, ch = g_panels ? panel_char(g_panels - 1, &sup) : -1;
     if (ch < 0) { g_side_on = 0; g_side_key = 0xffffffffu; return; }
     uint32_t key = (uint32_t)ch | (uint32_t)sup << 5 | (uint32_t)g_lang << 6 | (uint32_t)(vx & 0xfff) << 8 | (uint32_t)(g_bb_w + g_bb_h * 7) << 20;
+    key ^= (uint32_t)g_jp_names << 31;
     key ^= (uint32_t)(g_art_w * 31 + g_art_h * 17 + g_art_fit * 7 + (g_s_art != NULL)) * 2654435761u;
     if (key == g_side_key) return;
     g_side_key = key;

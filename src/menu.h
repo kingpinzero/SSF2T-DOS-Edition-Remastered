@@ -64,6 +64,7 @@ static void cfg_load(void)
     g_akuma_easy = ini_get("akuma", 0);
     g_super_easy = ini_get("super", 0);
     g_skip_logos = ini_get("salta_loghi", 1);
+    g_jp_names = ini_get("nomi_giapponesi", 0);
     g_panels = ini_get("pannelli_mosse", 1);
     if (getenv("SF2T_FRAMELIMIT")) g_framelimit = atoi(getenv("SF2T_FRAMELIMIT"));
     if (getenv("SF2T_SFXVOL")) g_sfx_vol = atoi(getenv("SF2T_SFXVOL"));
@@ -83,7 +84,7 @@ static void cfg_save(void)
     WritePrivateProfileStringA("ssf2t", "artwork", g_art_sel > 0 ? g_art_files[g_art_sel - 1] : "", g_ini_path);
     WritePrivateProfileStringA("ssf2t", "language", g_lang_codes[g_lang], g_ini_path);
     ini_set("volume_musica", g_music_vol); ini_set("musica", g_music_mode); ini_set("volume_effetti", g_sfx_vol); ini_set("limitatore_frame", g_framelimit); ini_set("vsync", g_vsync_on); ini_set("akuma", g_akuma_easy);
-    ini_set("super", g_super_easy); ini_set("salta_loghi", g_skip_logos); ini_set("pannelli_mosse", g_panels);
+    ini_set("super", g_super_easy); ini_set("salta_loghi", g_skip_logos); ini_set("nomi_giapponesi", g_jp_names); ini_set("pannelli_mosse", g_panels);
     for (int p = 0; p < 2; p++) for (int i = 0; i < 6; i++) { char k[32]; sprintf(k, "pad%d_colpo%d", p + 1, i + 1); ini_set(k, (int)g_padbtn[p][i]); }
 }
 
@@ -111,7 +112,7 @@ static void set_fullscreen(int on)
 /* ------------------------------------------------------------------ voci del menu */
 enum { IT_HDR, IT_CHOICE, IT_PERC, IT_BTN, IT_ACT };
 typedef struct { int type; const char *label; int *val; const char **opts; int nopts; int arg; } ITEM;
-static const char *o_screen[2], *o_scale[3], *o_filter[4], *o_onoff[2], *o_artfit[2], *o_hits[6], *o_akuma[2], *o_super[2], *o_panels[3], *o_music[4];
+static const char *o_screen[2], *o_scale[3], *o_filter[4], *o_onoff[2], *o_artfit[2], *o_hits[6], *o_akuma[2], *o_super[2], *o_panels[3], *o_music[4], *o_names[2];
 static int g_dummy;
 static void menu_strings(void)
 {
@@ -128,6 +129,7 @@ static void menu_strings(void)
         g_music_sel = 0; for (int i = 0; i < n; i++) if (g_music_map[i] == g_music_mode) g_music_sel = i;
         g_music_nopts = n;
     }
+    o_names[0] = T(S_O_NAMES_WORLD); o_names[1] = T(S_O_NAMES_JP);
     o_panels[0] = T(S_O_NO); o_panels[1] = T(S_O_PLAYER1); o_panels[2] = T(S_O_PLAYER2);
     o_artfit[0] = T(S_O_ART_FILL); o_artfit[1] = T(S_O_ART_FIT);
     for (int i = 0; i < 6; i++) o_hits[i] = T(S_HIT_LP + i);
@@ -184,6 +186,7 @@ static void menu_build(void)
     default:
         ADD(IT_CHOICE, T(S_LANGUAGE), &g_lang, g_lang_names, L_COUNT, 5);
         ADD(IT_CHOICE, T(S_SKIP_LOGOS), &g_skip_logos, o_onoff, 2, 0);
+        ADD(IT_CHOICE, T(S_NAMES), &g_jp_names, o_names, 2, 0);
         ADD(IT_ACT, T(S_CLOSE), NULL, NULL, 0, 2);
         ADD(IT_ACT, T(S_RESTART), NULL, NULL, 0, 6);
         ADD(IT_ACT, T(S_QUIT), NULL, NULL, 0, 3);
