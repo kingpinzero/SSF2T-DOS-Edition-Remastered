@@ -261,11 +261,11 @@ static void pad_poll(void)
 {
     if (g_esc_up_at && (LONG)(GetTickCount() - g_esc_up_at) >= 0) { send_scan(0x01, 0); g_esc_up_at = 0; }
     /* test: SF2T_FAKEPAD=frame:pulsantiHex,... simula il controller 1 */
-    static long fk_f[64]; static uint32_t fk_b[64]; static int fk_n = -1, fk_i; static uint32_t fk_cur;
+    static long fk_f[256]; static uint32_t fk_b[256]; static int fk_n = -1, fk_i; static uint32_t fk_cur;
     if (fk_n < 0) {
         fk_n = 0;
         const char *e = getenv("SF2T_FAKEPAD");
-        while (e && *e && fk_n < 64) {
+        while (e && *e && fk_n < 256) {
             char *q; fk_f[fk_n] = strtol(e, &q, 10);
             if (*q != ':') break;
             fk_b[fk_n++] = (uint32_t)strtoul(q + 1, &q, 16);
