@@ -1,0 +1,18 @@
+{
+  "$schema": "https://recomp.fyi/schema/v1.json",
+  "game": "Super Street Fighter II Turbo",
+  "system": "PC (DOS)",
+  "type": "recomp",
+  "project": "SSF2T DOS Edition Remastered",
+  "status": "released",
+  "targets": [
+    "Windows"
+  ],
+  "approach": "The original 32-bit DPMI executable runs unmodified in a Windows process; a custom loader maps the PE and replaces DOS hardware, interrupts and CD audio.",
+  "maintainers": [
+    {
+      "name": "kingpinzero",
+      "link": "https://github.com/kingpinzero"
+    }
+  ]
+}
