@@ -179,6 +179,28 @@ static int convert_track(const DTRACK *t, const char *out)
     return ok;
 }
 
+/* custom soundtrack (cdaudio.h): any OGG / MP3 / FLAC / WAV to 44.1 kHz stereo 16 bit, malloc'd */
+static int custom_decode(const char *path, int16_t **out, uint32_t *out_frames)
+{
+    const char *e = strrchr(path, '.'); if (!e) return 0;
+    int16_t *pcm = NULL; uint64_t frames = 0; int ch = 0, rate = 0, kind = 0;
+    if (!_stricmp(e, ".wav")) { unsigned c, r; drwav_uint64 fc; pcm = drwav_open_file_and_read_pcm_frames_s16(path, &c, &r, &fc, NULL); ch = c; rate = r; frames = fc; kind = 1; }
+    else if (!_stricmp(e, ".mp3")) { drmp3_config cfg; drmp3_uint64 fc; pcm = drmp3_open_file_and_read_pcm_frames_s16(path, &cfg, &fc, NULL); ch = cfg.channels; rate = cfg.sampleRate; frames = fc; kind = 2; }
+    else if (!_stricmp(e, ".flac")) { unsigned c, r; drflac_uint64 fc; pcm = drflac_open_file_and_read_pcm_frames_s16(path, &c, &r, &fc, NULL); ch = c; rate = r; frames = fc; kind = 3; }
+    else if (!_stricmp(e, ".ogg")) { int c, r; short *o = NULL; int n = stb_vorbis_decode_filename(path, &c, &r, &o); if (n > 0) { pcm = (int16_t *)o; ch = c; rate = r; frames = (uint64_t)n; } kind = 4; }
+    if (!pcm || !frames || ch < 1 || ch > 2 || rate < 8000) {
+        if (pcm) { if (kind == 1) drwav_free(pcm, NULL); else if (kind == 2) drmp3_free(pcm, NULL); else if (kind == 3) drflac_free(pcm, NULL); else free(pcm); }
+        return 0;
+    }
+    int16_t *c = malloc((size_t)frames * ch * 2 + 4); if (!c) return 0;
+    memcpy(c, pcm, (size_t)frames * ch * 2);
+    if (kind == 1) drwav_free(pcm, NULL); else if (kind == 2) drmp3_free(pcm, NULL); else if (kind == 3) drflac_free(pcm, NULL); else free(pcm);
+    c = to_cd_format(c, frames, ch, rate, &frames);
+    if (!c || frames > 0x3fffffff / 4) { free(c); return 0; }
+    *out = c; *out_frames = (uint32_t)frames;
+    return 1;
+}
+
 /* ------------------------------------------------------------------ disc images in disc\DOS and disc\3DO */
 /* first disc image found in a folder: sheets first (cue, mds, ccd), then nrg / iso / bin / img */
 static int find_image_in(const char *dir, char *out)
@@ -231,6 +253,19 @@ static void write_defaults(const char *game)
 
 /* ------------------------------------------------------------------ the actual work */
 typedef struct { char base[MAX_PATH], image[MAX_PATH], folder[MAX_PATH]; int ok, audio_tracks, patches; char err[512], ver[64]; } SETUPJOB;
+
+static volatile float g_setup_prog;
+/* the version of game\SF2TURBO.EXE (name into ver), NULL if missing or unknown */
+static const GAMEVER *game_version(const char *base, char *ver)
+{
+    char p[MAX_PATH]; snprintf(p, MAX_PATH, "%s\\game\\SF2TURBO.EXE", base);
+    FILE *f = fopen(p, "rb"); if (!f) return NULL;
+    fseek(f, 0, SEEK_END); long n = ftell(f); fseek(f, 0, SEEK_SET);
+    uint8_t *b = malloc(n); fread(b, 1, n, f); fclose(f);
+    const GAMEVER *v = version_detect(b, n); free(b);
+    if (v && ver) strcpy(ver, v->name);
+    return v;
+}
 
 static int setup_from_image(SETUPJOB *j, int want_game)
 {
@@ -289,7 +324,7 @@ static int setup_from_image(SETUPJOB *j, int want_game)
             snprintf(p, MAX_PATH, "%s\\%s", game, name);
             if (!write_file(p, out, sz)) { snprintf(j->err, sizeof j->err, T(S_E_WRITE), p); free(out); free(idx); free(arc); return 0; }
             free(out);
-            if (k % 25 == 0 || k == count - 1) setup_status(T(S_SETUP_STEP_EXTRACT), k + 1, count);
+            if (k % 25 == 0 || k == count - 1) g_setup_prog = 0.05f + 0.55f * (k + 1) / count, setup_status(T(S_SETUP_STEP_EXTRACT), k + 1, count);
         }
         free(idx); free(arc);
         write_defaults(game);
@@ -304,6 +339,7 @@ static int setup_from_image(SETUPJOB *j, int want_game)
     for (int i = 0; i < d.n; i++) total += d.t[i].audio;
     for (int i = 0; i < d.n; i++) {
         if (!d.t[i].audio) continue;
+        g_setup_prog = 0.6f + 0.35f * na / (total ? total : 1);
         setup_status(T(S_SETUP_STEP_AUDIO), na + 1, total);
         char name[32]; snprintf(name, sizeof name, "track%02d.wav", d.t[i].num);
         snprintf(p, MAX_PATH, "%s\\%s", audio, name);
@@ -384,6 +420,8 @@ static int pick_folder(char *out)
     return ok;
 }
 
+#include "setupui.h"
+
 /* returns 1 when the game folder is ready */
 static int setup_main(const char *base, const char *src)
 {
@@ -391,6 +429,7 @@ static int setup_main(const char *base, const char *src)
     strcpy(j.base, base);
     int quiet = getenv("SF2T_SETUP_QUIET") != NULL;
     CoInitializeEx(NULL, COINIT_APARTMENTTHREADED);
+    if (!src && !quiet) return setup_gui(base, 0, NULL);
     if (src) {
         if (GetFileAttributesA(src) & FILE_ATTRIBUTE_DIRECTORY && GetFileAttributesA(src) != INVALID_FILE_ATTRIBUTES) strcpy(j.folder, src);
         else strcpy(j.image, src);

@@ -124,7 +124,7 @@ static int panels_draw(PCANVAS *L, PCANVAS *R, int fs, int ch, int sup, int ybot
           fMove = pc_font(fs, 1, ft), fIn = pc_font(fs, 0, fy), fSmall = pc_font(fs * 4 / 5, 0, ft);
     const COLORREF cName = RGB(255, 204, 64), cHdr = RGB(255, 110, 90), cMove = RGB(255, 255, 255), cIn = RGB(150, 215, 255),
                    cTxt = RGB(230, 225, 235), cNote = RGB(175, 170, 185);
-    const MOVESET *m = &g_moves[ch];
+    const MOVESET *m = (ch == 16 && g_akuma_bar) ? &g_akuma_ex : &g_moves[ch];
     int gap = fs / 2;
     const char *nm = m->name;
     if (g_jp_names) { if (ch == 6) nm = "M. Bison"; else if (ch == 14) nm = "Balrog"; else if (ch == 15) nm = "Vega"; else if (ch == 16) nm = "Gouki"; }

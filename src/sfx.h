@@ -54,11 +54,24 @@ static void __cdecl h_snd_init(REGS *r)
 }
 static void __cdecl h_snd_nop(REGS *r)  { r->eax = 0; }
 
+/* the last samples the game started, with their frame: the Raging Demon (raging.h) finds a hit sound among them */
+static struct { const uint8_t *p; uint32_t size, rate, vol; long frame; } g_snd_recent[8];
+static int g_snd_recent_i;
+static int sfx_start(const uint8_t *p, uint32_t size, uint32_t rate, uint32_t vol);
 static void __cdecl h_snd_play(REGS *r)
 {
     const uint8_t *p = (const uint8_t *)arg(r, 0);
     uint32_t size = arg(r, 1), rate = arg(r, 2), vol = arg(r, 3);
     if (!G32(V->sfx_enabled) || !p || !size) return;
+    int i = g_snd_recent_i++ & 7;
+    g_snd_recent[i].p = p; g_snd_recent[i].size = size; g_snd_recent[i].rate = rate; g_snd_recent[i].vol = vol; g_snd_recent[i].frame = (long)g_frames;
+    int v = sfx_start(p, size, rate, vol);
+    if (InterlockedIncrement(&g_sfx_count) <= 30 || getenv("SF2T_SNDLOG"))
+        lg("snd_play: %u byte a %u Hz, volume %u (voce %d) frame %ld ptr %08x", size, rate, vol, v, (long)g_frames, arg(r, 0));
+    G32(V->snd_handle) = (uint32_t)v;   /* "handle" dell'ultimo campione, usato dal gioco solo come indice */
+}
+static int sfx_start(const uint8_t *p, uint32_t size, uint32_t rate, uint32_t vol)
+{
     if (rate < 2000 || rate > 48000) rate = 11025;
     int v, best = 0; uint32_t oldest = 0xffffffffu;
     EnterCriticalSection(&g_sfxcs);
@@ -73,9 +86,7 @@ static void __cdecl h_snd_play(REGS *r)
     g_vc[v].serial = ++g_sfx_serial; g_vc[v].active = 1;
     g_sfx_last = g_vc[v].serial;
     LeaveCriticalSection(&g_sfxcs);
-    if (InterlockedIncrement(&g_sfx_count) <= 30 || getenv("SF2T_SNDLOG"))
-        lg("snd_play: %u byte a %u Hz, volume %u (voce %d) frame %ld ptr %08x", size, rate, vol, v, (long)g_frames, arg(r, 0));
-    G32(V->snd_handle) = (uint32_t)v;   /* "handle" dell'ultimo campione, usato dal gioco solo come indice */
+    return v;
 }
 
 static void __cdecl h_snd_is_playing(REGS *r)

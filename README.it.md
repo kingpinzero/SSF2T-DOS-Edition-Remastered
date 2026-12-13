@@ -1,10 +1,27 @@
 # SSF2T DOS Edition Remastered
 
+![SSF2T DOS Edition Remastered](docs/logo.png)
+
 **La dimenticata versione PC CD-ROM di *Super Street Fighter II Turbo* (Eurocom / GameTek, 1995), nativa su Windows moderno. Niente DOSBox e nessun compromesso: suona la sua colonna sonora esclusiva su CD, e in più hai gamepad, filtri CRT, cornici e un menu impostazioni completo.**
 
 *[Read in English](README.md)*
 
 ![Schermata del titolo con filtro CRT e cornice di esempio](docs/screenshots/title.png)
+
+## 🔥 Novità della v1.4: l'aggiornamento di Akuma
+
+![Akuma nella selezione, con il ritratto di DannyZ](docs/screenshots/akuma_select.png)
+
+* **👹 Akuma entra nella selezione.** Ha la sua casella (Su dalla riga in alto), con il **ritratto di DannyZ**. Niente codice, niente scorciatoie: lo scegli e basta. I puristi possono spegnerla.
+* **💀 Lo Shun Goku Satsu come deve essere.** Lo schermo diventa bianco, i colpi lampeggiano, l'avversario va a terra. Con il KO arrivano il **SUPER COMBO FINISH** con il suo bonus e il kanji **天** che brucia dietro ai lottatori, come sul Dreamcast. Poi Akuma si volta di spalle e fa **la sua posa del 天**. Ogni volta.
+* **🟣 Shin Akuma.** Tieni premuto Back mentre scegli Akuma: **gi viola**, **palle di fuoco viola**, **due palle di fuoco in aria** (create dal codice dei proiettili del gioco stesso), più danno, posa e camminata più veloci. **Shin Gouki** con i nomi giapponesi.
+* **💬 Frasi di vittoria** per Akuma, una a caso a ogni vittoria, con il font del gioco. Le tue in `mods\akuma_quotes.txt`.
+* **🎯 Tasti dorsali e Super Combo Hotkey.** LB / LT (L1 / L2) diventano qualsiasi tasto, o tutti e tre i pugni / calci. **LB + LT lancia la Super Combo** di ogni lottatore.
+* **💿 Un installer tutto nuovo**, nello stile del gioco: scegli l'immagine del disco (o trascinala), le patch, **dove installare**, il **collegamento sul desktop** e le tue **scansioni di scatola, disco e manuale**. Ti porta di sicuro alla **versione 1.6**.
+* **🖼️ Scheda EXTRA** nel menu F1: copertine, disco e manuale in miniatura e a tutto schermo con zoom. I manuali in PDF vengono divisi in pagine da soli, anche in JPEG 2000.
+* **⚡ Combattimenti più regolari** a ogni velocità turbo, e un **logo nuovo**, nell'installer e nel menu F1.
+
+![Il nuovo installer](docs/screenshots/installer.png)
 
 ## Perché questa versione merita di sopravvivere
 
@@ -27,7 +44,9 @@ Farlo girare oggi è un'impresa: extender DOS, controllo del CD, configurazione 
 * **🕹️ La colonna sonora 3DO**: importa i temi degli stage dal tuo disco 3DO e ascoltali qui
 * **🎹 Anche musica MIDI e FM** (con la patch 1.5): oltre alla colonna sonora su CD puoi scegliere la musica **General MIDI** del gioco (sintetizzatore di Windows) o la sua versione **FM** su un chip OPL2 emulato, il suono classico della Sound Blaster
 * **🎵 La colonna sonora del CD**, letta dalla tua immagine del disco e mixata con gli effetti originali, con volumi separati
-* **👹 Scorciatoie per Akuma e per i personaggi Super**: il boss segreto, o la vecchia versione "Super" di qualsiasi lottatore, tenendo premuto un tasto, senza codice (facoltative)
+* **👹 Akuma nella selezione** (ritratto di DannyZ), con le sue frasi di vittoria, lo **Shun Goku Satsu** rifatto (SUPER COMBO FINISH, il 天 dietro ai lottatori, la sua posa del 天) e **Shin Akuma** (viola, due palle di fuoco in aria, più danno); la vecchia versione "Super" di ogni lottatore tenendo premuto un tasto
+* **🖼️ Scheda EXTRA**: le scansioni di scatola, disco e manuale (PNG, JPG o PDF) nel menu F1, scelte nell'installer o messe nella cartella `extra`
+* **🎯 Tasti dorsali e Super Combo Hotkey**: LB / LT (L1 / L2) a qualsiasi tasto o 3 pugni / 3 calci, LB + LT per la Super Combo del lottatore
 * **📜 Pannelli delle mosse**: ai lati del gioco Super Combo, mosse speciali e consigli del tuo personaggio, che cambiano col cursore nella selezione
 * **🎵 Correzione della musica accelerata**: la musica veloce "vicino al KO" non si trascina più nei round successivi (un bug del gioco del 1995)
 * **🌍 Multilingua**: italiano, inglese, portoghese, spagnolo (menu e setup)
@@ -40,8 +59,8 @@ Il codice del gioco non è modificato e il progetto non contiene nessun file del
 ## Avvio rapido
 
 1. Scarica `ssf2t.zip` dalla pagina [Releases](../../releases) (oppure [compilalo](#compilare)) ed estrailo in una cartella qualsiasi.
-2. Avvia **`ssf2t.exe`**: al primo avvio il setup chiede **l'immagine del tuo disco**, oppure la prende da **`disc\DOS`** se ce l'hai messa (e quella 3DO da `disc\3DO`).
-3. Aspetta qualche secondo (estrazione dei file e conversione delle tracce audio) e gioca.
+2. Metti le **patch ufficiali 1.5 e 1.6** (gratis su [PCGamingWiki](https://www.pcgamingwiki.com/wiki/Super_Street_Fighter_II_Turbo)) in una cartella `patches` accanto, oppure trascinale dopo nell'installer: **serve la versione 1.6**.
+3. Avvia **`ssf2t.exe`**. Si apre l'installer: scegli **l'immagine del tuo disco** (o trascinala nella finestra; una in **`disc\DOS`** la trova da solo), spunta il collegamento sul desktop se lo vuoi, premi **Installa** e poi **Gioca**.
 
 Per rifare il setup: `ssf2t.exe --setup`, oppure cancella la cartella `game`.
 
@@ -66,7 +85,7 @@ Serve la **versione CD**, quella con la colonna sonora audio. La versione floppy
 |---|---|---|
 | 1.0, CD originale (US) | 1.900.544 byte, CRC32 `bf996840` | installata dal disco dal setup |
 | 1.5, patch ufficiale US | 1.908.736 byte, CRC32 `8720f0dc` | 1.0 + patch 1.5 |
-| 1.6, patch ufficiale | 1.818.624 byte, CRC32 `e656242b` | 1.5 + patch 1.6: **consigliata** |
+| 1.6, patch ufficiale | 1.818.624 byte, CRC32 `e656242b` | 1.5 + patch 1.6: **obbligatoria** dalla v1.4 (l'installer applica le patch) |
 
 ### Patch ufficiali: la cartella `patches`
 

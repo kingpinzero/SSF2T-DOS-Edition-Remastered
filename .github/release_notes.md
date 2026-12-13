@@ -1,34 +1,49 @@
-**SSF2T DOS Edition Remastered v1.3**: the PC CD-ROM version of *Super Street Fighter II Turbo* (Eurocom / GameTek, 1995) running natively on modern Windows. The biggest update so far.
+![SSF2T DOS Edition Remastered](https://raw.githubusercontent.com/kingpinzero/ssf2t-dos-edition-remastered/main/docs/logo.png)
 
-### What's new
+# 🔥 v1.4: THE AKUMA UPDATE 🔥
 
-**🎵 Four soundtracks**
-- 🕹️ **The 3DO soundtrack**: import it from your own 3DO disc (*F1 → Audio*, or put the image in `disc\3DO`). All stage themes with their original fast "near KO" versions, plus intro, player select, VS, winner's quote and continue music.
-- 🎹 **General MIDI** and **FM (OPL2)**: the game's own MIDI soundtrack, on the Windows synthesizer or on an emulated Sound Blaster chip with the game's instrument banks (needs the 1.5 / 1.6 patch).
-- 🐞 **Fixed the 1995 music speed-up bug**: the fast music no longer carries over into the next rounds.
+**SSF2T DOS Edition Remastered**: the PC CD-ROM version of *Super Street Fighter II Turbo* (Eurocom / GameTek, 1995) running natively on modern Windows. This one is **huge**.
 
-**🩹 Official patches, automatically**
-- Put the 1.5 and 1.6 patches (free on PCGamingWiki) in the **`patches`** folder as you downloaded them: they are applied in chain, byte-identical to the original `PATCH.EXE`. Version **1.5 US** is supported too.
-- The setup takes your disc image from **`disc\DOS`** by itself.
+![Akuma in the roster](https://raw.githubusercontent.com/kingpinzero/ssf2t-dos-edition-remastered/main/docs/screenshots/akuma_select.png)
 
-**🥋 Game**
-- **Super (classic) characters** with one button held while selecting.
-- **Original Japanese boss names** (M. Bison is the boxer, Balrog the claw, Vega the dictator).
-- **Skip the GameTek and Eurocom logos**.
+### 👹 Akuma, finally where he belongs
+- **His own box on the select screen**: Up from the top row and he is yours. No secret code, no shortcut. Portrait art by **DannyZ**. Purists can switch it off (*F1 → Cheats → Akuma box*).
+- **💀 Shun Goku Satsu, done right**: white screen, flashing hits, the opponent goes down. A knockout brings **SUPER COMBO FINISH** with its bonus and the **天** kanji behind the fighters, as on the Dreamcast, and then Akuma turns his back and strikes **his 天 pose**. Every single time. No more crash.
+- **💬 Win quotes**: a random one at every win, in the game's own font. Bring your own in `mods\akuma_quotes.txt`.
 
-**📜 Move list panels**: Super Combo, special moves and tips of your character at the sides of the game, in 4 languages, following the select cursor. New original example bezel made for them.
+### 🟣 Shin Akuma
+Hold **Back** (or Tab) while choosing Akuma:
+- **purple gi** and **purple fireballs**
+- **two fireballs in the air**, made by the game's own projectile routine
+- **more damage**, a **faster stance and walk**
+- **Shin Gouki** / **Gouki** with the Japanese names
 
-**🖥️ Smoother picture**: every frame is shown once, as soon as the game draws it (no more small hitches); flip-model presentation so **G-SYNC / FreeSync** monitors run at the game's 70 Hz; vertical sync option.
+### 🎯 Controls
+- **Shoulder buttons** (*F1 → Controls*): LB / L1 and LT / L2 can be any button, or Jab+Strong+Fierce / Short+Forward+Roundhouse.
+- **Super Combo hotkey**: **LB + LT** fires the Super Combo of *any* fighter.
 
-**🎛️ Remaster options menu** (F1): six tabs (Video, Artwork, Audio, Cheats, Controls, System) drawn at your screen's resolution with the game's flame look, the game build in use at the top right, and *Restart the game*.
+### 💿 A brand new installer
+![The new installer](https://raw.githubusercontent.com/kingpinzero/ssf2t-dos-edition-remastered/main/docs/screenshots/installer.png)
 
-**🎮 More**: PlayStation **DualSense / DualShock 4** pads; closing the window saves like *Exit to DOS*; no Windows "ding" with Alt.
+- Drawn in the style of the game, with the **new logo**.
+- Pick your **disc image** or drag it onto the window, add the **official patches** (also by dragging), choose **where to install**, tick the **desktop shortcut**.
+- **Box, disc and manual**: front cover, back cover, disc and manual (PDF or pictures, even of another version), with **MobyGames** and **LaunchBox** buttons to find them.
+- **Version 1.6 is required now**, and the installer makes sure you get there: an older installation opens it and the patches are applied.
+
+### 🖼️ EXTRA tab (F1)
+Your covers, disc and manual as **thumbnails**, **full screen** and **zoom**, with pad or keyboard. Scanned **PDF manuals are split into pages by themselves**, JPEG 2000 pages included. Put the pictures in the `extra` folder, or let the installer do it.
+
+### ⚡ And more
+- **Steadier fights** at every turbo speed: no more double waits between the game and the loader.
+- The **new logo** at the top of the F1 menu.
 
 ### How to play
 1. Download **`ssf2t.zip`** below and extract it anywhere.
-2. Put your disc image in `disc\DOS` (and, if you have it, the 3DO one in `disc\3DO` and the official patches in `patches`), or let the setup ask for it.
-3. Run `ssf2t.exe` and play. **F1** (or Back + Start on the pad) opens the Remaster options menu.
+2. Put the official **1.5 and 1.6 patches** (free on [PCGamingWiki](https://www.pcgamingwiki.com/wiki/Super_Street_Fighter_II_Turbo)) in a `patches` folder, or drag them onto the installer.
+3. Run `ssf2t.exe`, choose your disc image, press **Install**, then **Play**. **F1** (or Back + Start on the pad) opens the Remaster options menu.
 
-Upgrading from an earlier version: replace `ssf2t.exe` (and copy the new `artwork\example_panels.png` if you like). Your `game`, `cd`, `audio` folders and settings stay as they are; patches in `patches` are applied at the next start.
+**Upgrading?** Replace `ssf2t.exe`. If your game is not at 1.6 yet, the installer opens and applies the patches from your `patches` folder.
 
-No game files are included. You need your own copy of the original CD (and of the 3DO disc for its music).
+No game files are included: you need your own copy of the original CD. No scans are included either: the EXTRA tab shows the ones you provide.
+
+*Akuma's select-screen art by DannyZ, used with his permission.*

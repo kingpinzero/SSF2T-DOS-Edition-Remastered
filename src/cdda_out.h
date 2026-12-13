@@ -18,9 +18,13 @@ static void cdda_fill(int16_t *out)
     memset(out, 0, CDDA_BYTES);
     if (g_menu_open) return;   /* menu F1: pausa anche per l'audio */
     EnterCriticalSection(&g_cdcs);
-    if (g_cd_playing && !g_play_paused_at && g_alt_f) {          /* 3DO stage track, looped */
+    if (g_cd_playing && !g_play_paused_at && g_alt_pending) {
+        /* custom piece still decoding: silence */
+    } else if (g_cd_playing && !g_play_paused_at && (g_alt_f || g_alt_mem)) {   /* 3DO or custom piece */
         DWORD got = alt_read(out, CDDA_BYTES);
-        if (got < CDDA_BYTES && !g_alt_loop) { g_cd_playing = 0; fclose(g_alt_f); g_alt_f = NULL; lg("3DO: end of the piece"); }
+        if (got < CDDA_BYTES && !g_alt_loop) {
+            g_cd_playing = 0; if (g_alt_f) fclose(g_alt_f); g_alt_f = NULL; g_alt_mem = NULL; lg("alt music: end of the piece");
+        }
         int vol = g_cd_volume * g_music_vol / 100;
         if (vol < 255) for (DWORD i = 0; i < got / 2; i++) out[i] = (int16_t)(out[i] * vol / 255);
     } else if (g_cd_playing && !g_play_paused_at && g_ntr) {
@@ -63,7 +67,7 @@ static DWORD WINAPI cdda_thread(LPVOID p)
         WaitForSingleObject(ev, 100);
         for (int i = 0; i < CDDA_BUFS; i++)
             if (wh[i].dwFlags & WHDR_DONE) { cdda_fill(buf[i]); waveOutWrite(wo, &wh[i], sizeof wh[i]); }
-        if (g_cdda_dump && g_cdda_dumped > 44100 * 4 * 120) {   /* massimo 2 minuti di dump */
+        if (g_cdda_dump && g_cdda_dumped > 44100 * 4 * 600) {   /* massimo 2 minuti di dump */
             fclose(g_cdda_dump); g_cdda_dump = NULL; lg("CDDA: dump chiuso");
         }
     }

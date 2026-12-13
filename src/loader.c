@@ -35,6 +35,16 @@ static void lg(const char *fmt, ...)
 }
 
 /* ------------------------------------------------------------------ immagine */
+static void akuma_bar_frame(void); static void box_frame(void); static void quotes_frame(void); static void shin_frame(void); static void shin_game_tick(void); static void supers_tick(void); static int shin_fireballs(const uint8_t *src, const uint8_t *pal, uint8_t *dst, uint8_t *dpal); static int g_akuma_box = 1;   /* roster.h: Akuma's box on the select screen (ini akuma_casella) */
+static void raging_frame(int ticks);
+static void cheats_frame(void);
+static void raging_game_tick(void);
+static volatile int g_rd_black;   /* Raging Demon: frames left of the white screen */
+static volatile int g_rd_ten;   /* Raging Demon knock-out: 1 = draw the 天 on the SUPER COMBO FINISH screen, 2 = drawing it */
+static void rd_ten_layer(uint8_t *v, const uint8_t *pal); static int rd_rays_on(const uint8_t *pal);
+static uint32_t g_pbase[2];   /* player structures (game addresses), read from the HUD code */
+static int g_akuma_bar;       /* Akuma's super bar and Raging Demon are on */
+static void sync_log(void);
 static uint8_t *g_base;          /* indirizzo reale dell'immagine */
 static uint32_t g_size;
 #define G(x)   ((void *)(g_base + ((uint32_t)(x) - ORIG_BASE)))
@@ -67,7 +77,14 @@ static uint8_t  g_port60, g_pic_mask = 0;
 #define KQ 256
 static volatile uint8_t g_kq[KQ];
 static volatile LONG g_kq_r, g_kq_w;
-static void kq_push(uint8_t sc) { LONG w = g_kq_w; g_kq[w % KQ] = sc; InterlockedIncrement(&g_kq_w); }
+static volatile uint8_t g_scan_down[0x200];   /* keys held, as sent to the game (bit 8 = E0 prefix); read by raging.h */
+static void kq_push(uint8_t sc)
+{
+    static int e0;
+    if (sc == 0xe0) e0 = 1;
+    else { g_scan_down[(sc & 0x7f) | (e0 ? 0x100 : 0)] = !(sc & 0x80); e0 = 0; }
+    LONG w = g_kq_w; g_kq[w % KQ] = sc; InterlockedIncrement(&g_kq_w);
+}
 
 /* ------------------------------------------------------------------ memoria "DOS" finta (1 MB) */
 static uint8_t *g_dosmem;
@@ -119,6 +136,10 @@ static void deliver_pending_safe(void) { if (g_vif && !g_in_irq) deliver_pending
  * Se il gioco presenta due schermate intere nello stesso frame a 70 Hz, si aspetta il successivo. */
 static volatile LONG g_last_present = -1;
 static int g_framelimit = 1;
+static uint32_t g_cheat_base;     /* game address of the typed "help ive gone mad" code (its switches sit just before it) */
+static int g_ch_regen[2], g_ch_grav, g_ch_fullbar;   /* F1 > Cheats */
+static int g_akuma_bar_opt = 1;
+static int g_rd_spent[2], g_rd_busy[2]; static volatile int g_rd_started[2], g_rd_want[2];   /* Akuma's leftover super started / the Raging Demon asked for it */   /* Raging Demon: bar emptied by it this frame / move in progress */   /* F1 > Cheats: Akuma's super bar and Raging Demon (ini akuma_barra_super) */
 static int g_akuma_easy;          /* F1 > Game > Akuma: 1 = holding Back (pad) or Tab completes the secret code */
 static int g_akuma_hold[2];       /* set by the pad code each frame: player n holds Back */
 static int g_super_easy;          /* F1 > Game > Super characters: 1 = holding Start (pad) or Backspace while selecting */
@@ -164,7 +185,7 @@ static void present_limit(void) { present_limit_ex(0); }
    sometimes came before and sometimes after the game's copy: a frame shown twice and the next one skipped) */
 static HANDLE g_ready_evt;
 static volatile LONG g_ready_seq;
-static void frame_ready(void) { InterlockedIncrement(&g_ready_seq); if (g_ready_evt) SetEvent(g_ready_evt); }
+static void frame_ready(void) { raging_game_tick(); shin_game_tick(); InterlockedIncrement(&g_ready_seq); if (g_ready_evt) SetEvent(g_ready_evt); }   /* game thread */
 
 static void __cdecl h_clear_screen(REGS *r) { (void)r; memset(g_vga, 0, sizeof g_vga); }
 
@@ -186,10 +207,30 @@ static void __cdecl h_blit_rect(REGS *r)
 static void __cdecl h_blit_scroll(REGS *r)
 {
     (void)r;
+    if (getenv("SF2T_FIGHTRATE")) {   /* test: pictures per second in fights, and how the game's counters move */
+        static LONG n; static DWORD t0; static uint32_t tk0, c0;
+        n++;
+        if (!t0) { t0 = GetTickCount(); tk0 = G32(0x2dfce0); c0 = G32(0x2dfcec); }
+        if (GetTickCount() - t0 >= 1000) {
+            lg("FIGHTRATE %ld pictures/s, ticks +%u, counter +%u, frames %ld", n, G32(0x2dfce0) - tk0, G32(0x2dfcec) - c0, (long)g_frames);
+            n = 0; t0 = GetTickCount(); tk0 = G32(0x2dfce0); c0 = G32(0x2dfcec);
+        }
+    }
     /* fights are always paced at 70 Hz: version 1.0 has no other wait in its fight loop, and unpaced it reads
        the controls thousands of times per game tick, so the press of a button is lost (normal attacks fail,
        stage sounds retrigger nonstop) */
-    present_limit_ex(1);
+    /* When the game itself waited for its timer since the last picture (1.6 at Turbo 1 and 2 does), it is paced
+       already: a second wait for the 70 Hz retrace on top made the two beat (65 pictures and game ticks a second
+       instead of 75: slower, uneven, inputs felt late). Then only the interrupts are delivered. */
+    static uint32_t tick_after;
+    uint32_t tk = G32(V->tick_counter);
+    if (tk != tick_after && !getenv("SF2T_OLDPACE")) {
+        game_close_check();
+        while (g_menu_open) { Sleep(5); game_close_check(); }
+        deliver_pending_safe();
+        g_last_present = g_frames;
+    } else present_limit_ex(1);
+    tick_after = G32(V->tick_counter);
     uint8_t *src = (uint8_t *)(G32(V->scroll_buf) + 4);
     uint32_t idx = G32(V->scroll_idx);
     src += *(uint32_t *)(G32(V->row_table) + idx * 4);
@@ -349,6 +390,7 @@ static void super_shortcut(void)
 static int g_scale = 3;
 static volatile LONG g_quit;
 static int g_sfx_gain;          /* definito in sfx.h */
+static char g_base_dir[MAX_PATH];
 #include "video_d3d.h"
 #include "artwork.h"
 #include "panels.h"
@@ -464,13 +506,29 @@ static DWORD WINAPI ui_thread(LPVOID p)
                 long f = strtol(q, (char **)&q, 10); if (*q == ',') q++;
                 if (f > last && f <= g_frames) {
                     char nm[64]; sprintf(nm, "memdump_%05ld.bin", f); FILE *o = fopen(nm, "wb");
-                    if (o) { fwrite(G(0x210000), 1, 0xf0000, o); fclose(o); }
+                    if (o) { if (getenv("SF2T_MEMDUMPALL")) fwrite(G(0x110000), 1, 0x1e0000, o); else fwrite(G(0x210000), 1, 0xf0000, o); fclose(o); }
                 }
                 if (!f) break;
             }
         }
+        {   /* test: SF2T_DUMPFIRE=n dumps the data area (memdump_fire_<frame>.bin) the first n times many projectile
+               colours (224-233) are on screen, at least 20 frames apart */
+            static int left = -1; static LONG lastd = -100;
+            if (left < 0) left = getenv("SF2T_DUMPFIRE") ? atoi(getenv("SF2T_DUMPFIRE")) : 0;
+            if (left > 0 && g_frames - lastd > 20 && V && g_base && g_pbase[0] && G8(g_pbase[0] + 0x4f) == 0x10 && G16(g_pbase[0] + 0xd1) > 0 && G8(g_pbase[0] + 0xbc)) {
+                int cnt = 0; for (int k = 40 * 320; k < 190 * 320; k++) if (g_vga[k] >= 224 && g_vga[k] <= 233) cnt++;
+                if (cnt > 300) {
+                    char nm[64]; sprintf(nm, "memdump_fire_%05ld.bin", (long)g_frames); FILE *o = fopen(nm, "wb");
+                    if (o) { fwrite(G(0x210000), 1, 0xf0000, o); fclose(o); }
+                    { char sn[64]; sprintf(sn, "fire_%05ld.bmp", (long)g_frames); save_bmp(sn); }
+                    lg("DUMPFIRE f%ld (%d pixels), base %p", (long)g_frames, cnt, (void *)g_base);
+                    left--; lastd = g_frames;
+                }
+            }
+        }
         if (shot_every && g_frames / shot_every != last / shot_every && last >= 0) {
             char nm[64]; sprintf(nm, "shot_%05ld.bmp", (long)g_frames); save_bmp(nm);
+            if (g_frames % 10 == 0) sync_log();
         }
         {   /* test: SF2T_CLOSEAT=frame closes the window like the X button */
             static long ca = -2; if (ca == -2) { const char *e = getenv("SF2T_CLOSEAT"); ca = e ? atol(e) : -1; }
@@ -540,11 +598,46 @@ static DWORD WINAPI ui_thread(LPVOID p)
             if (ready || g_ovl_dirty || f - last_shown >= 2) {
                 int newf = f != last; last = f;
                 last_seq = seq; last_shown = f;
-                d3d_present(g_vga, g_pal, 1, g_vsync_on);
+                if (g_rd_ten && g_rd_black <= 0 && rd_rays_on(g_pal)) {   /* Raging Demon knock-out: 天 behind the fighters */
+                    static uint8_t kv[320 * 200];
+                    memcpy(kv, g_vga, sizeof kv); rd_ten_layer(kv, g_pal); g_rd_ten = 2;
+                    d3d_present(kv, g_pal, 1, g_vsync_on);
+                } else {
+                if (g_rd_ten == 2) g_rd_ten = 0;   /* the screen is over */
+                if (g_rd_black > 0) {   /* Raging Demon: white screen with hit sparks */
+                    static uint8_t bv[320 * 200], bp[768];
+                    /* as on the Dreamcast: white, with cyan sparks and the odd black one */
+                    memset(bv, 0, sizeof bv); memset(bp, 0, sizeof bp);
+                    bp[0] = 63; bp[1] = 63; bp[2] = 63; bp[3] = 0; bp[4] = 52; bp[5] = 50; bp[6] = 20; bp[7] = 60; bp[8] = 58; bp[9] = 0; bp[10] = 0; bp[11] = 0;
+                    for (int n = 0; n < 3; n++) {
+                        unsigned r = (unsigned)(g_rd_black * 7919 + n * 104729) * 2654435761u;
+                        int cx = 120 + (r >> 8) % 90, cy = 70 + (r >> 16) % 70, sz = 3 + (r >> 24) % 5;
+                        for (int a = -sz; a <= sz; a++) {
+                            int pts[4][2] = { { cx + a, cy }, { cx, cy + a }, { cx + a, cy + a }, { cx + a, cy - a } };
+                            for (int q = 0; q < 4; q++) if (pts[q][0] >= 0 && pts[q][0] < 320 && pts[q][1] >= 0 && pts[q][1] < 200)
+                                bv[pts[q][1] * 320 + pts[q][0]] = (uint8_t)(n == 2 && (g_rd_black & 8) ? 3 : (a == 0 ? 2 : 1));
+                        }
+                    }
+                    d3d_present(bv, bp, 1, g_vsync_on);
+                } else
+                {
+                    static uint8_t sv[320 * 200], sp[768];
+                    if (shin_fireballs(g_vga, g_pal, sv, sp)) d3d_present(sv, sp, 1, g_vsync_on);   /* Shin Akuma's purple fireballs */
+                    else d3d_present(g_vga, g_pal, 1, g_vsync_on);
+                }
+                }
                 if (getenv("SF2T_PRESENTLOG")) {   /* test: presents per second and frames skipped */
                     static LONG cnt, skipped, prevf; static DWORD t0; cnt++; if (prevf && f - prevf > 1) skipped += f - prevf - 1; prevf = f;
                     if (!t0) t0 = GetTickCount();
                     if (GetTickCount() - t0 >= 2000) { lg("present: %ld in 2 s, %ld ticks without a picture", cnt, skipped); cnt = skipped = 0; t0 = GetTickCount(); }
+                }
+                {   /* test: SF2T_FINALAT=frame,frame,... captures the final picture once at (or just after) each frame */
+                    static const char *fa; static int fa_init; static long fa_last = -1;
+                    if (!fa_init) { fa = getenv("SF2T_FINALAT"); fa_init = 1; }
+                    if (fa && newf) for (const char *q = fa; *q; ) { long t = strtol(q, (char **)&q, 10); if (*q == ',') q++;
+                        if (t > fa_last && t <= f) { char nm[64]; sprintf(nm, "final_%05ld.bmp", t); d3d_capture(nm); }
+                        if (!t) break; }
+                    if (newf) fa_last = f;
                 }
                 if (final_shots && shot_every && newf && f % shot_every == 0) { char nm[64]; sprintf(nm, "final_%05ld.bmp", (long)f); d3d_capture(nm); }
             }
@@ -577,6 +670,12 @@ static DWORD WINAPI ui_thread(LPVOID p)
         }
         pad_poll();
         akuma_shortcut();
+        akuma_bar_frame();
+        box_frame();
+        quotes_frame();
+        shin_frame();
+        supers_tick();
+        cheats_frame();
         super_shortcut();
         MsgWaitForMultipleObjects(g_ready_evt ? 1 : 0, &g_ready_evt, FALSE, 5, QS_ALLINPUT);
     }
@@ -884,9 +983,235 @@ static const char *jp_name_file(const char *n)
     for (int i = 0; i < 6; i++) if (!_stricmp(n, sw[i][0])) return sw[i][1];
     return n;
 }
+/* mods\ next to ssf2t.exe: a file there with the same relative path as a game file (e.g. mods\misc\mugs\akumug.pic)
+   is handed to the game in its place. Files are only read from the user's own folder; nothing is shipped. */
+/* Akuma's select-screen art by DannyZ (portrait, health bar face, names; with his permission): built into the
+   exe, used when the user's mods folder has none of its own and ini akuma_dannyz is not 0. The portrait's colours
+   go into the game's own playsele\lrgmugs1.pal (a 60-colour patch, the rest is the game's), written to %TEMP%. */
+static int rnc_unpack(uint8_t **data, size_t *size);
+static const char *dz_file(const char *n)
+{
+    static const char *names[] = { "playsele\\akuma1.spr", "playsele\\dumm.spr", "misc\\akunam.spr", "misc\\mugs\\akumug.pic", "misc\\mugs\\akumug.pal", "playsele\\lrgmugs1.pal" };
+    static char path[6][MAX_PATH]; static int on = -1;
+    if (on < 0) on = GetPrivateProfileIntA("ssf2t", "akuma_dannyz", 1, g_ini_path[0] ? g_ini_path : "ssf2t.ini");
+    if (!on || !n) return NULL;
+    int k = 0; while (k < 6 && _stricmp(n, names[k])) k++;
+    if (k == 6) return NULL;
+    if (path[k][0]) return path[k];
+    HRSRC r = FindResourceA(NULL, MAKEINTRESOURCEA(110 + k), (LPCSTR)RT_RCDATA);
+    const uint8_t *d = r ? LockResource(LoadResource(NULL, r)) : NULL; DWORD dn = r ? SizeofResource(NULL, r) : 0;
+    if (!d) return NULL;
+    char t[MAX_PATH]; GetTempPathA(MAX_PATH, t);
+    char p[MAX_PATH]; snprintf(p, MAX_PATH, "%sssf2t_dz_%d.bin", t, k);
+    uint8_t *buf = NULL; size_t bn = 0;
+    if (k == 5) {   /* the game's palette file, unpacked, with the patch */
+        FILE *f = fopen(n, "rb"); if (!f) return NULL;
+        fseek(f, 0, SEEK_END); long fn = ftell(f); fseek(f, 0, SEEK_SET);
+        uint8_t *raw = malloc(fn); fread(raw, 1, fn, f); fclose(f);
+        buf = raw; bn = fn;
+        if (!rnc_unpack(&buf, &bn)) { free(buf); return NULL; }
+        unsigned len = d[0] | d[1] << 8, cnt = d[2] | d[3] << 8;
+        if (bn != len) { free(buf); return NULL; }   /* (not the file the patch was made for) */
+        for (unsigned i = 0; i < cnt; i++) { unsigned o = d[4 + 3 * i] | d[5 + 3 * i] << 8; if (o < bn) buf[o] = d[6 + 3 * i]; }
+    }
+    FILE *o = fopen(p, "wb"); if (!o) { free(buf); return NULL; }
+    if (buf) fwrite(buf, 1, bn, o); else fwrite(d, 1, dn, o);
+    fclose(o); free(buf);
+    lg("akuma art (DannyZ): %s -> %s", n, p);
+    snprintf(path[k], MAX_PATH, "%s", p);
+    return path[k];
+}
+static const char *mod_file(const char *n, char *buf)
+{
+    static char dir[MAX_PATH]; static int init, have;
+    if (!init) {
+        init = 1; GetModuleFileNameA(NULL, dir, MAX_PATH);
+        char *e = strrchr(dir, '\\'); if (e) e[1] = 0;
+        strncat(dir, "mods\\", MAX_PATH - strlen(dir) - 1);
+        have = GetFileAttributesA(dir) != INVALID_FILE_ATTRIBUTES;
+    }
+    if (!n || !n[0] || n[1] == ':' || n[0] == '\\') return n;
+    if (have) {
+        snprintf(buf, MAX_PATH, "%s%s", dir, n);
+        DWORD at = GetFileAttributesA(buf);
+        if (at != INVALID_FILE_ATTRIBUTES && !(at & FILE_ATTRIBUTE_DIRECTORY)) return buf;
+    }
+    const char *z = dz_file(n);
+    if (z) { snprintf(buf, MAX_PATH, "%s", z); return buf; }
+    return n;
+}
+#include "roster.h"
+#include "quotes.h"
+#include "shin.h"
+#include "names.h"
+/* Akuma under the health bar: the HUD code skips the name picture when the fighter is Akuma (id 0x10):
+       movsbl <fighter id>,%eax ; cmp $0x10,%eax ; je skip ; mov (%esi),%eax ; add $0x1e,%eax ...
+   once for each player. The game's own misc\akunam.spr is a copy of Ryu's name, so the check is only lifted when
+   the user has put an Akuma name picture in mods\misc\akunam.spr. Found by pattern, so it works on every build. */
+/* Akuma's super bar: the HUD skips drawing the bar for Akuma:
+       cmp $0x10,%eax ; je <past the bar> ; cmpb $0,<player flag>
+   (one per player). Lifted with akuma_barra_super=1 in ssf2t.ini (work in progress: the Raging Demon is not there yet). */
+static void find_player_bases(void)
+{
+    static const uint8_t pat[] = { 0x0f, 0xbe, 0x05, 0, 0, 0, 0, 0x83, 0xf8, 0x10, 0x74, 0x00, 0x8b, 0x06, 0x83, 0xc0, 0x1e };
+    uint8_t *c = G(0x110000), *e = G(0x210000) - sizeof pat; int n = 0;
+    for (uint8_t *q = c; q < e && n < 2; q++) {
+        int ok = 1; for (unsigned i = 0; i < sizeof pat; i++) if ((i < 3 || i > 6) && i != 11 && q[i] != pat[i]) { ok = 0; break; }
+        if (ok) { uint32_t v = *(uint32_t *)(q + 3); g_pbase[n++] = v - (uint32_t)(uintptr_t)g_base + ORIG_BASE - 0x4f; }
+    }
+    lg("player structures: %06x %06x", g_pbase[0], g_pbase[1]);
+}
+/* Akuma's leftover super: with the bar on and full, some of his move code still runs the game's "start the super"
+   routine (meter to 0, flash and sound, in-super flag at +0x11e). Akuma has no super art, so the game later restores
+   screen buffers that were never saved and crashes (0x156125). That leftover super is the very glide the Raging
+   Demon uses, so it must start: the routine is replaced by the same steps, leaving the in-super flag off for Akuma. */
+static uint32_t g_ss_cur, g_ss_var, g_ss_fn; static volatile LONG g_akuma_seen[2] = { -100000, -100000 };
+static void __cdecl h_super_start(REGS *r)
+{
+    (void)r;
+    uint8_t *o = (uint8_t *)(uintptr_t)*(uint32_t *)(uintptr_t)g_ss_cur;
+    int ak = o[0x4f] == 0x10;   /* (during his moves the byte can read 0, Ryu's number: the last frame it read Akuma counts too) */
+    for (int p = 0; p < 2; p++) if (o == (uint8_t *)G(g_pbase[p]) && g_frames - g_akuma_seen[p] < 300) ak = 1;
+    int ap = -1; for (int p = 0; p < 2; p++) if (o == (uint8_t *)G(g_pbase[p])) ap = p;
+    /* (a plain Ashura Senku with the bar full comes here too: it needs the whole routine, flash and sound included,
+       or Akuma stays frozen in his stance; the bar is put back by akuma_bar_frame) */
+    *(uint16_t *)(o + 0x212) = 8; o[0x1f5] = 0;
+    *(uint32_t *)(uintptr_t)g_ss_var = 0xc900ca;
+    ((void (*)(void))(uintptr_t)g_ss_fn)();
+    o = (uint8_t *)(uintptr_t)*(uint32_t *)(uintptr_t)g_ss_cur;
+    if (ak) {
+        if (ap >= 0) { g_rd_started[ap] = 1; g_rd_want[ap] = 0; }
+        static int n; if (n++ < 20) lg("akuma super bar: Akuma's leftover super started, without the in-super flag");
+        return;
+    }
+    *(uint32_t *)(o + 0x11e) = 1;
+    { static int n; if (n++ < 20) lg("super combo: started (fighter %d)", o[0x4f]); }
+}
+static void super_start_patch(void)
+{
+    static const uint8_t pat[] = { 0x55, 0x8b, 0xec, 0xa1, 0, 0, 0, 0, 0x66, 0xc7, 0x80, 0x12, 0x02, 0x00, 0x00, 0x08, 0x00,
+                                   0xc6, 0x80, 0xf5, 0x01, 0x00, 0x00, 0x00, 0xc7, 0x05, 0, 0, 0, 0, 0xca, 0x00, 0xc9, 0x00, 0xe8 };
+    uint8_t *c = G(0x110000), *e = G(0x210000) - 64;
+    for (uint8_t *q = c; q < e; q++) {
+        int ok = 1; for (unsigned i = 0; i < sizeof pat; i++) if (!((i >= 4 && i <= 7) || (i >= 26 && i <= 29)) && q[i] != pat[i]) { ok = 0; break; }
+        if (!ok) continue;
+        g_ss_cur = *(uint32_t *)(q + 4); g_ss_var = *(uint32_t *)(q + 26);
+        g_ss_fn = (uint32_t)(uintptr_t)(q + 39) + *(int32_t *)(q + 35);
+        hook((uint32_t)(q - c) + 0x110000, h_super_start, "super_start");
+        return;
+    }
+    lg("akuma super bar: super start routine not found");
+}
+static void akuma_bar_patch(void)
+{
+    find_player_bases();
+    if (!g_ini_path[0]) ini_path_init();
+    if (!(g_akuma_bar_opt = ini_get("akuma_barra_super", 1))) return;
+    static const uint8_t pat[] = { 0x83, 0xf8, 0x10, 0x0f, 0x84, 0, 0, 0, 0, 0x80, 0x3d };
+    uint8_t *c = G(0x110000), *e = G(0x210000) - sizeof pat; int n = 0;
+    for (uint8_t *q = c; q < e && n < 2; q++) {
+        int ok = 1; for (unsigned i = 0; i < sizeof pat; i++) if ((i < 5 || i > 8) && q[i] != pat[i]) { ok = 0; break; }
+        if (ok) { memset(q + 3, 0x90, 6); n++; lg("akuma super bar: drawn for player %d (code %06x)", n, (unsigned)(q - c) + 0x110000); }
+    }
+    g_akuma_bar = (n == 2 && g_pbase[0] && g_pbase[1]);
+    if (g_akuma_bar) super_start_patch();
+    shin_proj_patch();
+}
+/* Akuma's moves never add to the super bar (the other fighters' special moves call the game's "add to bar" routine
+   with an amount when they start). With the bar on, the loader does it: when Akuma's special-move flag (+0xbc) goes
+   on, the amount Ryu gets for the same move (move number at +0xb8) is added, capped at full (0x30). */
+static void akuma_bar_frame(void)
+{
+    static int prev[2]; static LONG lastf = -1;
+    if (!g_akuma_bar || g_frames == lastf) return;   /* once per game tick (the caller loops faster) */
+    LONG now = g_frames; int ticks = lastf < 0 ? 1 : (int)(now - lastf); if (ticks > 10) ticks = 10;
+    lastf = now;
+    static int prevm[2];
+    for (int p = 0; p < 2; p++) {
+        uint32_t b = g_pbase[p];
+        /* his Ashura Senku empties the bar (a leftover: Akuma had no bar in the arcade), so it is put back */
+        if (G8(b + 0x4f) == 0x10) g_akuma_seen[p] = g_frames;
+        int m0 = (int8_t)G8(b + 0x1f5), tele = 0;
+        if (G8(b + 0x4f) == 0x10 && m0 == 0 && prevm[p] > 0 && G8(b + 0xbc) && !g_rd_spent[p]) {
+            G8(b + 0x1f5) = (uint8_t)prevm[p]; m0 = prevm[p]; tele = 1;
+            lg("akuma super bar: player %d, the teleport emptied the bar, put back %d", p + 1, m0);
+        }
+        g_rd_spent[p] = 0;
+        prevm[p] = m0;
+        int on = G8(b + 0x4f) == 0x10 && G8(b + 0xbc);
+        if (on && !prev[p] && !g_rd_busy[p] && !tele) {   /* (the teleport gives nothing) */
+            int id = G8(b + 0xb8), add = id == 1 ? 7 : id == 2 ? 2 : id == 3 ? 6 : 4;
+            int m = (int8_t)G8(b + 0x1f5) + add; if (m > 0x30) m = 0x30;
+            G8(b + 0x1f5) = (uint8_t)m;
+            lg("akuma super bar: player %d move %d +%d -> %d", p + 1, id, add, m);
+        }
+        prev[p] = on;
+    }    raging_frame(ticks);
+}
+/* The game's own cheat code: type "help ive gone mad" in a fight, then a digit: 1-4 player 1 health refills slowly,
+   normally, fast, instantly; 5-8 the same for player 2; 9 / 0 knock player 1 / 2 out; and the key after 0 on the
+   top-left (` on US keyboards, \ on Italian ones), never documented: moon gravity. Each switch toggles a variable
+   kept just before the code's letters, which F1 > Cheats sets directly. The letters are found from the game's own
+   key table, so every build works. */
+static void cheats_find(void)
+{
+    static const uint8_t scan[] = { 0x23, 0x12, 0x26, 0x19, 0x39, 0x17, 0x2f, 0x12, 0x39, 0x22, 0x18, 0x31, 0x12, 0x39, 0x32, 0x1e, 0x20 };
+    uint8_t seq[sizeof scan];
+    for (unsigned i = 0; i < sizeof scan; i++) seq[i] = G8(V->kbd_table + scan[i]);
+    uint8_t *c = G(0x200000), *e = G(0x2f0000) - sizeof seq;
+    for (uint8_t *q = c; q < e; q++)
+        if (q[0] == seq[0] && !memcmp(q, seq, sizeof seq)) { g_cheat_base = (uint32_t)(q - c) + 0x200000; break; }
+    lg("game cheats: %s %06x", g_cheat_base ? "found at" : "not found", g_cheat_base);
+}
+static void cheats_frame(void)
+{
+    static LONG lastf = -1; static int had_regen[2], had_grav;
+    if (g_frames == lastf) return;
+    lastf = g_frames;
+    if (g_cheat_base) {
+        static const int rate[5] = { 0, 0x14, 0xf, 0xa, 1 };
+        for (int p = 0; p < 2; p++) {
+            int v = g_ch_regen[p];
+            if (v || had_regen[p]) {
+                G32(g_cheat_base - (p ? 0x0e : 0x12)) = v ? 1 : 0;          /* switch on */
+                if (v) G32(g_cheat_base - (p ? 0x16 : 0x1a)) = rate[v];     /* frames between refills */
+                had_regen[p] = v;
+            }
+        }
+        if (g_ch_grav || had_grav) { G32(g_cheat_base - 0x1e) = g_ch_grav ? 1 : 0; had_grav = g_ch_grav; }
+    }
+    for (int p = 0; p < 2; p++)
+        if (g_pbase[p] && (g_ch_fullbar & (1 << p)) && !g_rd_busy[p] && !g_rd_want[p]) G8(g_pbase[p] + 0x1f5) = 0x30;
+}
+static void akuma_hud_patch(void)
+{
+    cheats_find();
+    akuma_bar_patch();
+    quotes_install();
+    /* the name picture is always lifted: the user's mods\misc\akunam.spr, Gouki with the Japanese names, or an empty
+       picture when there is none (names.h): the game's own akunam.spr is Ryu's name */
+    static const uint8_t pat[] = { 0x83, 0xf8, 0x10, 0x74, 0x00, 0x8b, 0x06, 0x83, 0xc0, 0x1e };
+    uint8_t *c = G(0x110000), *e = G(0x210000) - sizeof pat; int n = 0;
+    for (uint8_t *q = c; q < e && n < 2; q++) {
+        int ok = 1; for (unsigned i = 0; i < sizeof pat; i++) if (i != 4 && q[i] != pat[i]) { ok = 0; break; }
+        if (ok) { q[3] = 0x90; q[4] = 0x90; n++; lg("akuma name: shown for player %d (code %06x)", n, (unsigned)(q - c) + 0x110000); }
+    }
+    g_akuma_name_lifted = n == 2;
+}
 static HANDLE WINAPI my_CreateFileA(LPCSTR n, DWORD a, DWORD s, LPSECURITY_ATTRIBUTES sa, DWORD d, DWORD f, HANDLE t)
 {
-    if (!(a & GENERIC_WRITE)) n = jp_name_file(n);
+    char mb[MAX_PATH];
+    {   /* test: SF2T_TRACEFILE=text logs the game code addresses on the stack when a file containing text is opened */
+        static const char *tf; static int tfi; if (!tfi) { tf = getenv("SF2T_TRACEFILE"); tfi = 1; }
+        if (tf && n && strstr(n, tf)) {
+            uint32_t *sp = (uint32_t *)__builtin_frame_address(0);
+            for (int i = 0; i < 400; i++) {
+                uint32_t v = sp[i]; uint32_t o = v - (uint32_t)(uintptr_t)g_base + ORIG_BASE;
+                if (g_base && v >= (uint32_t)(uintptr_t)g_base && o >= 0x110000 && o < 0x210000) lg("TRACE %s sp+%d -> %06x", n, i * 4, o);
+            }
+        }
+    }
+    if (!(a & GENERIC_WRITE)) { const char *bx = box_redirect(n); if (bx == n) bx = shin_redirect(n); if (bx == n) bx = names_redirect(n); if (bx != n) n = bx; else { n = jp_name_file(n); n = mod_file(n, mb); } }
     char b[MAX_PATH]; const char *m = map_path(n, b);
     if (m != n && (a & GENERIC_WRITE)) {   /* il CD e' di sola lettura (il gioco lo verifica con sf2test.tst) */
         lg("CreateFile(\"%s\", W) -> negato: CD in sola lettura", n);
@@ -976,6 +1301,9 @@ static void *resolve(const char *dll, const char *name)
 }
 
 #include "cdaudio.h"
+#include "raging.h"
+#include "supers.h"
+static void sync_log(void) { if (g_cdda_dump) lg("SYNC f%ld dump %u", (long)g_frames, g_cdda_dumped); }
 
 /* ------------------------------------------------------------------ caricamento PE */
 static int load_pe(const char *path)
@@ -996,7 +1324,8 @@ static int load_pe(const char *path)
     }
     lg("game version: %s", V->name);
     g_size = nt->OptionalHeader.SizeOfImage;
-    g_base = VirtualAlloc((void *)ORIG_BASE, g_size, MEM_RESERVE | MEM_COMMIT, PAGE_EXECUTE_READWRITE);
+    g_base = getenv("SF2T_FORCERELOC") ? NULL : VirtualAlloc((void *)ORIG_BASE, g_size, MEM_RESERVE | MEM_COMMIT, PAGE_EXECUTE_READWRITE);   /* (test: load elsewhere) */
+    if (!g_base && getenv("SF2T_FORCERELOC")) g_base = VirtualAlloc((void *)0x3f00000, g_size, MEM_RESERVE | MEM_COMMIT, PAGE_EXECUTE_READWRITE);
     if (!g_base) g_base = VirtualAlloc(NULL, g_size, MEM_RESERVE | MEM_COMMIT, PAGE_EXECUTE_READWRITE);
     lg("immagine: %u byte a %p (originale 0x%x), entry RVA 0x%lx", g_size, g_base, ORIG_BASE, nt->OptionalHeader.AddressOfEntryPoint);
     memcpy(g_base, d, nt->OptionalHeader.SizeOfHeaders);
@@ -1098,6 +1427,13 @@ int main(int argc, char **argv)
         int n = patches_apply(g_base_dir, game_dir);
         if (n) lg("%d patch(es) applied at start", n);
     }
+    {   /* the remaster supports 1.6 only: an older installation opens the installer, which applies the patches */
+        char ver[64] = "";
+        while (game_version(g_base_dir, ver) && strncmp(ver, "1.6", 3) && !getenv("SF2T_ANY_VERSION")) {
+            lg("installed game: version %s, 1.6 needed", ver);
+            if (!setup_gui(g_base_dir, 1, ver)) return 1;
+        }
+    }
     SetCurrentDirectoryA(game_dir);
     fix_resource_cfg();
     QueryPerformanceFrequency(&g_qpf); QueryPerformanceCounter(&g_t0);
@@ -1122,6 +1458,7 @@ int main(int argc, char **argv)
     hook(V->fn_blit_rect, h_blit_rect,    "blit_rect");
     hook(V->fn_wait_vretrace, h_vsync,        "wait_vretrace");
     cd_install(audio_dir);
+    akuma_hud_patch();
     hook(V->fn_menu_key, h_menu_key,     "menu_key");
     midi_setup();
     if (getenv("SF2T_IMPORT3DO")) { snprintf(g_3do_image, sizeof g_3do_image, "%s", getenv("SF2T_IMPORT3DO")); import3do_thread(NULL); }   /* test */

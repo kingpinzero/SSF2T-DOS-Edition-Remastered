@@ -374,6 +374,10 @@ static void midi_setup(void)
     if (!g_ini_path[0]) ini_path_init();
     g_music_mode = ini_get("musica", 0);          /* the UI thread reads the ini later */
     if (g_music_mode == MUS_CD) return;
+    if (g_music_mode == MUS_CUSTOM) {   /* music\custom: the pieces that are there replace the CD tracks (cdaudio.h) */
+        g_music_active = MUS_CUSTOM; lg("music: custom soundtrack (music\\custom), CD music for the rest");
+        return;
+    }
     if (g_music_mode == MUS_3DO) {
         if (music3do_present()) { g_music_active = MUS_3DO; lg("music: 3DO soundtrack for the stages (music\\3do)"); }
         else lg("music: 3DO soundtrack not imported, CD music");

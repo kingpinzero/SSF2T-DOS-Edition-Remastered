@@ -177,3 +177,15 @@ static const MOVESET g_moves[17] = {
         { "Akuma non ha barra Super n\xc3\xa9 Super Combo, come in sala giochi.", "Akuma has no Super bar or Super Combo, as in the arcade.",
           "Akuma n\xc3\xa3o tem barra Super nem Super Combo, como no arcade.", "Akuma no tiene barra Super ni Super Combo, como en el arcade." } } },
 };
+
+/* Akuma with the remaster's super bar on (F1 > Game): the loader's Raging Demon */
+static const MOVESET g_akuma_ex = { "Akuma", { "Shun Goku Satsu", "LP LP " F " LK HP" },
+      { { "Gou Hadoken (+ air)", QCF " + P" }, { "Shakunetsu Hadoken", HCF " + P" },
+        { "Gou Shoryuken", DP " + P" }, { "Tatsumaki Zankukyaku", QCB " + K" },
+        { "Ashura Senku", DP " / " RDP " + MP+HP / MK+HK" } },
+      { { "La palla di fuoco in aria controlla il cielo.", "The air fireball controls the sky.",
+          "A bola de fogo no ar controla o c\xc3\xa9u.", "La bola de fuego a\xc3\xa9rea controla el cielo." },
+        { "Le mosse speciali riempiono la barra Super, come per gli altri.", "Special moves fill the Super bar, like everyone else's.",
+          "Os golpes especiais enchem a barra Super, como os dos outros.", "Los especiales llenan la barra Super, como los de los dem\xc3\xa1s." },
+        { "Shun Goku Satsu con la barra piena; sul pad anche LB+LT.", "Shun Goku Satsu with a full bar; LB+LT on a pad too.",
+          "Shun Goku Satsu com a barra cheia; no controle tamb\xc3\xa9m LB+LT.", "Shun Goku Satsu con la barra llena; en el mando tambi\xc3\xa9n LB+LT." } } };

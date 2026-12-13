@@ -46,6 +46,7 @@ static uint32_t slot_mask(int player, int slot) { return slot < 4 ? g_dirmask[sl
 static int g_menu_capture = -1;
 static void menu_set_open(int on);
 static void menu_move(int dir);
+static int menu_extra_back(void);
 static void menu_tab(int dir);
 static void menu_change(int dir);
 static void menu_activate(void);
@@ -87,8 +88,40 @@ static uint32_t pad_read(XSTATE *st)
     return b;
 }
 
+/* The shoulder buttons LB and LT (L1 and L2 on a PlayStation pad), when no hit is put on them in F1 > Controls:
+   each does what the player chose there (three punches, three kicks, one hit, nothing); LB + LT together = the
+   fighter's Super Combo (supers.h; Akuma's Raging Demon in raging.h), unless that is switched off. */
+enum { SH_3P, SH_3K, SH_LP, SH_MP, SH_HP, SH_LK, SH_MK, SH_HK, SH_NONE, SH_COUNT };
+static int g_shoulder[2][2] = { { SH_3P, SH_3K }, { SH_3P, SH_3K } };   /* [player][0 = LB, 1 = LT] */
+static int g_super_hotkey = 1;
+static volatile int g_rd_macro[2];
+static uint32_t shoulder_hits(int player, int f)
+{
+    const uint32_t *b = g_padbtn[player];
+    switch (f) {
+    case SH_3P: return b[0] | b[1] | b[2];
+    case SH_3K: return b[3] | b[4] | b[5];
+    case SH_NONE: return 0;
+    default: return b[f - SH_LP];
+    }
+}
+static uint32_t pad_macros(int player, uint32_t now)
+{
+    uint32_t used = 0;
+    for (int i = 0; i < 6; i++) used |= g_padbtn[player][i];
+    uint32_t out = now;
+    static int both_prev[2];
+    int both = g_super_hotkey && (now & XB_LB) && (now & XB_LT) && !(used & (XB_LB | XB_LT));
+    if (both && !both_prev[player]) g_rd_macro[player] = 1;
+    both_prev[player] = both;
+    if (both) return out & ~(XB_LB | XB_LT);
+    if ((now & XB_LB) && !(used & XB_LB)) out |= shoulder_hits(player, g_shoulder[player][0]);
+    if ((now & XB_LT) && !(used & XB_LT)) out |= shoulder_hits(player, g_shoulder[player][1]);
+    return out;
+}
 static void pad_apply(int player, uint32_t now)
 {
+    now = pad_macros(player, now);
     uint32_t prev = g_pad_prev[player], diff = now ^ prev;
     if (!diff) return;
     static int nlog;
@@ -149,7 +182,7 @@ static void pad_route(int player, uint32_t now)
         if (edge & XB_LB) menu_tab(-1);
         if (edge & XB_RB) menu_tab(+1);
         if (edge & XB_A) menu_activate();
-        if (edge & (XB_B | XB_BACK)) menu_set_open(0);
+        if (edge & (XB_B | XB_BACK)) { if (!menu_extra_back()) menu_set_open(0); }
         return;
     }
     pad_apply(player, now);

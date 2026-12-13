@@ -118,6 +118,26 @@ static int hd_text(HDCANVAS *c, HFONT f, const char *s, int x, int y, int style,
     return sz.cx;
 }
 
+#include "extra.h"
+
+/* the project logo (resource 103: width, height, BGRA; tools/make_logo.py) scaled into (x, y) with height h */
+static int hd_logo(HDCANVAS *c, int cx, int y, int h)
+{
+    HRSRC r = FindResourceA(NULL, MAKEINTRESOURCEA(103), (LPCSTR)RT_RCDATA);
+    const uint32_t *lg_ = r ? LockResource(LoadResource(NULL, r)) : NULL;
+    if (!lg_) return 0;
+    int lw = lg_[0], lh = lg_[1], w = lw * h / lh, x0 = cx - w / 2; const uint8_t *s = (const uint8_t *)(lg_ + 2);
+    for (int j = 0; j < h; j++) for (int i = 0; i < w; i++) {   /* box filter */
+        int sx0 = i * lw / w, sx1 = (i + 1) * lw / w, sy0 = j * lh / h, sy1 = (j + 1) * lh / h, n = 0, R = 0, G = 0, B = 0, A = 0;
+        sx1 = sx1 <= sx0 ? sx0 + 1 : sx1; sy1 = sy1 <= sy0 ? sy0 + 1 : sy1;
+        for (int yy = sy0; yy < sy1 && yy < lh; yy++) for (int xx = sx0; xx < sx1 && xx < lw; xx++) {
+            const uint8_t *p = s + ((size_t)yy * lw + xx) * 4; B += p[0] * p[3]; G += p[1] * p[3]; R += p[2] * p[3]; A += p[3]; n++;
+        }
+        if (A) hd_put(c, x0 + i, y + j, R / A, G / A, B / A, A / n);
+    }
+    return 1;
+}
+
 static void menu_hd_build(uint32_t *out, int W, int H)
 {
     memset(out, 0, (size_t)W * H * 4);
@@ -127,23 +147,56 @@ static void menu_hd_build(uint32_t *out, int W, int H)
     double u = H / 100.0; if (W / 150.0 < u) u = W / 150.0;
     int pw = (int)(140 * u), ph = (int)(88 * u); if (pw > W - 8) pw = W - 8;
     int px = (W - pw) / 2, py = (H - ph) / 2;
-    /* backdrop, panel, gold lines */
-    hd_rect(&c, 0, 0, W, H, 0, 0, 0, 120);
-    hd_rect(&c, px, py, pw, ph, 12, 12, 30, 238);
-    int gl = (int)(0.35 * u) + 1;
+    /* backdrop; panel in the purple of the game's select screen, gold frame with rings at the corners and the
+       bezel's checker along the top and the bottom (as in the remaster's own artwork) */
+    hd_rect(&c, 0, 0, W, H, 0, 0, 0, 130);
+    for (int j = 0; j < ph; j++) {
+        double t = (double)j / ph;
+        hd_rect(&c, px, py + j, pw, 1, (int)(44 - 26 * t), (int)(14 - 8 * t), (int)(64 - 34 * t), 240);
+    }
+    int gl = (int)(0.3 * u) + 1, ck = (int)(1.3 * u) + 2;
+    for (int k = 0; k * ck < pw - 2 * gl; k++)
+        for (int row = 0; row < 2; row++) {
+            int on = (k + row) & 1, x = px + gl + k * ck, w = ck; if (x + w > px + pw - gl) w = px + pw - gl - x;
+            int R = on ? ((k / 2) & 1 ? 200 : 214) : 14, G = on ? ((k / 2) & 1 ? 196 : 32) : 8, B = on ? ((k / 2) & 1 ? 220 : 58) : 18;
+            hd_rect(&c, x, py + gl + row * ck / 2, w, ck / 2, R, G, B, 200);
+            hd_rect(&c, x, py + ph - gl - ck + row * ck / 2, w, ck / 2, R, G, B, 200);
+        }
     hd_rect(&c, px, py, pw, gl, 240, 180, 40, 255); hd_rect(&c, px, py + ph - gl, pw, gl, 240, 180, 40, 255);
-    /* title (flame) and game build */
-    HFONT ft = hd_font((int)(6.2 * u), fT, FW_NORMAL);
-    const char *title = T(S_MENU_TITLE);
-    hd_text(&c, ft, title, px + (pw - hd_text_w(c.dc, ft, title)) / 2, py + (int)(2.2 * u), HD_FLAME, 0, 0, 0);
+    hd_rect(&c, px, py, gl, ph, 240, 180, 40, 255); hd_rect(&c, px + pw - gl, py, gl, ph, 240, 180, 40, 255);
+    hd_rect(&c, px + gl, py + gl + ck, pw - 2 * gl, gl, 240, 180, 40, 160);
+    hd_rect(&c, px + gl, py + ph - gl - ck - gl, pw - 2 * gl, gl, 240, 180, 40, 160);
+    {   /* rings at the corners */
+        int R = (int)(1.3 * u) + 3, th = (int)(0.35 * u) + 2;
+        int cx[4] = { px, px + pw, px, px + pw }, cy[4] = { py, py, py + ph, py + ph };
+        for (int q = 0; q < 4; q++)
+            for (int j = -R; j <= R; j++) for (int i = -R; i <= R; i++) {
+                int d2 = i * i + j * j;
+                if (d2 <= R * R) {
+                    int ring = d2 >= (R - th) * (R - th);
+                    hd_put(&c, cx[q] + i, cy[q] + j, ring ? 240 : 40, ring ? 180 : 14, ring ? 40 : 60, 255);
+                }
+            }
+    }
+    /* logo: the game's name in the flame look, the remaster's line under it, and the game build */
+    HFONT ft = hd_font((int)(5.4 * u), fT, FW_NORMAL);
+    const char *title = "SUPER STREET FIGHTER II TURBO";
+    int ty0 = py + ck + (int)(1.6 * u);
     HFONT fs = hd_font((int)(2.4 * u), fB, FW_NORMAL);
+    if (!hd_logo(&c, px + pw / 2, ty0 - (int)(1.0 * u), (int)(10.6 * u))) {   /* the logo, or the name in the flame look */
+        hd_text(&c, ft, title, px + (pw - hd_text_w(c.dc, ft, title)) / 2, ty0, HD_FLAME, 0, 0, 0);
+        HFONT fsub = hd_font((int)(2.3 * u), fT, FW_NORMAL);
+        const char *sub = T(S_LOGO_SUB);
+        hd_text(&c, fsub, sub, px + (pw - hd_text_w(c.dc, fsub, sub)) / 2, ty0 + (int)(6.6 * u), HD_FLAT, 240, 190, 70);
+        DeleteObject(fsub);
+    }
     if (V) {
         char bld[32], *sp; snprintf(bld, sizeof bld, "%s", V->name); if ((sp = strchr(bld, ' '))) *sp = 0;
-        char s[64]; snprintf(s, sizeof s, T(S_BUILD), bld);
-        hd_text(&c, fs, s, px + pw - (int)(2 * u) - hd_text_w(c.dc, fs, s), py + (int)(2.0 * u), HD_FLAT, 150, 160, 190);
+        char s2[64]; snprintf(s2, sizeof s2, T(S_BUILD), bld);
+        hd_text(&c, fs, s2, px + pw - (int)(2.2 * u) - hd_text_w(c.dc, fs, s2), py + ck + (int)(1.0 * u), HD_FLAT, 170, 160, 200);
     }
     /* tabs */
-    static const int tabs[TAB_COUNT] = { S_TAB_VIDEO, S_TAB_ART, S_TAB_AUDIO, S_TAB_CHEATS, S_TAB_CONTROLS, S_TAB_SYSTEM };
+    static const int tabs[TAB_COUNT] = { S_TAB_VIDEO, S_TAB_ART, S_TAB_AUDIO, S_TAB_CONTROLS, S_TAB_CHEATS, S_TAB_EXTRA, S_TAB_SYSTEM };
     int tsz = (int)(3.4 * u), tw, gap;
     HFONT fTab;
     for (;;) {
@@ -153,20 +206,26 @@ static void menu_hd_build(uint32_t *out, int W, int H)
         if (tw + gap * (TAB_COUNT - 1) <= pw - 6 * u || tsz <= 10) break;
         DeleteObject(fTab); tsz--;
     }
-    int tx = px + (pw - (tw + gap * (TAB_COUNT - 1))) / 2, ty = py + (int)(11.5 * u);
+    int tx = px + (pw - (tw + gap * (TAB_COUNT - 1))) / 2, ty = ty0 + (int)(10.4 * u);
     for (int i = 0; i < TAB_COUNT; i++) {
         char up[64]; hd_upper(up, T(tabs[i]));
         int wdt = hd_text_w(c.dc, fTab, up);
         if (i == g_menu_tab) {
             hd_text(&c, fTab, up, tx, ty, HD_FLAME, 0, 0, 0);
             hd_rect(&c, tx, ty + tsz * 5 / 4 + (int)(0.5 * u), wdt, (int)(0.45 * u) + 1, 240, 180, 40, 255);
-        } else hd_text(&c, fTab, up, tx, ty, HD_FLAT, 140, 142, 170);
+        } else hd_text(&c, fTab, up, tx, ty, HD_FLAT, 170, 150, 200);
         tx += wdt + gap;
     }
     int ly = ty + tsz * 5 / 4 + (int)(1.8 * u);
-    hd_rect(&c, px + (int)(3 * u), ly, pw - (int)(6 * u), 1 + (int)(0.12 * u), 70, 72, 110, 255);
-    /* items */
-    int y0 = ly + (int)(2.2 * u), y1 = py + ph - (int)(7.5 * u);
+    hd_rect(&c, px + (int)(3 * u), ly, pw - (int)(6 * u), 1 + (int)(0.12 * u), 150, 70, 90, 255);
+    /* items (the EXTRA tab: the pictures) */
+    int y0 = ly + (int)(1.4 * u), y1 = py + ph - ck - (int)(6.0 * u);
+    if (g_menu_tab == TAB_EXTRA) {
+        HFONT fi2 = hd_font((int)(2.6 * u), fB, FW_NORMAL), fs2 = hd_font((int)(2.2 * u), fB, FW_NORMAL);
+        extra_gallery(&c, px + (int)(6 * u), y0 + (int)(1.2 * u), pw - (int)(12 * u), y1 - y0 - (int)(1.2 * u), u, fi2, fs2);
+        DeleteObject(fi2); DeleteObject(fs2);
+        if (g_ex_view) { extra_viewer(&c, u, fB); DeleteObject(ft); DeleteObject(fs); DeleteObject(fTab); DeleteDC(c.dc); return; }
+    }
     int rowh = (int)(5.0 * u);
     if (g_nitems * rowh > y1 - y0) rowh = (y1 - y0) / (g_nitems ? g_nitems : 1);
     if (rowh < (int)(3.4 * u)) rowh = (int)(3.4 * u);
@@ -180,10 +239,17 @@ static void menu_hd_build(uint32_t *out, int W, int H)
     for (int k = 0; k < lines && g_menu_top + k < g_nitems; k++) {
         int i = g_menu_top + k; ITEM *it = &g_items[i];
         int y = y0 + k * rowh, ty2 = y + (rowh - isz) / 2 - isz / 8;
-        if (it->type == IT_HDR) { hd_text(&c, fi, it->label, lx - (int)(2 * u), ty2, HD_FLAT, 110, 170, 255); continue; }
+        if (it->type == IT_HDR) {   /* section: title font in the game's red-orange, with a rule to the right */
+            HFONT fhd = hd_font(isz * 11 / 10, fT, FW_NORMAL);
+            int hx = lx - (int)(2.5 * u), hw2 = hd_text(&c, fhd, it->label, hx, ty2 - isz / 10, HD_FLAT, 255, 110, 60);
+            int rl = hx + hw2 + (int)(1.5 * u);
+            if (rl < rx) hd_rect(&c, rl, y + rowh / 2 + 1, rx - rl + (int)(2 * u), 1 + (int)(0.1 * u), 150, 70, 90, 255);
+            DeleteObject(fhd);
+            continue;
+        }
         int sel = i == g_menu_sel;
         if (sel) {
-            hd_rect(&c, lx - (int)(3 * u), y + rowh / 10, rx - lx + (int)(6 * u), rowh - rowh / 5, 55, 62, 130, 235);
+            hd_rect(&c, lx - (int)(3 * u), y + rowh / 10, rx - lx + (int)(6 * u), rowh - rowh / 5, 120, 26, 48, 235);
             hd_rect(&c, lx - (int)(3 * u), y + rowh / 10, (int)(0.6 * u) + 1, rowh - rowh / 5, 255, 150, 30, 255);
         }
         hd_text(&c, fi, it->label, lx, ty2, HD_FLAT, sel ? 255 : 205, sel ? 255 : 205, sel ? 255 : 215);
@@ -198,11 +264,11 @@ static void menu_hd_build(uint32_t *out, int W, int H)
     if (g_menu_top > 0) hd_text(&c, fs, "\xe2\x96\xb2", rx, y0 - (int)(2.2 * u), HD_FLAT, 150, 150, 180);
     if (g_menu_top + lines < g_nitems) hd_text(&c, fs, "\xe2\x96\xbc", rx, y1, HD_FLAT, 150, 150, 180);
     /* help line or message */
-    const char *help = g_menu_msg[0] ? g_menu_msg : T(S_MENU_HELP_TABS);
+    const char *help = g_menu_msg[0] ? g_menu_msg : T(g_menu_tab == TAB_EXTRA ? S_EXTRA_HELP : S_MENU_HELP_TABS);
     HFONT fh = hd_font((int)(2.3 * u), fB, FW_NORMAL);
     int hw = hd_text_w(c.dc, fh, help);
     if (hw > pw - 4 * u) { DeleteObject(fh); fh = hd_font((int)(2.3 * u * (pw - 4 * u) / hw), fB, FW_NORMAL); hw = hd_text_w(c.dc, fh, help); }
-    hd_text(&c, fh, help, px + (pw - hw) / 2, py + ph - (int)(5.0 * u), HD_FLAT, g_menu_msg[0] ? 255 : 165, g_menu_msg[0] ? 220 : 165, g_menu_msg[0] ? 90 : 190);
+    hd_text(&c, fh, help, px + (pw - hw) / 2, py + ph - ck - (int)(4.6 * u), HD_FLAT, g_menu_msg[0] ? 255 : 165, g_menu_msg[0] ? 220 : 165, g_menu_msg[0] ? 90 : 190);
     DeleteObject(ft); DeleteObject(fs); DeleteObject(fTab); DeleteObject(fi); DeleteObject(fh);
     DeleteDC(c.dc);
 }

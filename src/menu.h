@@ -9,10 +9,10 @@
 static int g_menu_sel = 1, g_menu_top;
 static int g_fullscreen;
 static int g_music_vol = 100, g_sfx_vol = 78;
-enum { MUS_CD = 0, MUS_GM = 1, MUS_FM = 2, MUS_3DO = 3 };
+enum { MUS_CD = 0, MUS_GM = 1, MUS_FM = 2, MUS_3DO = 3, MUS_CUSTOM = 4 };
 static void import3do_start(void);
 static int music3do_present(void);
-static int g_music_sel, g_music_map[4], g_music_nopts = 1;   /* menu choice -> MUS_* (the choices depend on the build) */
+static int g_music_sel, g_music_map[5], g_music_nopts = 1;   /* menu choice -> MUS_* (the choices depend on the build) */
 static int g_music_mode;               /* F1 > Audio > Music; takes effect at the next start (midi.h) */
 static int g_music_active;             /* what this session uses */
 static volatile LONG g_menu_hd_dirty = 1;  /* the HD menu (menu_hd.h) must be drawn again */
@@ -62,7 +62,16 @@ static void cfg_load(void)
     g_framelimit = ini_get("limitatore_frame", 1);
     g_vsync_on = ini_get("vsync", 1);
     g_akuma_easy = ini_get("akuma", 0);
+    g_akuma_box = ini_get("akuma_casella", 1);
+    g_super_hotkey = ini_get("super_combo_lb_lt", 1);
+    for (int p = 0; p < 2; p++) for (int b = 0; b < 2; b++) {
+        char k[32]; sprintf(k, "pad%d_%s", p + 1, b ? "lt" : "lb");
+        int v = ini_get(k, b ? SH_3K : SH_3P); g_shoulder[p][b] = v >= 0 && v < SH_COUNT ? v : (b ? SH_3K : SH_3P);
+    }
     g_super_easy = ini_get("super", 0);
+    g_akuma_bar_opt = ini_get("akuma_barra_super", 1);
+    g_ch_regen[0] = ini_get("trucco_energia1", 0); g_ch_regen[1] = ini_get("trucco_energia2", 0);
+    g_ch_grav = ini_get("trucco_gravita", 0); g_ch_fullbar = ini_get("trucco_barra_piena", 0);
     g_skip_logos = ini_get("salta_loghi", 1);
     g_jp_names = ini_get("nomi_giapponesi", 0);
     g_panels = ini_get("pannelli_mosse", 1);
@@ -83,8 +92,12 @@ static void cfg_save(void)
     ini_set("dimensione_gioco", g_game_size); ini_set("artwork_adatta", g_art_fit);
     WritePrivateProfileStringA("ssf2t", "artwork", g_art_sel > 0 ? g_art_files[g_art_sel - 1] : "", g_ini_path);
     WritePrivateProfileStringA("ssf2t", "language", g_lang_codes[g_lang], g_ini_path);
-    ini_set("volume_musica", g_music_vol); ini_set("musica", g_music_mode); ini_set("volume_effetti", g_sfx_vol); ini_set("limitatore_frame", g_framelimit); ini_set("vsync", g_vsync_on); ini_set("akuma", g_akuma_easy);
+    ini_set("volume_musica", g_music_vol); ini_set("musica", g_music_mode); ini_set("volume_effetti", g_sfx_vol); ini_set("limitatore_frame", g_framelimit); ini_set("vsync", g_vsync_on); ini_set("akuma", g_akuma_easy); ini_set("akuma_casella", g_akuma_box); ini_set("super_combo_lb_lt", g_super_hotkey);
+    for (int p = 0; p < 2; p++) for (int b = 0; b < 2; b++) { char k[32]; sprintf(k, "pad%d_%s", p + 1, b ? "lt" : "lb"); ini_set(k, g_shoulder[p][b]); }
     ini_set("super", g_super_easy); ini_set("salta_loghi", g_skip_logos); ini_set("nomi_giapponesi", g_jp_names); ini_set("pannelli_mosse", g_panels);
+    ini_set("akuma_barra_super", g_akuma_bar_opt);
+    ini_set("trucco_energia1", g_ch_regen[0]); ini_set("trucco_energia2", g_ch_regen[1]);
+    ini_set("trucco_gravita", g_ch_grav); ini_set("trucco_barra_piena", g_ch_fullbar);
     for (int p = 0; p < 2; p++) for (int i = 0; i < 6; i++) { char k[32]; sprintf(k, "pad%d_colpo%d", p + 1, i + 1); ini_set(k, (int)g_padbtn[p][i]); }
 }
 
@@ -112,7 +125,7 @@ static void set_fullscreen(int on)
 /* ------------------------------------------------------------------ voci del menu */
 enum { IT_HDR, IT_CHOICE, IT_PERC, IT_BTN, IT_ACT };
 typedef struct { int type; const char *label; int *val; const char **opts; int nopts; int arg; } ITEM;
-static const char *o_screen[2], *o_scale[3], *o_filter[4], *o_onoff[2], *o_artfit[2], *o_hits[6], *o_akuma[2], *o_super[2], *o_panels[3], *o_music[4], *o_names[2];
+static const char *o_screen[2], *o_scale[3], *o_filter[4], *o_onoff[2], *o_artfit[2], *o_hits[6], *o_akuma[2], *o_super[2], *o_panels[3], *o_music[5], *o_names[2], *o_regen[5], *o_fullbar[4], *o_shoulder[SH_COUNT];
 static int g_dummy;
 static void menu_strings(void)
 {
@@ -120,12 +133,15 @@ static void menu_strings(void)
     o_scale[0] = T(S_O_43); o_scale[1] = T(S_O_43INT); o_scale[2] = T(S_O_STRETCH);
     o_filter[0] = T(S_O_SHARP); o_filter[1] = T(S_O_SOFT); o_filter[2] = T(S_O_SCANLINES); o_filter[3] = T(S_O_CRT);
     o_onoff[0] = T(S_O_NO); o_onoff[1] = T(S_O_YES);
+    o_regen[0] = T(S_O_NO); o_regen[1] = T(S_O_REGEN_SLOW); o_regen[2] = T(S_O_REGEN_NORMAL); o_regen[3] = T(S_O_REGEN_FAST); o_regen[4] = T(S_O_REGEN_INF);
+    o_fullbar[0] = T(S_O_NO); o_fullbar[1] = T(S_O_PLAYER1); o_fullbar[2] = T(S_O_PLAYER2); o_fullbar[3] = T(S_O_BOTH);
     o_akuma[0] = T(S_O_AKUMA_CODE); o_akuma[1] = T(S_O_AKUMA_EASY);
     o_super[0] = T(S_O_AKUMA_CODE); o_super[1] = T(S_O_SUPER_EASY);
     {   int n = 0;
         o_music[n] = T(S_O_MUS_CD); g_music_map[n++] = MUS_CD;
         if (V && V->fn_midi_play) { o_music[n] = "General MIDI"; g_music_map[n++] = MUS_GM; o_music[n] = "FM (OPL2)"; g_music_map[n++] = MUS_FM; }
         o_music[n] = music3do_present() ? "3DO" : T(S_O_MUS_3DO_MISSING); g_music_map[n++] = MUS_3DO;
+        o_music[n] = T(S_O_MUS_CUSTOM); g_music_map[n++] = MUS_CUSTOM;
         g_music_sel = 0; for (int i = 0; i < n; i++) if (g_music_map[i] == g_music_mode) g_music_sel = i;
         g_music_nopts = n;
     }
@@ -133,13 +149,16 @@ static void menu_strings(void)
     o_panels[0] = T(S_O_NO); o_panels[1] = T(S_O_PLAYER1); o_panels[2] = T(S_O_PLAYER2);
     o_artfit[0] = T(S_O_ART_FILL); o_artfit[1] = T(S_O_ART_FIT);
     for (int i = 0; i < 6; i++) o_hits[i] = T(S_HIT_LP + i);
+    o_shoulder[SH_3P] = T(S_SH_3P); o_shoulder[SH_3K] = T(S_SH_3K); o_shoulder[SH_NONE] = T(S_SH_NONE);
+    for (int i = 0; i < 6; i++) o_shoulder[SH_LP + i] = T(S_HIT_LP + i);
     g_art_opts[0] = T(S_O_NONE);
 }
 
 static ITEM g_items[64];
 static int g_nitems;
-/* tabs: Video, Artwork, Audio, Cheats, Controls, System; only the current tab's items are built */
-enum { TAB_VIDEO, TAB_ART, TAB_AUDIO, TAB_CHEATS, TAB_CONTROLS, TAB_SYSTEM, TAB_COUNT };
+/* tabs: Video, Artwork, Audio, Controls, Cheats, System, each split in sections; only the current tab's items are built */
+enum { TAB_VIDEO, TAB_ART, TAB_AUDIO, TAB_CONTROLS, TAB_CHEATS, TAB_EXTRA, TAB_SYSTEM, TAB_COUNT };
+static int extra_nav(int dx, int dy); static int extra_enter(void); static int extra_back(void); static void extra_scan(void);
 static int g_menu_tab;
 static void menu_build(void)
 {
@@ -148,45 +167,70 @@ static void menu_build(void)
 #define ADD(t, l, v, o, no, a) g_items[n++] = (ITEM){ t, l, v, o, no, a }
     switch (g_menu_tab) {
     case TAB_VIDEO:
+        ADD(IT_HDR, T(S_H_DISPLAY), NULL, NULL, 0, 0);
         ADD(IT_CHOICE, T(S_SCREEN), &g_fullscreen, o_screen, 2, 1);
         ADD(IT_CHOICE, T(S_ASPECT), &g_vid.scale, o_scale, 3, 0);
+        ADD(IT_CHOICE, T(S_VSYNC), &g_vsync_on, o_onoff, 2, 0);
+        ADD(IT_CHOICE, T(S_FRAMELIMIT), &g_framelimit, o_onoff, 2, 0);
+        ADD(IT_HDR, T(S_H_CRT), NULL, NULL, 0, 0);
         ADD(IT_CHOICE, T(S_FILTER), &g_vid.filter, o_filter, 4, 0);
         ADD(IT_PERC, T(S_SCAN), &g_vid.scan, NULL, 0, 0);
         ADD(IT_PERC, T(S_CURVE), &g_vid.curve, NULL, 0, 0);
         ADD(IT_CHOICE, T(S_MASK), &g_vid.mask, o_onoff, 2, 0);
         ADD(IT_CHOICE, T(S_BLOOM), &g_vid.bloom, o_onoff, 2, 0);
         ADD(IT_CHOICE, T(S_VIGNETTE), &g_vid.vignette, o_onoff, 2, 0);
-        ADD(IT_CHOICE, T(S_VSYNC), &g_vsync_on, o_onoff, 2, 0);
-        ADD(IT_CHOICE, T(S_FRAMELIMIT), &g_framelimit, o_onoff, 2, 0);
         break;
     case TAB_ART:
+        ADD(IT_HDR, T(S_H_FRAME), NULL, NULL, 0, 0);
         ADD(IT_CHOICE, T(S_ART_IMAGE), &g_art_sel, g_art_opts, g_art_n, 2);
         ADD(IT_CHOICE, T(S_ART_FIT), &g_art_fit, o_artfit, 2, 0);
         ADD(IT_PERC, T(S_GAME_SIZE), &g_game_size, NULL, 0, 5);
-        ADD(IT_CHOICE, T(S_PANELS), &g_panels, o_panels, 3, 0);
         ADD(IT_ACT, T(S_ART_OPEN), NULL, NULL, 0, 4);
+        ADD(IT_HDR, T(S_H_PANELS), NULL, NULL, 0, 0);
+        ADD(IT_CHOICE, T(S_PANELS), &g_panels, o_panels, 3, 0);
         break;
     case TAB_AUDIO:
+        ADD(IT_HDR, T(S_H_MUSIC), NULL, NULL, 0, 0);
         ADD(IT_CHOICE, T(S_MUSIC_SRC), &g_music_sel, o_music, g_music_nopts, 7);
         ADD(IT_PERC, T(S_MUSIC_VOL), &g_music_vol, NULL, 0, 0);
-        ADD(IT_PERC, T(S_SFX_VOL), &g_sfx_vol, NULL, 0, 0);
         ADD(IT_ACT, T(S_3DO_IMPORT), NULL, NULL, 0, 8);
+        ADD(IT_HDR, T(S_H_SFX), NULL, NULL, 0, 0);
+        ADD(IT_PERC, T(S_SFX_VOL), &g_sfx_vol, NULL, 0, 0);
         break;
     case TAB_CHEATS:
+        if (g_cheat_base) {
+            ADD(IT_HDR, T(S_H_GAMECODES), NULL, NULL, 0, 0);
+            ADD(IT_CHOICE, T(S_CH_P1), &g_ch_regen[0], o_regen, 5, 0);
+            ADD(IT_CHOICE, T(S_CH_P2), &g_ch_regen[1], o_regen, 5, 0);
+            ADD(IT_CHOICE, T(S_CH_GRAV), &g_ch_grav, o_onoff, 2, 0);
+        }
+        ADD(IT_HDR, T(S_H_SECRET), NULL, NULL, 0, 0);
+        ADD(IT_CHOICE, T(S_AKUMA_BOX), &g_akuma_box, o_onoff, 2, 0);
         ADD(IT_CHOICE, T(S_AKUMA), &g_akuma_easy, o_akuma, 2, 0);
         ADD(IT_CHOICE, T(S_SUPER), &g_super_easy, o_super, 2, 0);
+        ADD(IT_HDR, T(S_H_REMASTER), NULL, NULL, 0, 0);
+        ADD(IT_CHOICE, T(S_AKUMA_BAR), &g_akuma_bar_opt, o_onoff, 2, 0);
+        ADD(IT_CHOICE, T(S_CH_FULLBAR), &g_ch_fullbar, o_fullbar, 4, 0);
         break;
     case TAB_CONTROLS:
         for (int p = 0; p < 2; p++) {
             ADD(IT_HDR, T(p ? S_HDR_PAD2 : S_HDR_PAD1), NULL, NULL, 0, 0);
             for (int i = 0; i < 6; i++) ADD(IT_BTN, o_hits[i], &g_dummy, NULL, 0, p * 6 + i);
+            ADD(IT_CHOICE, T(S_SH_LB), &g_shoulder[p][0], o_shoulder, SH_COUNT, 0);
+            ADD(IT_CHOICE, T(S_SH_LT), &g_shoulder[p][1], o_shoulder, SH_COUNT, 0);
         }
+        ADD(IT_HDR, T(S_H_SUPERKEY), NULL, NULL, 0, 0);
+        ADD(IT_CHOICE, T(S_SUPERKEY), &g_super_hotkey, o_onoff, 2, 0);
         ADD(IT_ACT, T(S_PAD_RESET), NULL, NULL, 0, 1);
         break;
+    case TAB_EXTRA:   /* (no items: the pictures, extra.h) */
+        break;
     default:
+        ADD(IT_HDR, T(S_H_GENERAL), NULL, NULL, 0, 0);
         ADD(IT_CHOICE, T(S_LANGUAGE), &g_lang, g_lang_names, L_COUNT, 5);
         ADD(IT_CHOICE, T(S_SKIP_LOGOS), &g_skip_logos, o_onoff, 2, 0);
         ADD(IT_CHOICE, T(S_NAMES), &g_jp_names, o_names, 2, 0);
+        ADD(IT_HDR, T(S_H_SESSION), NULL, NULL, 0, 0);
         ADD(IT_ACT, T(S_CLOSE), NULL, NULL, 0, 2);
         ADD(IT_ACT, T(S_RESTART), NULL, NULL, 0, 6);
         ADD(IT_ACT, T(S_QUIT), NULL, NULL, 0, 3);
@@ -203,6 +247,7 @@ static void menu_tab(int dir)
 {
     g_menu_tab = (g_menu_tab + dir + TAB_COUNT) % TAB_COUNT;
     g_menu_sel = 0; g_menu_top = 0; g_menu_msg[0] = 0;
+    if (g_menu_tab == TAB_EXTRA) extra_scan();   /* (pictures added while the game runs) */
     menu_build(); menu_draw();
 }
 
@@ -271,7 +316,7 @@ static void menu_draw(void)
         ovl_text(px + pw - 12 - text_w(s), py + 8, s, RGBA(150, 160, 190, 0));
     }
     {   /* tabs (bitmap menu: GDI fallback) */
-        static const int tabs[TAB_COUNT] = { S_TAB_VIDEO, S_TAB_ART, S_TAB_AUDIO, S_TAB_CHEATS, S_TAB_CONTROLS, S_TAB_SYSTEM };
+        static const int tabs[TAB_COUNT] = { S_TAB_VIDEO, S_TAB_ART, S_TAB_AUDIO, S_TAB_CONTROLS, S_TAB_CHEATS, S_TAB_EXTRA, S_TAB_SYSTEM };
         int tw = 0; for (int i = 0; i < TAB_COUNT; i++) tw += text_w(T(tabs[i])) + (i ? 16 : 0);
         int tx = px + (pw - tw) / 2;
         for (int i = 0; i < TAB_COUNT; i++) {
@@ -329,6 +374,8 @@ static void cfg_apply_audio(void)
 }
 static void menu_change(int dir)
 {
+    if (g_menu_tab == TAB_EXTRA) { extra_nav(dir, 0); menu_draw(); return; }
+
     ITEM *it = &g_items[g_menu_sel];
     if (it->type == IT_CHOICE) {
         int v = (*it->val + dir + it->nopts) % it->nopts;
@@ -346,12 +393,14 @@ static void menu_change(int dir)
 }
 static void menu_activate(void)
 {
+    if (g_menu_tab == TAB_EXTRA) { extra_enter(); menu_draw(); return; }
+
     ITEM *it = &g_items[g_menu_sel];
     if (it->type == IT_CHOICE) { menu_change(+1); return; }
     if (it->type == IT_BTN) { g_menu_capture = g_menu_sel; snprintf(g_menu_msg, sizeof g_menu_msg, T(S_PRESS_BUTTON_MSG), it->arg / 6 + 1); menu_draw(); return; }
     if (it->type == IT_ACT) {
         if (it->arg == 8) { import3do_start(); menu_draw(); }
-        if (it->arg == 1) { for (int p = 0; p < 2; p++) memcpy(g_padbtn[p], g_padbtn_def, sizeof g_padbtn_def); menu_draw(); }
+        if (it->arg == 1) { for (int p = 0; p < 2; p++) { memcpy(g_padbtn[p], g_padbtn_def, sizeof g_padbtn_def); g_shoulder[p][0] = SH_3P; g_shoulder[p][1] = SH_3K; } g_super_hotkey = 1; menu_draw(); }
         if (it->arg == 2) menu_set_open(0);
         if (it->arg == 3) { cfg_save(); lg("uscita dal menu"); ExitProcess(0); }
         if (it->arg == 6) {   /* restart: the game saves as on closing, then a new loader starts (new audio choice too) */
@@ -367,8 +416,12 @@ static void menu_activate(void)
         }
     }
 }
+static void menu_draw(void);
+static int menu_extra_back(void) { if (g_menu_tab != TAB_EXTRA || !extra_back()) return 0; menu_draw(); return 1; }
 static void menu_move(int dir)
 {
+    if (g_menu_tab == TAB_EXTRA) { extra_nav(0, dir); menu_draw(); return; }
+
     for (int k = 0; k < g_nitems; k++) {
         g_menu_sel = (g_menu_sel + dir + g_nitems) % g_nitems;
         if (g_items[g_menu_sel].type != IT_HDR) break;
@@ -400,7 +453,9 @@ static void menu_vk(int vk)
     case VK_LEFT: menu_change(-1); break;
     case VK_RIGHT: menu_change(+1); break;
     case VK_RETURN: case VK_SPACE: menu_activate(); break;
-    case VK_ESCAPE: case VK_F1: menu_set_open(0); break;
+    case VK_ESCAPE: if (g_menu_tab == TAB_EXTRA && extra_back()) { menu_draw(); break; } menu_set_open(0); break;
+    case VK_BACK: if (g_menu_tab == TAB_EXTRA && extra_back()) menu_draw(); break;
+    case VK_F1: menu_set_open(0); break;
     case VK_TAB: menu_tab(GetKeyState(VK_SHIFT) < 0 ? -1 : +1); break;
     case VK_PRIOR: menu_tab(-1); break;
     case VK_NEXT: menu_tab(+1); break;

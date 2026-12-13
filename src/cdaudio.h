@@ -32,9 +32,74 @@ static uint32_t g_alt_data, g_alt_len, g_alt_pos;
 static int g_alt_loop;
 static const char *const g_alt_names[16] = { "ryu", "honda", "blanka", "guile", "ken", "chunli", "zangief", "dhalsim",
                                              "bison", "sagat", "balrog", "vega", "cammy", "thawk", "feilong", "deejay" };
+/* Custom soundtrack (F1 > Audio > Music: Custom): music\custom\<name>.ogg / .mp3 / .flac / .wav, with the 3DO names
+   (ryu, ken, ..., intro, select, vs, continue, winlose; <stage>_fast for the near-KO music) or trackNN for any CD track
+   (02 = intro ... 45 = title). Decoded in the background to 44.1 kHz stereo, kept in a small cache so that the rounds
+   don't decode it again; a piece that isn't there plays from the CD. */
+static CRITICAL_SECTION g_cdcs;          /* (cdda_out.h) */
+static int16_t *g_alt_mem;              /* the custom piece being played (owned by the cache) */
+static int g_alt_pending;               /* still decoding: silence meanwhile */
+static LONG g_alt_serial;
+static struct { char path[MAX_PATH]; int16_t *pcm; uint32_t bytes; } g_alt_cache[4];
+static int g_alt_cache_next;
+static int custom_decode(const char *path, int16_t **pcm, uint32_t *frames);   /* setup.h (decoders) */
+typedef struct { char path[MAX_PATH]; LONG serial; int loop; } ALTJOB;
+static DWORD WINAPI alt_decode_thread(LPVOID p)
+{
+    ALTJOB *j = p; int16_t *pcm = NULL; uint32_t fr = 0;
+    int ok = custom_decode(j->path, &pcm, &fr);
+    EnterCriticalSection(&g_cdcs);
+    if (ok) {
+        int i = g_alt_cache_next++ & 3;
+        if (g_alt_cache[i].pcm == g_alt_mem && g_alt_mem) i = g_alt_cache_next++ & 3;   /* never the one playing */
+        free(g_alt_cache[i].pcm);
+        strcpy(g_alt_cache[i].path, j->path); g_alt_cache[i].pcm = pcm; g_alt_cache[i].bytes = fr * 4;
+        if (j->serial == g_alt_serial) { g_alt_mem = pcm; g_alt_len = fr * 4; g_alt_pos = 0; g_alt_loop = j->loop; }
+    }
+    if (j->serial == g_alt_serial) g_alt_pending = 0;
+    LeaveCriticalSection(&g_cdcs);
+    lg("custom music: %s %s (%.1f s)", j->path, ok ? "ready" : "could not be decoded", fr / 44100.0);
+    free(j);
+    return 0;
+}
+static int alt_custom(int track, int fast, const char *name, int loop)
+{
+    static const char *const ext[] = { "ogg", "mp3", "flac", "wav" };
+    char p[MAX_PATH], found[MAX_PATH] = "";
+    for (int pass = 0; pass < 3 && !found[0]; pass++) {   /* <name>_fast, <name>, trackNN */
+        if (pass == 0 && !fast) continue;
+        for (int e = 0; e < 4 && !found[0]; e++) {
+            if (pass < 2 && name) snprintf(p, sizeof p, "%s\\music\\custom\\%s%s.%s", g_base_dir, name, pass ? "" : "_fast", ext[e]);
+            else if (pass == 2) snprintf(p, sizeof p, "%s\\music\\custom\\track%02d.%s", g_base_dir, track, ext[e]);
+            else continue;
+            if (GetFileAttributesA(p) != INVALID_FILE_ATTRIBUTES) strcpy(found, p);
+        }
+    }
+    if (!found[0]) return 0;
+    for (int i = 0; i < 4; i++)
+        if (g_alt_cache[i].pcm && !strcmp(g_alt_cache[i].path, found)) {
+            g_alt_mem = g_alt_cache[i].pcm; g_alt_len = g_alt_cache[i].bytes; g_alt_pos = 0; g_alt_loop = loop;
+            lg("custom music: %s", found);
+            return 1;
+        }
+    ALTJOB *j = malloc(sizeof *j); strcpy(j->path, found); j->serial = g_alt_serial; j->loop = loop;
+    g_alt_pending = 1;
+    HANDLE h = CreateThread(NULL, 0, alt_decode_thread, j, 0, NULL);
+    if (h) CloseHandle(h); else { free(j); g_alt_pending = 0; return 0; }
+    return 1;
+}
 static void alt_open(int track, int fast)
 {
     if (g_alt_f) { fclose(g_alt_f); g_alt_f = NULL; }
+    g_alt_mem = NULL; g_alt_pending = 0; g_alt_serial++;
+    if (g_music_active == MUS_CUSTOM && track > 0) {
+        static const struct { int track, loop; const char *name; } oth[] = { { 2, 0, "intro" }, { 3, 1, "select" }, { 41, 0, "vs" }, { 38, 0, "continue" }, { 39, 0, "winlose" } };
+        const char *name = NULL; int loop = 1;
+        if (track >= 4 && track <= 19) name = g_alt_names[track - 4];
+        else { loop = 0; for (int i = 0; i < 5; i++) if (oth[i].track == track) { name = oth[i].name; loop = oth[i].loop; } }
+        alt_custom(track, track >= 4 && track <= 19 && fast, name, loop);
+        return;
+    }
     if (g_music_active != MUS_3DO) return;
     /* stages (looped) and the other screens identified on the 3DO disc (intro, select (looped), VS, continue) */
     static const struct { int track, loop; const char *name; } other[] = { { 2, 0, "intro" }, { 3, 1, "select" }, { 41, 0, "vs" }, { 38, 0, "continue" }, { 39, 0, "winlose" } };
@@ -61,6 +126,15 @@ static void alt_open(int track, int fast)
 static DWORD alt_read(void *buf, DWORD n)
 {
     DWORD got = 0;
+    if (g_alt_mem) {
+        while (got < n && g_alt_len) {
+            if (g_alt_pos >= g_alt_len) { if (!g_alt_loop) break; g_alt_pos = 0; }
+            DWORD k = n - got; if (k > g_alt_len - g_alt_pos) k = g_alt_len - g_alt_pos;
+            memcpy((uint8_t *)buf + got, (uint8_t *)g_alt_mem + g_alt_pos, k);
+            got += k; g_alt_pos += k;
+        }
+        return got;
+    }
     while (got < n && g_alt_f && g_alt_len) {
         if (g_alt_pos >= g_alt_len) { if (!g_alt_loop) break; g_alt_pos = 0; }
         DWORD k = n - got; if (k > g_alt_len - g_alt_pos) k = g_alt_len - g_alt_pos;
@@ -218,7 +292,7 @@ static void __cdecl h_cd_play(REGS *r)
     EnterCriticalSection(&g_cdcs);
     alt_open(t >= 0 ? g_tr[t].num : -1, t >= 0 && g_play_from > g_tr[t].lba);
     LeaveCriticalSection(&g_cdcs);
-    lg("cd_play: traccia %d (+%u settori) per %.1f s%s", t >= 0 ? g_tr[t].num : -1, t >= 0 ? g_play_from - g_tr[t].lba : 0, g_play_len / 75.0, g_play_fast ? " (fast)" : "");
+    lg("cd_play f%ld: traccia %d (+%u settori) per %.1f s%s", (long)g_frames, t >= 0 ? g_tr[t].num : -1, t >= 0 ? g_play_from - g_tr[t].lba : 0, g_play_len / 75.0, g_play_fast ? " (fast)" : "");
     r->eax &= 0xffff0000u;
 }
 static void __cdecl h_cd_stop(REGS *r)
