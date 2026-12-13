@@ -21,12 +21,15 @@ static void shin_select(void)
             if (shin != g_shin[p] || shin) lg("shin akuma: player %d %s", p + 1, shin ? "chose Shin Akuma" : "chose a fighter");
             g_shin[p] = shin;
         }
-        /* Akuma has one set of colours: the other buttons pick an alternative colour (+0x55 = 1..) that he does
-           not have, and the VS portrait and his palette come out garbled, then the game crashes. Always Jab's. */
-        if (mode == 8 && cur == 16 && g_pbase[p] && G8(g_pbase[p] + 0x55)) {
-            lg("akuma: player %d colour %d -> 0 (Akuma has only one)", p + 1, G8(g_pbase[p] + 0x55));
-            G8(g_pbase[p] + 0x55) = 0;
+        /* Akuma has one set of colours: the other buttons pick an alternative colour that he does not have (and
+           the presses after a choice can make it a "Super" one, 8 or 9), and the VS portrait and his palette come
+           out garbled, then the game crashes. The game keeps the choice in its colour word (V->colour, P2 = +2),
+           copies it into the fighter (+0x55) when the fight starts: both are kept at Jab's, 0, while he is chosen. */
+        if (mode == 8 && cur == 16 && V->colour && G16(V->colour + 2 * p)) {
+            static int nl2; if (nl2++ < 10) lg("akuma: player %d colour %d -> 0 (Akuma has only one)", p + 1, G16(V->colour + 2 * p));
+            G16(V->colour + 2 * p) = 0;
         }
+        if (mode == 8 && cur == 16 && g_pbase[p] && G8(g_pbase[p] + 0x55)) G8(g_pbase[p] + 0x55) = 0;
         prevmode[p] = mode;
     }
 }

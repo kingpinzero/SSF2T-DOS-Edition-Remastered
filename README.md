@@ -251,6 +251,11 @@ New versions are published on the [Releases](../../releases) page. To get notifi
 * **[KZ Release Tracker](https://github.com/kingpinzero/kz-release-tracker)**: one place to follow the releases of all your ports, recompilations, emulators and tools.
 * **[TOTO: Prism Arts Rally Collection](https://github.com/kingpinzero/TOTO)**: static recompilation of *Rally de Africa* and *Rally de Europe* (PlayStation) for Windows, with native widescreen, PGXP precision and extended draw distance.
 
+## Thanks
+
+* **DannyZ** for Akuma's select-screen art.
+* **Tony Falconeri** and **Luca Panaccione** for testing.
+
 ## Legal
 
 This project contains **no part of the game** and does not help you obtain it. It is an independent compatibility layer for people who own the original disc. *Super Street Fighter II Turbo* is © Capcom. The PC version was developed by Eurocom and published by GameTek. All trademarks belong to their owners. This project is not affiliated with or endorsed by any of them.

@@ -206,7 +206,11 @@ static void box_find(void)
 {
     /* the neighbour words of the 16 entries: left, right, then the other row twice (top row 0-7, bottom row 8-15) */
     uint8_t *c = G(0x200000), *e = G(0x2f0000) - 32 * 17;
+    /* (the page of the game's IRQ counters is armed as PAGE_GUARD by the loader now and then: touching it from
+       this thread disarms it or faults, so the scan steps over it) */
+    uint8_t *gp = G(V->tick_counter & ~0xfffu);
     for (uint8_t *q = c; q < e; q += 2) {
+        if (q + 32 * 17 > gp && q < gp + 0x1000) { q = gp + 0x1000 - 2; continue; }
         int ok = 1;
         for (int i = 0; i < 16 && ok; i++) {
             const int16_t *nb = (const int16_t *)(q + i * 32 + 0x14);

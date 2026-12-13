@@ -1,8 +1,10 @@
 ![SSF2T DOS Edition Remastered](https://raw.githubusercontent.com/kingpinzero/ssf2t-dos-edition-remastered/main/docs/logo.png)
 
-# 🩹 v1.4.1: hotfix
+# 🩹 v1.4.2: hotfix
 
-**Fixed: choosing Akuma with any button other than Jab** garbled his VS portrait and his colours, then crashed the game. The other buttons pick a fighter's alternative colours, and Akuma has only one set: now he always gets it, whatever button chooses him. Thanks to the testers who found it!
+**Fixed: choosing Akuma with any button other than Jab** garbled his VS portrait and his colours, then crashed the game. The other buttons pick a fighter's alternative colours, and Akuma has only one set: now he always gets it, whatever button chooses him (v1.4.1 fixed only half of it: the game keeps the choice in two places). Thanks to the testers who found it, **Tony Falconeri** and **Luca Panaccione**!
+
+**Also fixed:** a random crash before the select screen (the loader could touch a memory page it guards itself while looking for the select screen's cursor table).
 
 Everything below is the v1.4 update.
 

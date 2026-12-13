@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.4.2
+
+Thanks to the testers **Tony Falconeri** and **Luca Panaccione**.
+
+* **Fix, for real this time: Akuma chosen with any button other than Jab.** v1.4.1 corrected only the fighter's own copy of the colour; the game keeps the choice in its select-screen colour word too (also changed by the "Super" code presses after a choice) and copies it back when the fight starts, so the VS portrait could still come out garbled and the game crash. Now that word is held at Jab's colour while Akuma is chosen.
+* **Fix: a random crash before the select screen.** While looking for the select screen's cursor table the loader could touch the page of the game's timer counters, which it guards on its own, and crash. That page is now stepped over.
+
 ## v1.4.1
 
 * **Fix: choosing Akuma with any button other than Jab** garbled his VS portrait and his colours, then crashed the game. The other buttons pick a fighter's alternative colours, and Akuma has only one set: now he always gets it, whatever button chooses him.
