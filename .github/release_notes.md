@@ -1,5 +1,13 @@
 ![SSF2T DOS Edition Remastered](https://raw.githubusercontent.com/kingpinzero/ssf2t-dos-edition-remastered/main/docs/logo.png)
 
+# 🩹 v1.4.1: hotfix
+
+**Fixed: choosing Akuma with any button other than Jab** garbled his VS portrait and his colours, then crashed the game. The other buttons pick a fighter's alternative colours, and Akuma has only one set: now he always gets it, whatever button chooses him. Thanks to the testers who found it!
+
+Everything below is the v1.4 update.
+
+---
+
 # 🔥 v1.4: THE AKUMA UPDATE 🔥
 
 **SSF2T DOS Edition Remastered**: the PC CD-ROM version of *Super Street Fighter II Turbo* (Eurocom / GameTek, 1995) running natively on modern Windows. This one is **huge**.
