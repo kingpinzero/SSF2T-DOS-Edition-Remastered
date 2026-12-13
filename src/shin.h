@@ -21,6 +21,12 @@ static void shin_select(void)
             if (shin != g_shin[p] || shin) lg("shin akuma: player %d %s", p + 1, shin ? "chose Shin Akuma" : "chose a fighter");
             g_shin[p] = shin;
         }
+        /* Akuma has one set of colours: the other buttons pick an alternative colour (+0x55 = 1..) that he does
+           not have, and the VS portrait and his palette come out garbled, then the game crashes. Always Jab's. */
+        if (mode == 8 && cur == 16 && g_pbase[p] && G8(g_pbase[p] + 0x55)) {
+            lg("akuma: player %d colour %d -> 0 (Akuma has only one)", p + 1, G8(g_pbase[p] + 0x55));
+            G8(g_pbase[p] + 0x55) = 0;
+        }
         prevmode[p] = mode;
     }
 }
@@ -197,6 +203,8 @@ static void shin_anim_tick(int p)
 static void shin_game_tick(void)
 {
     shin_damage_tick();
+    for (int p = 0; p < 2 && g_pbase[0]; p++)   /* (and in the fight, whatever path chose him: see shin_select) */
+        if (G8(g_pbase[p] + 0x4f) == 0x10 && G8(g_pbase[p] + 0x55)) G8(g_pbase[p] + 0x55) = 0;
     if (getenv("SF2T_P2LIFE") && g_pbase[1] && G16(g_pbase[1] + 0xd1) == 144 && G16(g_pbase[1] + 0xcf) == 144) {   /* test: opponent's health */
         int v = atoi(getenv("SF2T_P2LIFE")); G16(g_pbase[1] + 0xd1) = v; G16(g_pbase[1] + 0xcf) = v; G16(g_pbase[1] + 0xd3) = v;
     }

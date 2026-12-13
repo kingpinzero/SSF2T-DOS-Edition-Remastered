@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.4.1
+
+* **Fix: choosing Akuma with any button other than Jab** garbled his VS portrait and his colours, then crashed the game. The other buttons pick a fighter's alternative colours, and Akuma has only one set: now he always gets it, whatever button chooses him.
+
 ## v1.4
 
 * **Game version 1.6 required.** The remaster now supports only 1.6 (the US CD + the official 1.5 and 1.6 patches, free on PCGamingWiki). An older installation opens the installer, which applies the patches.
