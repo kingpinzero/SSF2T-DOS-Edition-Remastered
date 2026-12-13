@@ -1,5 +1,11 @@
 ![SSF2T DOS Edition Remastered](https://raw.githubusercontent.com/kingpinzero/ssf2t-dos-edition-remastered/main/docs/logo.png)
 
+# 🩹 v1.4.3: hotfix
+
+**Fixed: the crash right after a Shun Goku Satsu hit** (the game put back a screen area it had never saved). This one was a nasty, timing-dependent bug that never showed up here.
+
+🙏 **A huge thank you to Tony Falconeri and Luca Panaccione.** They hammered the Raging Demon over and over, found every crash, sent the logs that pointed straight at the cause, and tested each fix within minutes. v1.4.1, v1.4.2 and v1.4.3 exist because of them: without their patience this bug would still be here. Grazie ragazzi!
+
 # 🩹 v1.4.2: hotfix
 
 **Fixed: choosing Akuma with any button other than Jab** garbled his VS portrait and his colours, then crashed the game. The other buttons pick a fighter's alternative colours, and Akuma has only one set: now he always gets it, whatever button chooses him (v1.4.1 fixed only half of it: the game keeps the choice in two places). Thanks to the testers who found it, **Tony Falconeri** and **Luca Panaccione**!

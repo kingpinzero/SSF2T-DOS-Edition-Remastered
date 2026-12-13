@@ -1116,6 +1116,7 @@ static void akuma_bar_patch(void)
     g_akuma_bar = (n == 2 && g_pbase[0] && g_pbase[1]);
     if (g_akuma_bar) super_start_patch();
     shin_proj_patch();
+    restore_patch();
 }
 /* Akuma's moves never add to the super bar (the other fighters' special moves call the game's "add to bar" routine
    with an amount when they start). With the bar on, the loader does it: when Akuma's special-move flag (+0xbc) goes

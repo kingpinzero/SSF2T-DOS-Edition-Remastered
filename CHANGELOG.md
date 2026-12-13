@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.4.3
+
+* **Fix: crash right after a Shun Goku Satsu (Raging Demon) hit**, reported by the testers (game address 0x156125). Akuma's teleport and Raging Demon start the game's super effects without its own "in super" state, and the game could then put back a screen rectangle it had never saved, copying to a garbage address. The loader now does that copy itself and skips a rectangle whose destination is not valid memory.
+
+Huge thanks to the testers **Tony Falconeri** and **Luca Panaccione**, who found it, sent the logs and tested every fix.
+
 ## v1.4.2
 
 Thanks to the testers **Tony Falconeri** and **Luca Panaccione**.

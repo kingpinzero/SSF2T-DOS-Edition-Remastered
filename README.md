@@ -254,7 +254,7 @@ New versions are published on the [Releases](../../releases) page. To get notifi
 ## Thanks
 
 * **DannyZ** for Akuma's select-screen art.
-* **Tony Falconeri** and **Luca Panaccione** for testing.
+* **Tony Falconeri** and **Luca Panaccione** for testing v1.4 to pieces, and for the logs that tracked down its crashes.
 
 ## Legal
 

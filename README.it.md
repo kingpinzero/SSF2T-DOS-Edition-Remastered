@@ -210,7 +210,7 @@ Le nuove versioni escono nella pagina [Releases](../../releases). Per essere avv
 ## Ringraziamenti
 
 * **DannyZ** per l'arte di Akuma nella selezione.
-* **Tony Falconeri** e **Luca Panaccione** per i test.
+* **Tony Falconeri** e **Luca Panaccione** per aver messo alla prova la v1.4 fino in fondo, e per i log che hanno scovato i suoi crash.
 
 ## Note legali
 

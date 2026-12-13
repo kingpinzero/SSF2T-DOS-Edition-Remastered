@@ -202,6 +202,44 @@ static void shin_anim_tick(int p)
     if (owed[p] && me[0x186] > 1) { me[0x186]--; owed[p]--; }   /* (the tick is owed until a frame has one to spare) */
 }
 
+
+/* ---- the game's "put back a saved rectangle" (0x1560b5 in 1.6, buffer: destination dword, width word, rows
+   word, the bytes). After an interrupted super (Akuma's teleport and Raging Demon start the super effects without
+   the game's own "in super" state) one of its buffers can be put back without ever having been saved: its
+   destination is garbage and the copy crashes (0x156125). The same routine, in C, that skips a buffer whose
+   destination is not memory the game can write. */
+static int mem_ok(const void *p, size_t n)
+{
+    MEMORY_BASIC_INFORMATION mi; const uint8_t *a = p, *e = a + n;
+    while (a < e) {
+        if (!VirtualQuery(a, &mi, sizeof mi) || mi.State != MEM_COMMIT || (mi.Protect & (PAGE_NOACCESS | PAGE_GUARD)) ||
+            !(mi.Protect & (PAGE_READWRITE | PAGE_EXECUTE_READWRITE | PAGE_WRITECOPY | PAGE_EXECUTE_WRITECOPY))) return 0;
+        a = (const uint8_t *)mi.BaseAddress + mi.RegionSize;
+    }
+    return 1;
+}
+static void __cdecl h_restore(REGS *r)
+{
+    const uint8_t *s = (const uint8_t *)(uintptr_t)arg(r, 0);
+    if (!s || !mem_ok(s, 8)) return;
+    uint8_t *d = (uint8_t *)(uintptr_t)*(const uint32_t *)s;
+    unsigned w = *(const uint16_t *)(s + 4); if (!w) return;
+    unsigned rows = *(const uint16_t *)(s + 6); if (!rows) return;
+    unsigned stride = G16(0x2dd99c);
+    if (stride < w || !mem_ok(d, (size_t)(rows - 1) * stride + w) || !mem_ok(s, 8 + (size_t)w * rows)) {
+        static int nl; if (nl++ < 10) lg("restore: buffer %p with destination %p (%ux%u) not saved, skipped", s, d, w, rows);
+        return;
+    }
+    s += 8;
+    for (unsigned y = 0; y < rows; y++, s += w, d += stride) memcpy(d, s, w);
+}
+static void restore_patch(void)
+{
+    static const uint8_t pat[] = { 0x55, 0x8b, 0xec, 0x06, 0x57, 0x56, 0x51, 0x50, 0x8b, 0x45, 0x08 };
+    if (strncmp(V->name, "1.6", 3) || memcmp(G(0x1560b5), pat, sizeof pat)) { lg("restore: routine not found"); return; }
+    hook(0x1560b5, h_restore, "restore_rect");
+}
+
 /* Game thread (frame_ready), between two game frames. */
 static void shin_game_tick(void)
 {
