@@ -233,6 +233,69 @@ static void __cdecl h_restore(REGS *r)
     s += 8;
     for (unsigned y = 0; y < rows; y++, s += w, d += stride) memcpy(d, s, w);
 }
+/* The second fireball borrows the first one's picture buffers (+0x172..0x189). Slot 9's own pointers are kept
+ * here and put back when it ends, and always before the game frees the object's buffers (0x16b904): otherwise
+ * the shared ones were freed twice and slot 9's own never ("Out Of Memory" at the win quotes). */
+static uint8_t g_s9save[2][0x18], *g_s9obj[2];
+static void s9_restore(int p)
+{
+    if (g_s9obj[p]) { memcpy(g_s9obj[p] + 0x172, g_s9save[p], sizeof g_s9save[p]); g_s9obj[p] = NULL; }
+}
+static void __cdecl h_objfree_pre(REGS *r)
+{
+    uint8_t *o = (uint8_t *)(uintptr_t)arg(r, 0);
+    for (int p = 0; p < 2; p++) if (o && o == g_s9obj[p]) s9_restore(p);
+}
+static void objfree_patch(void)
+{
+    uint8_t *t = g_thunks + g_nthunks++ * 32, *p = t, *f = G(0x16b904);
+    *p++ = 0x60; *p++ = 0x9c; *p++ = 0x54;
+    *p++ = 0xe8; *(int32_t *)p = (int32_t)((uint8_t *)h_objfree_pre - (p + 4)); p += 4;
+    *p++ = 0x83; *p++ = 0xc4; *p++ = 0x04; *p++ = 0x9d; *p++ = 0x61;
+    memcpy(p, f, 7); p += 7;                       /* push ebp; mov ebp,esp; push ebx; mov 8(%ebp),%ebx */
+    *p++ = 0xe9; *(int32_t *)p = (int32_t)((f + 7) - (p + 4)); p += 4;
+    DWORD old; VirtualProtect(f, 7, PAGE_EXECUTE_READWRITE, &old);
+    f[0] = 0xe9; *(int32_t *)(f + 1) = (int32_t)(t - (f + 5)); f[5] = f[6] = 0x90;
+}
+/* The game's free (0x13bcc0) stops everything with "Attempt to free non-allocated block" (shown as Out Of Memory)
+ * when the pointer isn't in its table. Seen at Shin Akuma's win screen: the block is now left alone (a tiny leak)
+ * and the game goes on; the log says who asked. */
+static void __cdecl h_free_bad(REGS *r)
+{
+    static int n;
+    uint32_t ret = mem_ok((void *)(r->ebp + 4), 8) ? *(uint32_t *)(r->ebp + 4) : 0, ptr = ret ? *(uint32_t *)(r->ebp + 8) : 0;
+    if (n++ < 20) lg("free of a block the game never allocated: 0x%08x, from 0x%06x (skipped)", ptr, ret - (uint32_t)g_base + ORIG_BASE);
+}
+static void free_bad_patch(void)
+{
+    uint8_t *t = g_thunks + g_nthunks++ * 32, *p = t, *f = G(0x13be2f);
+    *p++ = 0x60; *p++ = 0x9c; *p++ = 0x54;
+    *p++ = 0xe8; *(int32_t *)p = (int32_t)((uint8_t *)h_free_bad - (p + 4)); p += 4;
+    *p++ = 0x83; *p++ = 0xc4; *p++ = 0x04; *p++ = 0x9d; *p++ = 0x61;
+    *p++ = 0xe9; *(int32_t *)p = (int32_t)((uint8_t *)G(0x13be51) - (p + 4)); p += 4;   /* return 0 */
+    DWORD old; VirtualProtect(f, 5, PAGE_EXECUTE_READWRITE, &old);
+    f[0] = 0xe9; *(int32_t *)(f + 1) = (int32_t)(t - (f + 5));
+}
+/* Diagnosis: the game's fatal-error routine (0x1eaa78) logs who called it and with what, then runs as before. */
+static void __cdecl h_fatal_log(REGS *r)
+{
+    uint32_t ret = arg(r, -1), a0 = arg(r, 0), a1 = arg(r, 1), up = mem_ok((void *)(r->ebp + 4), 4) ? *(uint32_t *)(r->ebp + 4) : 0;
+    char s[64] = "";
+    if (mem_ok((void *)a0, 1)) { const char *q = (const char *)a0; int k = 0; while (k < 63 && mem_ok(q + k, 1) && q[k] >= 32 && q[k] < 127) { s[k] = q[k]; k++; } s[k] = 0; }
+    lg("FATAL game: type %u, arg 0x%08x \"%s\", called from 0x%06x (caller's caller 0x%06x)", a1, a0, s,
+       ret - (uint32_t)g_base + ORIG_BASE, up - (uint32_t)g_base + ORIG_BASE);
+}
+static void fatal_log_patch(void)
+{
+    uint8_t *t = g_thunks + g_nthunks++ * 32, *p = t, *f = G(0x1eaa78);
+    *p++ = 0x60; *p++ = 0x9c; *p++ = 0x54;
+    *p++ = 0xe8; *(int32_t *)p = (int32_t)((uint8_t *)h_fatal_log - (p + 4)); p += 4;
+    *p++ = 0x83; *p++ = 0xc4; *p++ = 0x04; *p++ = 0x9d; *p++ = 0x61;
+    memcpy(p, f, 5); p += 5;                       /* push ebp; mov ebp,esp; push ebx; push esi */
+    *p++ = 0xe9; *(int32_t *)p = (int32_t)((f + 5) - (p + 4)); p += 4;
+    DWORD old; VirtualProtect(f, 5, PAGE_EXECUTE_READWRITE, &old);
+    f[0] = 0xe9; *(int32_t *)(f + 1) = (int32_t)(t - (f + 5));
+}
 static void restore_patch(void)
 {
     static const uint8_t pat[] = { 0x55, 0x8b, 0xec, 0x06, 0x57, 0x56, 0x51, 0x50, 0x8b, 0x45, 0x08 };
@@ -246,8 +309,9 @@ static void shin_game_tick(void)
     shin_damage_tick();
     for (int p = 0; p < 2 && g_pbase[0]; p++)   /* (and in the fight, whatever path chose him: see shin_select) */
         if (G8(g_pbase[p] + 0x4f) == 0x10 && G8(g_pbase[p] + 0x55)) G8(g_pbase[p] + 0x55) = 0;
-    if (getenv("SF2T_P2LIFE") && g_pbase[1] && G16(g_pbase[1] + 0xd1) == 144 && G16(g_pbase[1] + 0xcf) == 144) {   /* test: opponent's health */
-        int v = atoi(getenv("SF2T_P2LIFE")); G16(g_pbase[1] + 0xd1) = v; G16(g_pbase[1] + 0xcf) = v; G16(g_pbase[1] + 0xd3) = v;
+    if (getenv("SF2T_P2LIFE") && g_pbase[1]) {   /* test: the opponent's health is kept at most this */
+        int v = atoi(getenv("SF2T_P2LIFE"));
+        for (int k = 0xcf; k <= 0xd3; k += 2) if ((int16_t)G16(g_pbase[1] + k) > v) G16(g_pbase[1] + k) = v;
     }
     {   /* (diagnosis) ini shin_dump=1: both fighters' structures, every game frame while Akuma (or Shin) fights, into
            shin_dump.bin next to ssf2t.exe (at most 9000 frames, about 2 minutes) */
@@ -267,7 +331,8 @@ static void shin_game_tick(void)
     for (int p = 0; p < 2; p++) {
         uint32_t pb = g_pbase[p];
         uint32_t proj = G32(pb + 0x58);
-        if (g_shin2[p] && G32(pb + 0x5c) != g_shin2[p]) g_shin2[p] = 0;   /* (cleared by the game, new round) */
+        if (g_shin2[p] && G32(pb + 0x5c) != g_shin2[p]) g_shin2[p] = 0;
+        if (!g_shin2[p]) s9_restore(p);   /* (cleared by the game, new round) */
         int air = (int16_t)G16(pb + 0x74) > 44;
         if (!g_shin[p] || G8(pb + 0x4f) != 0x10) { prevproj[p] = proj; wait[p] = 0; continue; }
         shin_anim_tick(p);
@@ -294,6 +359,7 @@ static void shin_game_tick(void)
                 const uint8_t *f = (const uint8_t *)(uintptr_t)save;
                 o[0x4f] = f[0x4f];
                 memcpy(o + 0x116, f + 0x116, 2);
+                if (!g_s9obj[p]) { memcpy(g_s9save[p], o + 0x172, sizeof g_s9save[p]); g_s9obj[p] = o; }   /* its own, given back later */
                 memcpy(o + 0x172, f + 0x172, 0x18a - 0x172);
             }
             g_shin2[p] = (uint32_t)(uintptr_t)o;

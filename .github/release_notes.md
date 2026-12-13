@@ -1,5 +1,9 @@
 ![SSF2T DOS Edition Remastered](https://raw.githubusercontent.com/kingpinzero/ssf2t-dos-edition-remastered/main/docs/logo.png)
 
+# 🩹 v1.4.4: hotfix
+
+**Fixed: the game stopping with "Fatal Error! Out Of Memory" at the win quotes after a round won with Shin Akuma.** His double air fireball shared its graphics memory with the first fireball, and the game's memory check didn't like it at the end of the round. A full arcade run with Shin Akuma, all the way to the credits and the high-score table, now goes through clean.
+
 # 🩹 v1.4.3: hotfix
 
 **Fixed: the crash right after a Shun Goku Satsu hit** (the game put back a screen area it had never saved). This one was a nasty, timing-dependent bug that never showed up here.

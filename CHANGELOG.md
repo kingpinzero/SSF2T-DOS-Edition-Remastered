@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.4.4
+
+* **Fix: "Fatal Error! Out Of Memory" at the win quotes after a round won with Shin Akuma.** His second air fireball borrowed the first one's picture buffers, so at the end of the round the game freed those twice and never freed the second fireball's own, and its memory check stopped the game. The second fireball now gives its own buffers back before the game frees them. Should the game ever try to free a block it never allocated again, the loader leaves it alone and logs it instead of letting the game stop.
+* A full arcade run with Shin Akuma, credits and high-score entry included, now completes.
+
 ## v1.4.3
 
 * **Fix: crash right after a Shun Goku Satsu (Raging Demon) hit**, reported by the testers (game address 0x156125). Akuma's teleport and Raging Demon start the game's super effects without its own "in super" state, and the game could then put back a screen rectangle it had never saved, copying to a garbage address. The loader now does that copy itself and skips a rectangle whose destination is not valid memory.
