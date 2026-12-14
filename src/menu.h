@@ -15,6 +15,27 @@ static int music3do_present(void);
 static int g_music_sel, g_music_map[5], g_music_nopts = 1;   /* menu choice -> MUS_* (the choices depend on the build) */
 static int g_music_mode;               /* F1 > Audio > Music; takes effect at the next start (midi.h) */
 static int g_music_active;             /* what this session uses */
+/* F1 > Audio > MIDI Device (only shown for General MIDI): 0 = Windows default (MIDI_MAPPER),
+   1..n = system MIDI output devices. Persisted by name so USB device reordering is harmless. */
+static char g_midi_dev_name[64];       /* saved device name, "" = Windows default */
+static char g_midi_dev_names[17][64];
+static const char *o_midi_dev[17];
+static int g_midi_dev_sel, g_midi_dev_n = 1;
+static void midi_dev_scan(void)
+{
+    strcpy(g_midi_dev_names[0], "Windows default");
+    o_midi_dev[0] = g_midi_dev_names[0];
+    g_midi_dev_n = 1; g_midi_dev_sel = 0;
+    UINT num = midiOutGetNumDevs();
+    for (UINT i = 0; i < num && g_midi_dev_n < 17; i++) {
+        MIDIOUTCAPSA caps;
+        if (midiOutGetDevCapsA(i, &caps, sizeof caps) != MMSYSERR_NOERROR) continue;
+        snprintf(g_midi_dev_names[g_midi_dev_n], 64, "%s", caps.szPname);
+        o_midi_dev[g_midi_dev_n] = g_midi_dev_names[g_midi_dev_n];
+        if (g_midi_dev_name[0] && !strcmp(g_midi_dev_name, caps.szPname)) g_midi_dev_sel = g_midi_dev_n;
+        g_midi_dev_n++;
+    }
+}
 static volatile LONG g_menu_hd_dirty = 1;  /* the HD menu (menu_hd.h) must be drawn again */
 static int g_skip_logos = 1;
 static int g_vsync_on = 1;             /* F1 > Video > Vertical sync */           /* F1 > Game > Skip logos (next start) */
@@ -58,6 +79,8 @@ static void cfg_load(void)
     { char a[MAX_PATH]; GetPrivateProfileStringA("ssf2t", "artwork", "", a, MAX_PATH, g_ini_path); art_scan(); art_select_by_name(a); }
     g_music_vol = ini_get("volume_musica", 100);
     g_music_mode = ini_get("musica", 0);
+    GetPrivateProfileStringA("ssf2t", "midi_device", "", g_midi_dev_name, sizeof g_midi_dev_name, g_ini_path);
+    midi_dev_scan();
     g_sfx_vol = ini_get("volume_effetti", 78);
     g_framelimit = ini_get("limitatore_frame", 1);
     g_vsync_on = ini_get("vsync", 1);
@@ -92,7 +115,8 @@ static void cfg_save(void)
     ini_set("dimensione_gioco", g_game_size); ini_set("artwork_adatta", g_art_fit);
     WritePrivateProfileStringA("ssf2t", "artwork", g_art_sel > 0 ? g_art_files[g_art_sel - 1] : "", g_ini_path);
     WritePrivateProfileStringA("ssf2t", "language", g_lang_codes[g_lang], g_ini_path);
-    ini_set("volume_musica", g_music_vol); ini_set("musica", g_music_mode); ini_set("volume_effetti", g_sfx_vol); ini_set("limitatore_frame", g_framelimit); ini_set("vsync", g_vsync_on); ini_set("akuma", g_akuma_easy); ini_set("akuma_casella", g_akuma_box); ini_set("super_combo_lb_lt", g_super_hotkey);
+    ini_set("volume_musica", g_music_vol); ini_set("musica", g_music_mode);
+    WritePrivateProfileStringA("ssf2t", "midi_device", g_midi_dev_sel > 0 ? g_midi_dev_names[g_midi_dev_sel] : "", g_ini_path); ini_set("volume_effetti", g_sfx_vol); ini_set("limitatore_frame", g_framelimit); ini_set("vsync", g_vsync_on); ini_set("akuma", g_akuma_easy); ini_set("akuma_casella", g_akuma_box); ini_set("super_combo_lb_lt", g_super_hotkey);
     for (int p = 0; p < 2; p++) for (int b = 0; b < 2; b++) { char k[32]; sprintf(k, "pad%d_%s", p + 1, b ? "lt" : "lb"); ini_set(k, g_shoulder[p][b]); }
     ini_set("super", g_super_easy); ini_set("salta_loghi", g_skip_logos); ini_set("nomi_giapponesi", g_jp_names); ini_set("pannelli_mosse", g_panels);
     ini_set("akuma_barra_super", g_akuma_bar_opt);
@@ -129,6 +153,7 @@ static const char *o_screen[2], *o_scale[3], *o_filter[4], *o_onoff[2], *o_artfi
 static int g_dummy;
 static void menu_strings(void)
 {
+    midi_dev_scan();   /* refresh: USB MIDI devices can appear while the game runs */
     o_screen[0] = T(S_O_WINDOW); o_screen[1] = T(S_O_FULLSCREEN);
     o_scale[0] = T(S_O_43); o_scale[1] = T(S_O_43INT); o_scale[2] = T(S_O_STRETCH);
     o_filter[0] = T(S_O_SHARP); o_filter[1] = T(S_O_SOFT); o_filter[2] = T(S_O_SCANLINES); o_filter[3] = T(S_O_CRT);
@@ -196,6 +221,8 @@ static void menu_build(void)
         ADD(IT_ACT, T(S_3DO_IMPORT), NULL, NULL, 0, 8);
         ADD(IT_HDR, T(S_H_SFX), NULL, NULL, 0, 0);
         ADD(IT_PERC, T(S_SFX_VOL), &g_sfx_vol, NULL, 0, 0);
+        if (g_music_mode == MUS_GM)
+            ADD(IT_CHOICE, "MIDI Device", &g_midi_dev_sel, o_midi_dev, g_midi_dev_n, 9);
         break;
     case TAB_CHEATS:
         if (g_cheat_base) {
@@ -382,7 +409,8 @@ static void menu_change(int dir)
         if (it->arg == 1) set_fullscreen(v);
         else if (it->arg == 2) { *it->val = v; art_load(); }
         else if (it->arg == 5) { *it->val = v; menu_build(); }   /* language: rebuild the labels */
-        else if (it->arg == 7) { *it->val = v; g_music_mode = g_music_map[v]; }
+        else if (it->arg == 7) { *it->val = v; g_music_mode = g_music_map[v]; menu_build(); }  /* MIDI Device row appears for GM */
+        else if (it->arg == 9) { *it->val = v; snprintf(g_midi_dev_name, sizeof g_midi_dev_name, "%s", v > 0 ? g_midi_dev_names[v] : ""); }
         else *it->val = v;
     } else if (it->type == IT_PERC) {
         int step = it->arg ? it->arg : 10, lo = it->arg ? 40 : 0;

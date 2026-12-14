@@ -2,7 +2,8 @@
  * MIDI music (versions 1.5 and later, menu F1 > Audio > Music): the game's own MIDI soundtrack (midi\*.hmp,
  * added by the 1.5 patch) played by the loader instead of the HMI SOS drivers.
  *
- *   General MIDI: the xxx_g.hmp files, sent to the Windows MIDI synthesizer (midiOut, default device).
+ *   General MIDI: the xxx_g.hmp files, sent to the MIDI output device chosen in F1 > Audio > MIDI Device
+ *                 (Windows default, or a named system device such as a USB MIDI interface / sound module).
  *   FM (OPL2):    the xxx_f.hmp files, played on an emulated YM3812 (emu8950, MIT) with the game's own
  *                 instrument banks (drv\melodic.bnk, drv\drum.bnk, AdLib format), mixed into the audio output.
  *
@@ -373,6 +374,7 @@ static void midi_setup(void)
     g_music_active = MUS_CD;
     if (!g_ini_path[0]) ini_path_init();
     g_music_mode = ini_get("musica", 0);          /* the UI thread reads the ini later */
+    GetPrivateProfileStringA("ssf2t", "midi_device", "", g_midi_dev_name, sizeof g_midi_dev_name, g_ini_path);
     if (g_music_mode == MUS_CD) return;
     if (g_music_mode == MUS_CUSTOM) {   /* music\custom: the pieces that are there replace the CD tracks (cdaudio.h) */
         g_music_active = MUS_CUSTOM; lg("music: custom soundtrack (music\\custom), CD music for the rest");
@@ -388,7 +390,22 @@ static void midi_setup(void)
     if (GetFileAttributesA(probe) == INVALID_FILE_ATTRIBUTES) { lg("MIDI: %s missing, CD music", probe); return; }
     if (g_music_mode == MUS_FM) { if (!fm_init()) return; }
     else {
-        MMRESULT e = midiOutOpen(&g_mo, MIDI_MAPPER, 0, 0, CALLBACK_NULL);
+        /* resolve the saved device name to a current device id; fall back to the Windows default */
+        UINT dev = MIDI_MAPPER;
+        if (g_midi_dev_name[0]) {
+            UINT num = midiOutGetNumDevs();
+            for (UINT i = 0; i < num; i++) {
+                MIDIOUTCAPSA caps;
+                if (midiOutGetDevCapsA(i, &caps, sizeof caps) == MMSYSERR_NOERROR &&
+                    !strcmp(g_midi_dev_name, caps.szPname)) { dev = i; break; }
+            }
+            if (dev == MIDI_MAPPER) lg("MIDI: device '%s' not found, Windows default", g_midi_dev_name);
+        }
+        MMRESULT e = midiOutOpen(&g_mo, dev, 0, 0, CALLBACK_NULL);
+        if (e != MMSYSERR_NOERROR && dev != MIDI_MAPPER) {
+            lg("MIDI: midiOutOpen('%s') failed (%u), Windows default", g_midi_dev_name, (unsigned)e);
+            e = midiOutOpen(&g_mo, MIDI_MAPPER, 0, 0, CALLBACK_NULL);
+        }
         if (e != MMSYSERR_NOERROR) { lg("MIDI: midiOutOpen failed (%u), CD music", (unsigned)e); g_mo = NULL; return; }
         CreateThread(NULL, 0, gm_thread, NULL, 0, NULL);
     }
@@ -397,5 +414,6 @@ static void midi_setup(void)
     hook(V->fn_midi_stop, h_midi_stop, "midi_stop");
     hook(V->fn_midi_shutdown, h_midi_stop, "midi_shutdown");
     hook(V->fn_midi_fade, h_midi_fade, "midi_fade");
-    lg("music: %s", g_music_active == MUS_FM ? "MIDI FM (OPL2 emulated, drv\\*.bnk)" : "General MIDI (Windows synthesizer)");
+    lg("music: %s", g_music_active == MUS_FM ? "MIDI FM (OPL2 emulated, drv\\*.bnk)" :
+       g_midi_dev_name[0] ? "General MIDI (selected MIDI device)" : "General MIDI (Windows default device)");
 }
