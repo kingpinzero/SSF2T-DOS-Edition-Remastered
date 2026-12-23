@@ -1,5 +1,11 @@
 ![SSF2T DOS Edition Remastered](https://raw.githubusercontent.com/kingpinzero/ssf2t-dos-edition-remastered/main/docs/logo.png)
 
+# 🩹 v1.4.5: hotfix
+
+- **The attract demo no longer picks Akuma**: he's a secret character and the demo ended on a black screen.
+- **No more ear-splitting noise when entering VS CHALLENGE.**
+- **OGG, MP3 and FLAC everywhere**: the virtual CD's tracks (`audio\` + `disc.txt`) and the 3DO soundtrack (`music\3do`) can now be compressed too.
+
 # 🩹 v1.4.4: hotfix
 
 **Fixed: the game stopping with "Fatal Error! Out Of Memory" at the win quotes after a round won with Shin Akuma.** His double air fireball shared its graphics memory with the first fireball, and the game's memory check didn't like it at the end of the round. A full arcade run with Shin Akuma, all the way to the credits and the high-score table, now goes through clean.

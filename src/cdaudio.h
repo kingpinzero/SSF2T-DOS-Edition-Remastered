@@ -16,7 +16,10 @@
 #define MAXTR 100
 /* Disc layout written by the setup in audio\disc.txt: track 1 = data (length only), then one WAV per audio track.
  * LBAs are contiguous from 0 (the game only uses the TOC we give it, so any consistent layout works). */
-static struct { int num, audio; uint32_t lba, len; HANDLE fh; uint32_t data_off; } g_tr[MAXTR];
+static struct { int num, audio; uint32_t lba, len; HANDLE fh; uint32_t data_off; char *comp; } g_tr[MAXTR];
+/* a track in OGG/MP3/FLAC (comp = its path) is decoded whole when it is played, one at a time */
+static int g_cd_dec_t = -1; static int16_t *g_cd_dec_pcm; static uint32_t g_cd_dec_bytes;
+static uint32_t custom_length(const char *path);   /* setup.h: 44.1 kHz frames, 0 = unreadable */
 static int g_ntr;
 static uint32_t g_leadout;
 static char g_audio_dir[MAX_PATH];
@@ -62,15 +65,15 @@ static DWORD WINAPI alt_decode_thread(LPVOID p)
     free(j);
     return 0;
 }
-static int alt_custom(int track, int fast, const char *name, int loop)
+static int alt_custom(int track, int fast, const char *name, int loop, const char *dir)
 {
     static const char *const ext[] = { "ogg", "mp3", "flac", "wav" };
     char p[MAX_PATH], found[MAX_PATH] = "";
     for (int pass = 0; pass < 3 && !found[0]; pass++) {   /* <name>_fast, <name>, trackNN */
         if (pass == 0 && !fast) continue;
         for (int e = 0; e < 4 && !found[0]; e++) {
-            if (pass < 2 && name) snprintf(p, sizeof p, "%s\\music\\custom\\%s%s.%s", g_base_dir, name, pass ? "" : "_fast", ext[e]);
-            else if (pass == 2) snprintf(p, sizeof p, "%s\\music\\custom\\track%02d.%s", g_base_dir, track, ext[e]);
+            if (pass < 2 && name) snprintf(p, sizeof p, "%s\\music\\%s\\%s%s.%s", g_base_dir, dir, name, pass ? "" : "_fast", ext[e]);
+            else if (pass == 2) snprintf(p, sizeof p, "%s\\music\\%s\\track%02d.%s", g_base_dir, dir, track, ext[e]);
             else continue;
             if (GetFileAttributesA(p) != INVALID_FILE_ATTRIBUTES) strcpy(found, p);
         }
@@ -97,7 +100,7 @@ static void alt_open(int track, int fast)
         const char *name = NULL; int loop = 1;
         if (track >= 4 && track <= 19) name = g_alt_names[track - 4];
         else { loop = 0; for (int i = 0; i < 5; i++) if (oth[i].track == track) { name = oth[i].name; loop = oth[i].loop; } }
-        alt_custom(track, track >= 4 && track <= 19 && fast, name, loop);
+        alt_custom(track, track >= 4 && track <= 19 && fast, name, loop, "custom");
         return;
     }
     if (g_music_active != MUS_3DO) return;
@@ -108,7 +111,8 @@ static void alt_open(int track, int fast)
     else for (int i = 0; i < 5; i++) if (other[i].track == track) { name = other[i].name; loop = other[i].loop; fast = 0; }
     if (!name) return;
     char p[MAX_PATH]; snprintf(p, sizeof p, "%s\\music\\3do\\%s%s.wav", g_base_dir, name, fast ? "_fast" : "");
-    FILE *f = fopen(p, "rb"); if (!f) return;
+    FILE *f = fopen(p, "rb");
+    if (!f) { if (alt_custom(track, fast, name, loop, "3do")) lg("3DO: %s%s (compressed)", name, fast ? " (fast)" : ""); return; }   /* .ogg / .mp3 / .flac */
     uint8_t h[12]; uint32_t len = 0, off = 0;
     if (fread(h, 1, 12, f) == 12 && !memcmp(h, "RIFF", 4)) {
         uint8_t c[8];
@@ -185,10 +189,15 @@ static int disc_load(const char *dir)
             g_tr[g_ntr].fh = INVALID_HANDLE_VALUE; lba += len; g_ntr++;
         } else if (sscanf(line, "track %d %399[^\r\n]", &n, name) == 2) {
             char wp[MAX_PATH]; snprintf(wp, MAX_PATH, "%s\\%s", dir, name);
-            HANDLE fh = INVALID_HANDLE_VALUE; uint32_t off = 0; uint32_t sz = wav_open(wp, &fh, &off);
-            if (!sz) { lg("CD: %s missing or not a WAV: track %d silent", wp, n); sz = 2352 * 75; }
+            HANDLE fh = INVALID_HANDLE_VALUE; uint32_t off = 0; uint32_t sz = 0; char *comp = NULL;
+            const char *x = strrchr(name, '.');
+            if (x && (!_stricmp(x, ".ogg") || !_stricmp(x, ".mp3") || !_stricmp(x, ".flac"))) {
+                uint32_t fr = custom_length(wp);
+                if (fr) { sz = fr * 4; comp = _strdup(wp); }
+            } else sz = wav_open(wp, &fh, &off);
+            if (!sz) { lg("CD: %s missing or unreadable: track %d silent", wp, n); sz = 2352 * 75; }
             g_tr[g_ntr].num = n; g_tr[g_ntr].audio = 1; g_tr[g_ntr].lba = lba;
-            g_tr[g_ntr].len = (sz + 2351) / 2352; g_tr[g_ntr].fh = fh; g_tr[g_ntr].data_off = off;
+            g_tr[g_ntr].len = (sz + 2351) / 2352; g_tr[g_ntr].fh = fh; g_tr[g_ntr].data_off = off; g_tr[g_ntr].comp = comp;
             lba += g_tr[g_ntr].len; g_ntr++;
         }
     }
@@ -209,7 +218,12 @@ static DWORD cd_read(uint64_t pos, void *buf, DWORD n)
         if (t < 0) break;
         uint64_t toff = pos - (uint64_t)g_tr[t].lba * 2352, tend = (uint64_t)g_tr[t].len * 2352;
         DWORD chunk = (DWORD)((tend - toff) < (n - done) ? (tend - toff) : (n - done)), got = 0;
-        if (g_tr[t].audio && g_tr[t].fh != INVALID_HANDLE_VALUE) {
+        if (g_tr[t].audio && g_tr[t].comp) {
+            if (g_cd_dec_t == t && toff < g_cd_dec_bytes) {
+                got = (DWORD)(g_cd_dec_bytes - toff < chunk ? g_cd_dec_bytes - toff : chunk);
+                memcpy(out + done, (uint8_t *)g_cd_dec_pcm + toff, got);
+            }
+        } else if (g_tr[t].audio && g_tr[t].fh != INVALID_HANDLE_VALUE) {
             LARGE_INTEGER o; o.QuadPart = g_tr[t].data_off + toff;
             SetFilePointerEx(g_tr[t].fh, o, NULL, FILE_BEGIN);
             ReadFile(g_tr[t].fh, out + done, chunk, &got, NULL);
@@ -289,6 +303,13 @@ static void __cdecl h_cd_play(REGS *r)
     g_play_fast = G32(V->music_fast) != 0;
     LeaveCriticalSection(&g_cdcs);
     int t = track_of(g_play_from);
+    if (t >= 0 && g_tr[t].comp && g_cd_dec_t != t) {   /* decoded here, out of the lock (about a second) */
+        int16_t *pcm = NULL; uint32_t fr = 0;
+        if (!custom_decode(g_tr[t].comp, &pcm, &fr)) lg("CD: cannot decode %s", g_tr[t].comp);
+        EnterCriticalSection(&g_cdcs);
+        free(g_cd_dec_pcm); g_cd_dec_pcm = pcm; g_cd_dec_bytes = pcm ? fr * 4 : 0; g_cd_dec_t = pcm ? t : -1;
+        LeaveCriticalSection(&g_cdcs);
+    }
     EnterCriticalSection(&g_cdcs);
     alt_open(t >= 0 ? g_tr[t].num : -1, t >= 0 && g_play_from > g_tr[t].lba);
     LeaveCriticalSection(&g_cdcs);

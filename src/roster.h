@@ -246,6 +246,13 @@ static void box_frame(void)
     if (!g_akuma_box) return;
     for (int p = 0; p < 2; p++) {
         uint32_t c = G32(V->select_cursor + 4 * p);
+        if (c == 16 && prevc[p] < 16 && GetTickCount() - g_last_key_ms > 1500) {
+            /* nobody pressed anything: the attract demo's computer moved Up into the box. Akuma is secret and has
+               no stage of his own (the game would stop with "Unable to Open File"): back where it came from */
+            G32(V->select_cursor + 4 * p) = prevc[p];
+            static int nd; if (nd++ < 10) lg("akuma box: player %d, the demo moved into the box: back to %u", p + 1, prevc[p]);
+            continue;
+        }
         if (c == 16 && prevc[p] < 8) G16(e16 + 0x1a) = (uint16_t)prevc[p];
         if (c != prevc[p] && (c == 16 || prevc[p] == 16)) { static int nl; if (nl++ < 40) lg("akuma box: player %d cursor %u -> %u", p + 1, prevc[p], c); }
         prevc[p] = c;

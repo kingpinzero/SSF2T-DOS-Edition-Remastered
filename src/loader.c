@@ -78,9 +78,11 @@ static uint8_t  g_port60, g_pic_mask = 0;
 static volatile uint8_t g_kq[KQ];
 static volatile LONG g_kq_r, g_kq_w;
 static volatile uint8_t g_scan_down[0x200];   /* keys held, as sent to the game (bit 8 = E0 prefix); read by raging.h */
+static volatile DWORD g_last_key_ms;   /* when a key last went down (roster.h: the attract demo presses none) */
 static void kq_push(uint8_t sc)
 {
     static int e0;
+    if (sc != 0xe0 && !(sc & 0x80)) g_last_key_ms = GetTickCount();
     if (sc == 0xe0) e0 = 1;
     else { g_scan_down[(sc & 0x7f) | (e0 ? 0x100 : 0)] = !(sc & 0x80); e0 = 0; }
     LONG w = g_kq_w; g_kq[w % KQ] = sc; InterlockedIncrement(&g_kq_w);

@@ -21,6 +21,8 @@ static struct {
     int vol;             /* 0..256 */
     int active;
     uint32_t serial;
+    uint8_t *own;        /* the voice's own copy of the sample */
+    uint32_t cap;
 } g_vc[SFX_VOICES];
 static CRITICAL_SECTION g_sfxcs;
 static uint32_t g_sfx_serial, g_sfx_last;
@@ -80,6 +82,10 @@ static int sfx_start(const uint8_t *p, uint32_t size, uint32_t rate, uint32_t vo
         for (int i = 0; i < SFX_VOICES; i++) if (g_vc[i].serial < oldest) { oldest = g_vc[i].serial; best = i; }
         v = best;
     }
+    /* a copy: the game loads new samples over the old ones when a screen changes (VS, a new challenger) while a
+       voice may still be playing, and the rest of that voice was played from the new data as loud noise */
+    if (g_vc[v].cap < size) { uint8_t *n = realloc(g_vc[v].own, size); if (n) { g_vc[v].own = n; g_vc[v].cap = size; } }
+    if (g_vc[v].cap >= size) { memcpy(g_vc[v].own, p, size); p = g_vc[v].own; }
     g_vc[v].data = p; g_vc[v].len = size; g_vc[v].pos = 0;
     g_vc[v].step = ((uint64_t)rate << 32) / 44100;
     g_vc[v].vol = vol > 255 ? 256 : (int)vol + (vol ? 1 : 0);
