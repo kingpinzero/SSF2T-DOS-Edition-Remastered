@@ -8,6 +8,9 @@
 
 ![Title screen with the CRT filter and the example bezel](docs/screenshots/title.png)
 
+<p align="center"><a href="https://www.paypal.com/donate?business=9AU7V4X7P2UEN&no_recurring=0&currency_code=EUR&item_name=To+support+more+projects+and+development+costs.+Anything+helps%2C+even+a+coffee%21+Thanks+from+the+bottom+of+my+heart%21"><img src="https://www.paypalobjects.com/en_US/IT/i/btn/btn_donateCC_LG.gif" alt="Donate with PayPal"></a><br>
+<i>Enjoying it? Support the development of this and future projects with a donation, even just a coffee ☕ Thank you from the bottom of my heart ❤️</i></p>
+
 ## 🔥 New in v1.4: the Akuma update
 
 ![Akuma in the roster](docs/screenshots/akuma_select.png)

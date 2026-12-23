@@ -8,6 +8,9 @@
 
 ![Schermata del titolo con filtro CRT e cornice di esempio](docs/screenshots/title.png)
 
+<p align="center"><a href="https://www.paypal.com/donate?business=9AU7V4X7P2UEN&no_recurring=0&currency_code=EUR&item_name=To+support+more+projects+and+development+costs.+Anything+helps%2C+even+a+coffee%21+Thanks+from+the+bottom+of+my+heart%21"><img src="https://www.paypalobjects.com/en_US/IT/i/btn/btn_donateCC_LG.gif" alt="Donate with PayPal"></a><br>
+<i>Ti piace? Sostieni lo sviluppo di questo e dei progetti futuri con una donazione, anche solo un caffè ☕ Grazie di cuore ❤️</i></p>
+
 ## 🔥 Novità della v1.4: l'aggiornamento di Akuma
 
 ![Akuma nella selezione](docs/screenshots/akuma_select.png)
