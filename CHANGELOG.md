@@ -2,7 +2,7 @@
 
 ## v1.4.6
 
-* **No third-party art in the exe any more.** Akuma's select-screen art by DannyZ was built in since v1.4; it is based on Capcom artwork, so it was taken out. Akuma's box and big portrait show the game's own dark silhouette again. Any art put in the `mods` folder (e.g. `mods\playsele\akuma1.spr`, `mods\misc\mugs\akumug.pic`) is still used. The `akuma_dannyz` ini setting is gone.
+* **No third-party art in the exe any more.** The custom Akuma select-screen art built in since v1.4 was taken out. Akuma's box and big portrait show the game's own dark silhouette again. Any art put in the `mods` folder (e.g. `mods\playsele\akuma1.spr`, `mods\misc\mugs\akumug.pic`) is still used.
 
 ## v1.4.5
 
@@ -38,7 +38,7 @@ Thanks to the testers **Tony Falconeri** and **Luca Panaccione**.
 * **New installer**: one page drawn in the style of the game, with the new project logo. Choose the disc image or a folder with the game installed (also by dragging it onto the window), add the patches (also by dragging), choose **where to install it**, optional **desktop shortcut**. It does not finish until the game is at 1.6.
 * **EXTRA tab** (*F1*): the box, the disc and the manual, as thumbnails and full screen with zoom (pad or keyboard). Pictures from the `extra` folder next to `ssf2t.exe` (PNG, JPG, or a scanned manual in PDF, JPEG or JPEG 2000 pages: they are extracted by themselves); the installer copies them too (point 4: front cover, back cover, disc, manual; MobyGames and LaunchBox buttons). None are included.
 * **The new logo** at the top of the F1 menu too.
-* **Akuma in the roster** (*F1 → Cheats → Akuma box*, on by default): his own box on the select screen, reached with Up from the top row, with **Akuma's portrait and names by DannyZ** (used with his permission). Turn it off for the classic experience; the secret code and the shortcut still work.
+* **Akuma in the roster** (*F1 → Cheats → Akuma box*, on by default): his own box on the select screen, reached with Up from the top row. Turn it off for the classic experience; the secret code and the shortcut still work.
 * **Shun Goku Satsu (Raging Demon) redone**: no more crash; the game stands still behind the white screen with the hits; the opponent is knocked down; **SUPER COMBO FINISH** with its bonus when it knocks out, with the 天 kanji behind the fighters as on the Dreamcast; afterwards Akuma always strikes his 天 pose, his back turned.
 * **Akuma's win quotes**: a random one at every win, in the game's own font. Your own in `mods\akuma_quotes.txt`.
 * **Shin Akuma** (Back / Tab held while choosing Akuma): purple gi, purple fireballs, more damage, **two air fireballs** (made by the game's own projectile routine), faster stance and walk. "Shin Gouki" / "Gouki" with the Japanese names.
