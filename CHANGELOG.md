@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.4.6
+
+* **No third-party art in the exe any more.** Akuma's select-screen art by DannyZ was built in since v1.4; it is based on Capcom artwork, so it was taken out. Akuma's box and big portrait show the game's own dark silhouette again. Any art put in the `mods` folder (e.g. `mods\playsele\akuma1.spr`, `mods\misc\mugs\akumug.pic`) is still used. The `akuma_dannyz` ini setting is gone.
+
 ## v1.4.5
 
 * **Fix: the attract demo no longer picks Akuma.** The demo's computer could move the cursor into Akuma's box; Akuma has no stage of his own on the disc, so the game stopped with "Unable to Open File" and a black screen. When the cursor enters the box without anyone pressing a key, it goes back.

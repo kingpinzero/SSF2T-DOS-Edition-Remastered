@@ -12,8 +12,6 @@
 | **Anton** by Vernon Adams and **Barlow Semi Condensed SemiBold** by Jeremy Tribby, fonts of the settings menu (embedded in the exe) | `res/fonts/` | SIL Open Font License 1.1 (`res/fonts/OFL-*.txt`) |
 | **DejaVu Sans Mono Bold** glyphs, rasterised to an 8×16 bitmap font for the settings menu when Direct3D is not available | `src/font.h` | Bitstream Vera / DejaVu font licence (free use, modification and redistribution) |
 
-**Akuma's select-screen art** (portrait, health bar face and name pictures) by **DannyZ**, used with his permission; built into the exe from `res/akuma_dannyz/` (the portrait's 60 colours are a patch on the game's own palette file, `lrgmugs1.patch`). Not covered by the project's MIT licence: ask DannyZ before reusing it elsewhere. Turn it off with `akuma_dannyz=0` in `ssf2t.ini`.
-
 The example bezel `artwork/example_cabinet.png` and the application icon `res/ssf2t.ico` were made for this project and are covered by the project's MIT licence.
 
 The RTPatch reader (`src/rtpatch.h`) is original code written from the reverse-engineered format description of **rtptool** by Sandy Carter (https://github.com/bwrsandman/rtptool, MIT licence), adapted to the format version 2.00 used by the 1995 patches.

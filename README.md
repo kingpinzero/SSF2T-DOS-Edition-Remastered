@@ -10,9 +10,9 @@
 
 ## 🔥 New in v1.4: the Akuma update
 
-![Akuma in the roster, with DannyZ's portrait](docs/screenshots/akuma_select.png)
+![Akuma in the roster](docs/screenshots/akuma_select.png)
 
-* **👹 Akuma joins the roster.** His own box on the select screen (Up from the top row), with **DannyZ's portrait art**. No code, no shortcut: just pick him. Purists can turn it off.
+* **👹 Akuma joins the roster.** His own box on the select screen (Up from the top row). No code, no shortcut: just pick him. Purists can turn it off.
 * **💀 Shun Goku Satsu, the way it should be.** The screen goes white, the hits flash, the opponent drops. A knockout gives **SUPER COMBO FINISH** with its bonus and the **天** kanji burning behind the fighters, as on the Dreamcast. Then Akuma turns his back and strikes **his 天 pose**. Every time.
 * **🟣 Shin Akuma.** Hold Back while choosing Akuma: **purple gi**, **purple fireballs**, **two fireballs in the air** (made by the game's own projectile code), more damage, a faster stance and walk. **Shin Gouki** with the Japanese names.
 * **💬 Win quotes** for Akuma, a random one at every win, in the game's own font. Write your own in `mods\akuma_quotes.txt`.
@@ -44,7 +44,7 @@ Running it today is a chore: DOS extender, CD checks, Sound Blaster setup, CD au
 * **🕹️ The 3DO soundtrack**: import the stage themes from your own 3DO disc and play them here
 * **🎹 MIDI and FM music too** (with the 1.5 patch): besides the CD soundtrack you can pick the game's own **General MIDI** music (Windows synthesizer) or its **FM** version on an emulated OPL2 chip, the classic Sound Blaster sound
 * **🎵 The CD soundtrack**, read from your own disc image and mixed with the original sound effects, with separate music and effects volume
-* **👹 Akuma in the roster** (portrait art by DannyZ), with his win quotes, a reworked **Shun Goku Satsu** (SUPER COMBO FINISH, the 天 behind the fighters, his 天 pose) and **Shin Akuma** (purple, two air fireballs, more damage); old "Super" versions of any fighter with one button held
+* **👹 Akuma in the roster** with his win quotes, a reworked **Shun Goku Satsu** (SUPER COMBO FINISH, the 天 behind the fighters, his 天 pose) and **Shin Akuma** (purple, two air fireballs, more damage); old "Super" versions of any fighter with one button held
 * **🖼️ EXTRA tab**: your box, disc and manual scans (PNG, JPG or PDF) in the F1 menu, chosen in the installer or put in the `extra` folder
 * **🎯 Shoulder buttons and Super Combo hotkey**: LB / LT (L1 / L2) to any button or 3-punch / 3-kick, LB + LT for the fighter's Super Combo
 * **📜 Move list panels**: at the sides of the game, the Super Combo, special moves and tips of your character, changing with the cursor on the select screen
@@ -253,7 +253,6 @@ New versions are published on the [Releases](../../releases) page. To get notifi
 
 ## Thanks
 
-* **DannyZ** for Akuma's select-screen art.
 * **Tony Falconeri** and **Luca Panaccione** for testing v1.4 to pieces, and for the logs that tracked down its crashes.
 
 ## Legal
