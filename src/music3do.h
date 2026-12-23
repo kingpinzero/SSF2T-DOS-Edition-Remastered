@@ -169,6 +169,10 @@ static void import3do_start(void)
 
 static int music3do_present(void)
 {
-    char p[MAX_PATH]; snprintf(p, sizeof p, "%s\\music\\3do\\ryu.wav", g_base_dir);
-    return GetFileAttributesA(p) != INVALID_FILE_ATTRIBUTES;
+    static const char *const ext[] = { "wav", "ogg", "mp3", "flac" };
+    for (int i = 0; i < 4; i++) {
+        char p[MAX_PATH]; snprintf(p, sizeof p, "%s\\music\\3do\\ryu.%s", g_base_dir, ext[i]);
+        if (GetFileAttributesA(p) != INVALID_FILE_ATTRIBUTES) return 1;
+    }
+    return 0;
 }

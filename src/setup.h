@@ -201,6 +201,24 @@ static int custom_decode(const char *path, int16_t **out, uint32_t *out_frames)
     return 1;
 }
 
+/* length of a compressed track in 44.1 kHz frames, without decoding it (cdaudio.h: the virtual CD's layout) */
+static uint32_t custom_length(const char *path)
+{
+    const char *e = strrchr(path, '.'); uint64_t fr = 0; uint32_t rate = 0;
+    if (!e) return 0;
+    if (!_stricmp(e, ".ogg")) {
+        int err; stb_vorbis *v = stb_vorbis_open_filename(path, &err, NULL);
+        if (v) { rate = stb_vorbis_get_info(v).sample_rate; fr = stb_vorbis_stream_length_in_samples(v); stb_vorbis_close(v); }
+    } else if (!_stricmp(e, ".mp3")) {
+        drmp3 m; if (drmp3_init_file(&m, path, NULL)) { rate = m.sampleRate; fr = drmp3_get_pcm_frame_count(&m); drmp3_uninit(&m); }
+    } else if (!_stricmp(e, ".flac")) {
+        drflac *f = drflac_open_file(path, NULL); if (f) { rate = f->sampleRate; fr = f->totalPCMFrameCount; drflac_close(f); }
+    }
+    if (!rate || !fr) return 0;
+    fr = fr * 44100 / rate;
+    return fr > 0x3fffffff / 4 ? 0 : (uint32_t)fr;
+}
+
 /* ------------------------------------------------------------------ disc images in disc\DOS and disc\3DO */
 /* first disc image found in a folder: sheets first (cue, mds, ccd), then nrg / iso / bin / img */
 static int find_image_in(const char *dir, char *out)

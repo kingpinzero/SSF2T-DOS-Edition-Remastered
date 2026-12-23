@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.4.5
+
+* **Fix: the attract demo no longer picks Akuma.** The demo's computer could move the cursor into Akuma's box; Akuma has no stage of his own on the disc, so the game stopped with "Unable to Open File" and a black screen. When the cursor enters the box without anyone pressing a key, it goes back.
+* **Fix: a very loud burst of noise when entering VS CHALLENGE.** The sound mixer played effects straight from the game's memory; when a screen loads its new effects over the old ones, a sound still playing went on with the new data as full-volume noise. Every effect is now copied when it starts.
+* **OGG, MP3 and FLAC** are now played also as the virtual CD's tracks (`audio\` + `disc.txt`) and as the 3DO soundtrack (`music\3do`), not only as the custom soundtrack. A compressed CD track is decoded when it starts.
+
 ## v1.4.4
 
 * **Fix: "Fatal Error! Out Of Memory" at the win quotes after a round won with Shin Akuma.** His second air fireball borrowed the first one's picture buffers, so at the end of the round the game freed those twice and never freed the second fireball's own, and its memory check stopped the game. The second fireball now gives its own buffers back before the game frees them. Should the game ever try to free a block it never allocated again, the loader leaves it alone and logs it instead of letting the game stop.
