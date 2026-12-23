@@ -1,5 +1,9 @@
 ![SSF2T DOS Edition Remastered](https://raw.githubusercontent.com/kingpinzero/ssf2t-dos-edition-remastered/main/docs/logo.png)
 
+# 🩹 v1.4.6
+
+- **Akuma's box now uses the game's own art** (his dark silhouette, as in the original) in the box and in the big portrait: the release contains no third-party art. Custom art can still be added through the `mods` folder.
+
 # 🩹 v1.4.5: hotfix
 
 - **The attract demo no longer picks Akuma**: he's a secret character and the demo ended on a black screen.
@@ -33,7 +37,7 @@ Everything below is the v1.4 update.
 ![Akuma in the roster](https://raw.githubusercontent.com/kingpinzero/ssf2t-dos-edition-remastered/main/docs/screenshots/akuma_select.png)
 
 ### 👹 Akuma, finally where he belongs
-- **His own box on the select screen**: Up from the top row and he is yours. No secret code, no shortcut. Portrait art by **DannyZ**. Purists can switch it off (*F1 → Cheats → Akuma box*).
+- **His own box on the select screen**: Up from the top row and he is yours. No secret code, no shortcut. Purists can switch it off (*F1 → Cheats → Akuma box*).
 - **💀 Shun Goku Satsu, done right**: white screen, flashing hits, the opponent goes down. A knockout brings **SUPER COMBO FINISH** with its bonus and the **天** kanji behind the fighters, as on the Dreamcast, and then Akuma turns his back and strikes **his 天 pose**. Every single time. No more crash.
 - **💬 Win quotes**: a random one at every win, in the game's own font. Bring your own in `mods\akuma_quotes.txt`.
 
@@ -72,4 +76,3 @@ Your covers, disc and manual as **thumbnails**, **full screen** and **zoom**, wi
 
 No game files are included: you need your own copy of the original CD. No scans are included either: the EXTRA tab shows the ones you provide.
 
-*Akuma's select-screen art by DannyZ, used with his permission.*

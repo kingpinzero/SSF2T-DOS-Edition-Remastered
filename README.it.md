@@ -10,9 +10,9 @@
 
 ## 🔥 Novità della v1.4: l'aggiornamento di Akuma
 
-![Akuma nella selezione, con il ritratto di DannyZ](docs/screenshots/akuma_select.png)
+![Akuma nella selezione](docs/screenshots/akuma_select.png)
 
-* **👹 Akuma entra nella selezione.** Ha la sua casella (Su dalla riga in alto), con il **ritratto di DannyZ**. Niente codice, niente scorciatoie: lo scegli e basta. I puristi possono spegnerla.
+* **👹 Akuma entra nella selezione.** Ha la sua casella (Su dalla riga in alto). Niente codice, niente scorciatoie: lo scegli e basta. I puristi possono spegnerla.
 * **💀 Lo Shun Goku Satsu come deve essere.** Lo schermo diventa bianco, i colpi lampeggiano, l'avversario va a terra. Con il KO arrivano il **SUPER COMBO FINISH** con il suo bonus e il kanji **天** che brucia dietro ai lottatori, come sul Dreamcast. Poi Akuma si volta di spalle e fa **la sua posa del 天**. Ogni volta.
 * **🟣 Shin Akuma.** Tieni premuto Back mentre scegli Akuma: **gi viola**, **palle di fuoco viola**, **due palle di fuoco in aria** (create dal codice dei proiettili del gioco stesso), più danno, posa e camminata più veloci. **Shin Gouki** con i nomi giapponesi.
 * **💬 Frasi di vittoria** per Akuma, una a caso a ogni vittoria, con il font del gioco. Le tue in `mods\akuma_quotes.txt`.
@@ -44,7 +44,7 @@ Farlo girare oggi è un'impresa: extender DOS, controllo del CD, configurazione 
 * **🕹️ La colonna sonora 3DO**: importa i temi degli stage dal tuo disco 3DO e ascoltali qui
 * **🎹 Anche musica MIDI e FM** (con la patch 1.5): oltre alla colonna sonora su CD puoi scegliere la musica **General MIDI** del gioco (sintetizzatore di Windows) o la sua versione **FM** su un chip OPL2 emulato, il suono classico della Sound Blaster
 * **🎵 La colonna sonora del CD**, letta dalla tua immagine del disco e mixata con gli effetti originali, con volumi separati
-* **👹 Akuma nella selezione** (ritratto di DannyZ), con le sue frasi di vittoria, lo **Shun Goku Satsu** rifatto (SUPER COMBO FINISH, il 天 dietro ai lottatori, la sua posa del 天) e **Shin Akuma** (viola, due palle di fuoco in aria, più danno); la vecchia versione "Super" di ogni lottatore tenendo premuto un tasto
+* **👹 Akuma nella selezione** con le sue frasi di vittoria, lo **Shun Goku Satsu** rifatto (SUPER COMBO FINISH, il 天 dietro ai lottatori, la sua posa del 天) e **Shin Akuma** (viola, due palle di fuoco in aria, più danno); la vecchia versione "Super" di ogni lottatore tenendo premuto un tasto
 * **🖼️ Scheda EXTRA**: le scansioni di scatola, disco e manuale (PNG, JPG o PDF) nel menu F1, scelte nell'installer o messe nella cartella `extra`
 * **🎯 Tasti dorsali e Super Combo Hotkey**: LB / LT (L1 / L2) a qualsiasi tasto o 3 pugni / 3 calci, LB + LT per la Super Combo del lottatore
 * **📜 Pannelli delle mosse**: ai lati del gioco Super Combo, mosse speciali e consigli del tuo personaggio, che cambiano col cursore nella selezione
@@ -209,7 +209,6 @@ Le nuove versioni escono nella pagina [Releases](../../releases). Per essere avv
 
 ## Ringraziamenti
 
-* **DannyZ** per l'arte di Akuma nella selezione.
 * **Tony Falconeri** e **Luca Panaccione** per aver messo alla prova la v1.4 fino in fondo, e per i log che hanno scovato i suoi crash.
 
 ## Note legali

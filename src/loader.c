@@ -987,42 +987,7 @@ static const char *jp_name_file(const char *n)
 }
 /* mods\ next to ssf2t.exe: a file there with the same relative path as a game file (e.g. mods\misc\mugs\akumug.pic)
    is handed to the game in its place. Files are only read from the user's own folder; nothing is shipped. */
-/* Akuma's select-screen art by DannyZ (portrait, health bar face, names; with his permission): built into the
-   exe, used when the user's mods folder has none of its own and ini akuma_dannyz is not 0. The portrait's colours
-   go into the game's own playsele\lrgmugs1.pal (a 60-colour patch, the rest is the game's), written to %TEMP%. */
 static int rnc_unpack(uint8_t **data, size_t *size);
-static const char *dz_file(const char *n)
-{
-    static const char *names[] = { "playsele\\akuma1.spr", "playsele\\dumm.spr", "misc\\akunam.spr", "misc\\mugs\\akumug.pic", "misc\\mugs\\akumug.pal", "playsele\\lrgmugs1.pal" };
-    static char path[6][MAX_PATH]; static int on = -1;
-    if (on < 0) on = GetPrivateProfileIntA("ssf2t", "akuma_dannyz", 1, g_ini_path[0] ? g_ini_path : "ssf2t.ini");
-    if (!on || !n) return NULL;
-    int k = 0; while (k < 6 && _stricmp(n, names[k])) k++;
-    if (k == 6) return NULL;
-    if (path[k][0]) return path[k];
-    HRSRC r = FindResourceA(NULL, MAKEINTRESOURCEA(110 + k), (LPCSTR)RT_RCDATA);
-    const uint8_t *d = r ? LockResource(LoadResource(NULL, r)) : NULL; DWORD dn = r ? SizeofResource(NULL, r) : 0;
-    if (!d) return NULL;
-    char t[MAX_PATH]; GetTempPathA(MAX_PATH, t);
-    char p[MAX_PATH]; snprintf(p, MAX_PATH, "%sssf2t_dz_%d.bin", t, k);
-    uint8_t *buf = NULL; size_t bn = 0;
-    if (k == 5) {   /* the game's palette file, unpacked, with the patch */
-        FILE *f = fopen(n, "rb"); if (!f) return NULL;
-        fseek(f, 0, SEEK_END); long fn = ftell(f); fseek(f, 0, SEEK_SET);
-        uint8_t *raw = malloc(fn); fread(raw, 1, fn, f); fclose(f);
-        buf = raw; bn = fn;
-        if (!rnc_unpack(&buf, &bn)) { free(buf); return NULL; }
-        unsigned len = d[0] | d[1] << 8, cnt = d[2] | d[3] << 8;
-        if (bn != len) { free(buf); return NULL; }   /* (not the file the patch was made for) */
-        for (unsigned i = 0; i < cnt; i++) { unsigned o = d[4 + 3 * i] | d[5 + 3 * i] << 8; if (o < bn) buf[o] = d[6 + 3 * i]; }
-    }
-    FILE *o = fopen(p, "wb"); if (!o) { free(buf); return NULL; }
-    if (buf) fwrite(buf, 1, bn, o); else fwrite(d, 1, dn, o);
-    fclose(o); free(buf);
-    lg("akuma art (DannyZ): %s -> %s", n, p);
-    snprintf(path[k], MAX_PATH, "%s", p);
-    return path[k];
-}
 static const char *mod_file(const char *n, char *buf)
 {
     static char dir[MAX_PATH]; static int init, have;
@@ -1038,8 +1003,6 @@ static const char *mod_file(const char *n, char *buf)
         DWORD at = GetFileAttributesA(buf);
         if (at != INVALID_FILE_ATTRIBUTES && !(at & FILE_ATTRIBUTE_DIRECTORY)) return buf;
     }
-    const char *z = dz_file(n);
-    if (z) { snprintf(buf, MAX_PATH, "%s", z); return buf; }
     return n;
 }
 #include "roster.h"
