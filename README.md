@@ -249,14 +249,17 @@ See **[docs/TECHNICAL.md](docs/TECHNICAL.md)** for the PE loading, interrupt and
 
 New versions are published on the [Releases](../../releases) page. To get notified automatically, add this project to **[KZ Release Tracker](https://github.com/kingpinzero/kz-release-tracker)**: a small portable Windows app, from the same author, that follows the latest release of the projects you care about (GitHub, GitLab, Codeberg, Gitea/Forgejo) and tells you when a new one comes out. No account, no token.
 
-## More projects by the same author
-
-* **[KZ Release Tracker](https://github.com/kingpinzero/kz-release-tracker)**: one place to follow the releases of all your ports, recompilations, emulators and tools.
-* **[TOTO: Prism Arts Rally Collection](https://github.com/kingpinzero/TOTO)**: static recompilation of *Rally de Africa* and *Rally de Europe* (PlayStation) for Windows, with native widescreen, PGXP precision and extended draw distance.
-
 ## Thanks
 
 * **Tony Falconeri** and **Luca Panaccione** for testing v1.4 to pieces, and for the logs that tracked down its crashes.
+
+## More projects by the same author
+
+* **[Pray for Death: Dead Again](https://github.com/kingpinzero/DEADAGAIN)**: the 1996 DOS fighting game, statically recompiled for Windows and Linux
+* **[Fightin' Spirit CD32 Remaster](https://github.com/kingpinzero/Fightin-Spirit-Perpetual-Craze)**: Light Shock's Italian cult fighter, native on Windows and Linux
+* **[Gekido Collection](https://github.com/kingpinzero/Gekido-Collection)**: *Gekido: Urban Fighters* (PS1) and *Gekido Advance* (GBA), recompiled, with a launcher and extras
+* **[TOTO: Prism Arts Rally Collection](https://github.com/kingpinzero/TOTO)**: *Rally de Africa* and *Rally de Europe* (PS1), recompiled for Windows
+* **[KZ Release Tracker](https://github.com/kingpinzero/kz-release-tracker)**: a tiny Windows app that follows the latest releases of the projects you care about
 
 ## Legal
 
