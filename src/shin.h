@@ -233,6 +233,39 @@ static void __cdecl h_restore(REGS *r)
     s += 8;
     for (unsigned y = 0; y < rows; y++, s += w, d += stride) memcpy(d, s, w);
 }
+/* The game uploads a whole palette with 768 OUTSB to port 0x3c9 (0x15669a, 0x149150): every one of them is a
+ * trapped privileged instruction, about 800 exceptions per upload, and stages that change palette every frame
+ * (Las Vegas) lost frames on Windows. The two loops now copy the 256 colours in one go. */
+static uint32_t g_palup_ptr[2];
+static void pal_upload(const uint8_t *src)
+{
+    if (!mem_ok((void *)src, 768)) return;
+    for (int i = 0; i < 768; i++) g_pal[i] = src[i] & 63;
+    g_dac_w = 0; g_dac_sub_w = 0; g_pal_dirty = 1;
+}
+static void __cdecl h_palup0(REGS *r) { (void)r; pal_upload((const uint8_t *)(uintptr_t)G32(g_palup_ptr[0])); }
+static void __cdecl h_palup1(REGS *r) { (void)r; pal_upload((const uint8_t *)(uintptr_t)G32(g_palup_ptr[1])); }
+static void palup_one(uint32_t at, uint32_t end, void (__cdecl *fn)(REGS *))
+{
+    uint8_t *t = g_thunks + g_nthunks++ * 32, *p = t, *f = (uint8_t *)G(at);
+    *p++ = 0x60; *p++ = 0x9c; *p++ = 0x54;
+    *p++ = 0xe8; *(int32_t *)p = (int32_t)((uint8_t *)fn - (p + 4)); p += 4;
+    *p++ = 0x83; *p++ = 0xc4; *p++ = 0x04; *p++ = 0x9d; *p++ = 0x61; *p++ = 0xc3;
+    DWORD old; VirtualProtect(f, end - at, PAGE_EXECUTE_READWRITE, &old);
+    f[0] = 0xe8; *(int32_t *)(f + 1) = (int32_t)(t - (f + 5));          /* call the copy */
+    f[5] = 0xe9; *(int32_t *)(f + 6) = (int32_t)((uint8_t *)G(end) - (f + 10));    /* then on after the loop */
+}
+static void palup_patch(void)
+{
+    /* the pointer the loop reads: mov esi,[addr] at +9 */
+    uint8_t *a = (uint8_t *)G(0x15669a), *b = (uint8_t *)G(0x149150);
+    if (a[0] != 0xba || a[9] != 0x8b || a[10] != 0x35 || b[0] != 0xba || b[9] != 0x8b || b[10] != 0x35) { lg("palette upload: code not as expected, left alone"); return; }
+    g_palup_ptr[0] = *(uint32_t *)(a + 11) - (uint32_t)g_base + ORIG_BASE;
+    g_palup_ptr[1] = *(uint32_t *)(b + 11) - (uint32_t)g_base + ORIG_BASE;
+    palup_one(0x15669a, 0x1566b7, h_palup0);
+    palup_one(0x149150, 0x14916f, h_palup1);
+}
+
 /* The second fireball borrows the first one's picture buffers (+0x172..0x189). Slot 9's own pointers are kept
  * here and put back when it ends, and always before the game frees the object's buffers (0x16b904): otherwise
  * the shared ones were freed twice and slot 9's own never ("Out Of Memory" at the win quotes). */

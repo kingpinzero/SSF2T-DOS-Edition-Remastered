@@ -171,6 +171,15 @@ The loader plays the files itself (the HMI drivers of the game are not used). Th
 
 The 3DO version of *Super Street Fighter II Turbo* has its own arrangement of the stage themes, in CD quality, each with its fast "near KO" version. If you own the 3DO disc you can hear it in this game too: *F1 → Audio → Import the 3DO soundtrack…*: the image in `disc\3DO` is used, otherwise you pick your 3DO disc image (bin/cue, iso and the other formats of the setup). If `disc\3DO` already holds it at the first setup, it is imported then. In a few seconds 37 tracks are converted into `music\3do`; then choose **3DO** in *Music* and restart. The stages (fast versions included), the intro, the player select, the VS screen, the winner's quote screen and the continue screen use the 3DO music; the title, the endings and the rest keep the CD music. Nothing from the 3DO disc is included in this project.
 
+## Custom Akuma portrait
+
+Put a picture in the `mods` folder (next to `ssf2t.exe`) and Akuma uses it, no tools needed:
+
+* **`mods\akuma_portrait.png`**: the big portrait on the select screen. Any size: it is fitted into 128 × 112 (bottom-centred) and reduced to the 28 colours the game allows. A transparent background works best.
+* **`mods\akuma_mug.png`** (optional): the small face under the health bar, which also fills his roster box. 32 × 32, 15 colours. Without it the face is cut from the top of the portrait.
+
+`.jpg`, `.bmp` and `.gif` work too. The pictures are converted when the game starts, from your own files; nothing is added to the game folder.
+
 ## Remaster options menu (F1)
 
 F1 (or Back + Start on the pad) opens the **Remaster options menu**, drawn at your screen's resolution. It has six tabs: change tab with **LB / RB** on the pad or **Tab** on the keyboard. The game build in use is shown at the top right.

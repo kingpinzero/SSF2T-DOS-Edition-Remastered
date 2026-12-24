@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.4.7
+
+* **Custom Akuma portrait from a plain picture** (an opaque picture's flat or checkered key background, e.g. magenta, becomes transparent; the face gets the frame and blue of the game's own): `mods\akuma_portrait.png` becomes his big select-screen portrait (fitted into 128 × 112, reduced to the 28 colours his palette has free) and `mods\akuma_mug.png` the face under the health bar and in his roster box (cut from the portrait when missing). Also `.jpg`, `.bmp`, `.gif`.
+* **Staff roll music**: during the ending credits the game plays CD track 46 (when `disc.txt` lists it) instead of the title's track 45; with the custom or 3DO soundtrack, `credits.*` (or `track46.*`) from `music\custom` or `music\3do`, looped.
+* **Smoother on Windows: palette uploads no longer trap.** The game sent each palette as 768 single writes to the VGA port, each one a trapped instruction (about 800 exceptions per palette): stages that change palette every frame dropped frames. The two upload loops now copy the colours directly; exceptions per minute fell about a hundredfold.
+* **Fix: short freezes with compressed CD tracks.** OGG/MP3/FLAC tracks of the virtual CD were decoded whole when they started, with the game waiting; they are now decoded in the background.
+
 ## v1.4.6
 
 * **No third-party art in the exe any more.** The custom Akuma select-screen art built in since v1.4 was taken out. Akuma's box and big portrait show the game's own dark silhouette again. Any art put in the `mods` folder (e.g. `mods\playsele\akuma1.spr`, `mods\misc\mugs\akumug.pic`) is still used.

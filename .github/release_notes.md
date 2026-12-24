@@ -1,5 +1,12 @@
 ![SSF2T DOS Edition Remastered](https://raw.githubusercontent.com/kingpinzero/ssf2t-dos-edition-remastered/main/docs/logo.png)
 
+# ✨ v1.4.7
+
+- **Your own Akuma portrait, from a plain picture.** Drop `akuma_portrait.png` in the `mods` folder and it becomes his big select-screen portrait, converted on the fly (fitted, reduced to the game's colours, magenta or checkered backgrounds removed). `akuma_mug.png` is the face under the health bar and in his roster box, with the same frame as the others. Also `.jpg`, `.bmp`, `.gif`.
+- **Smoother on Windows.** Every palette change used to cost about 800 trapped instructions: stages with animated palettes, like Balrog's Las Vegas, dropped frames. Palettes are now copied in one go, with about a hundred times fewer exceptions.
+- **Staff roll music.** The ending credits play their own piece: CD track 46 (add `track 46 track46.ogg` to `disc.txt`), or `credits.ogg` in `music\custom` or `music\3do`.
+- **No more short freezes with OGG/MP3/FLAC CD tracks**: they are decoded in the background.
+
 # 🩹 v1.4.6
 
 - **Akuma's box now uses the game's own art** (his dark silhouette, as in the original) in the box and in the big portrait: the release contains no third-party art. Custom art can still be added through the `mods` folder.

@@ -19,7 +19,9 @@
 static struct { int num, audio; uint32_t lba, len; HANDLE fh; uint32_t data_off; char *comp; } g_tr[MAXTR];
 /* a track in OGG/MP3/FLAC (comp = its path) is decoded whole when it is played, one at a time */
 static int g_cd_dec_t = -1; static int16_t *g_cd_dec_pcm; static uint32_t g_cd_dec_bytes;
-static uint32_t custom_length(const char *path);   /* setup.h: 44.1 kHz frames, 0 = unreadable */
+static uint32_t custom_length(const char *path);
+static volatile int g_cd_dec_wait;   /* the track being played is still decoding */
+static volatile int g_credits;      /* the ending's staff roll (endseq\credits.dat opened): track 45 -> 46 */   /* setup.h: 44.1 kHz frames, 0 = unreadable */
 static int g_ntr;
 static uint32_t g_leadout;
 static char g_audio_dir[MAX_PATH];
@@ -293,23 +295,61 @@ static void __cdecl h_cd_get_toc(REGS *r)
     r->eax &= 0xffff0000u;
     lg("cd_get_toc: %d tracce, lead-out %02u:%02u:%02u", b[0], b[1], b[2], b[3]);
 }
+/* A compressed CD track is decoded on a thread of its own: the game goes on, the track plays from its start when ready */
+static volatile LONG g_dec_req;
+static DWORD WINAPI cd_decode_thread(LPVOID p)
+{
+    int t = (int)((intptr_t)p & 0xff); LONG req = (LONG)((intptr_t)p >> 8);
+    int16_t *pcm = NULL; uint32_t fr = 0;
+    if (!custom_decode(g_tr[t].comp, &pcm, &fr)) lg("CD: cannot decode %s", g_tr[t].comp);
+    EnterCriticalSection(&g_cdcs);
+    if (req == g_dec_req) {
+        free(g_cd_dec_pcm); g_cd_dec_pcm = pcm; g_cd_dec_bytes = pcm ? fr * 4 : 0; g_cd_dec_t = pcm ? t : -1;
+        g_play_pos = 0; g_play_t0 = now_qpc(); g_cd_dec_wait = 0;
+    } else free(pcm);
+    LeaveCriticalSection(&g_cdcs);
+    return 0;
+}
+static void cd_decode_async(int t)
+{
+    EnterCriticalSection(&g_cdcs);
+    LONG req = ++g_dec_req; g_cd_dec_wait = 1;
+    LeaveCriticalSection(&g_cdcs);
+    HANDLE h = CreateThread(NULL, 0, cd_decode_thread, (LPVOID)(((intptr_t)req << 8) | t), 0, NULL);
+    if (h) CloseHandle(h); else g_cd_dec_wait = 0;
+}
 static void __cdecl h_cd_play(REGS *r)
 {
     uint32_t a = msf2lba(arg(r, 0), arg(r, 1), arg(r, 2)), e = msf2lba(arg(r, 3), arg(r, 4), arg(r, 5));
     if (e < a) { r->eax = (r->eax & 0xffff0000u) | 0xfff3; return; }
+    {   /* staff roll: its own piece (CD track 46, or music\custom|3do\credits.*) in place of the title's track 45 */
+        int t0 = track_of(a - 150), num = t0 >= 0 ? g_tr[t0].num : -1;
+        if (num != 45) g_credits = 0;
+        else if (g_credits) {
+            if (g_credits == 2 && g_cd_playing) { r->eax &= 0xffff0000u; return; }   /* ours is still playing: the game's replay is ignored */
+            if (g_music_active == MUS_CUSTOM || g_music_active == MUS_3DO) {
+                EnterCriticalSection(&g_cdcs);
+                alt_open(-1, 0);
+                int ok = alt_custom(46, 0, "credits", 1, g_music_active == MUS_CUSTOM ? "custom" : "3do");
+                if (ok) { g_play_from = a - 150; g_play_len = e - a; g_play_pos = 0; g_play_t0 = now_qpc(); g_play_paused_at = 0; g_cd_playing = 1; g_play_fast = 0; g_credits = 2; }
+                LeaveCriticalSection(&g_cdcs);
+                if (ok) { lg("staff roll: credits music (looped)"); r->eax &= 0xffff0000u; return; }
+            }
+            for (int i = 0; i < g_ntr; i++) if (g_tr[i].num == 46 && g_tr[i].audio) {
+                a = g_tr[i].lba + 150; e = a + g_tr[i].len; g_credits = 2;
+                lg("staff roll: CD track 46 in place of 45");
+                break;
+            }
+        }
+    }
     EnterCriticalSection(&g_cdcs);
     g_play_from = a - 150; g_play_len = e - a; g_play_pos = 0;
     g_play_t0 = now_qpc(); g_play_paused_at = 0; g_cd_playing = 1;
     g_play_fast = G32(V->music_fast) != 0;
     LeaveCriticalSection(&g_cdcs);
     int t = track_of(g_play_from);
-    if (t >= 0 && g_tr[t].comp && g_cd_dec_t != t) {   /* decoded here, out of the lock (about a second) */
-        int16_t *pcm = NULL; uint32_t fr = 0;
-        if (!custom_decode(g_tr[t].comp, &pcm, &fr)) lg("CD: cannot decode %s", g_tr[t].comp);
-        EnterCriticalSection(&g_cdcs);
-        free(g_cd_dec_pcm); g_cd_dec_pcm = pcm; g_cd_dec_bytes = pcm ? fr * 4 : 0; g_cd_dec_t = pcm ? t : -1;
-        LeaveCriticalSection(&g_cdcs);
-    }
+    if (t >= 0 && g_tr[t].comp && g_cd_dec_t != t) cd_decode_async(t);
+    else { EnterCriticalSection(&g_cdcs); g_dec_req++; g_cd_dec_wait = 0; LeaveCriticalSection(&g_cdcs); }   /* a pending decode is no longer wanted */
     EnterCriticalSection(&g_cdcs);
     alt_open(t >= 0 ? g_tr[t].num : -1, t >= 0 && g_play_from > g_tr[t].lba);
     LeaveCriticalSection(&g_cdcs);

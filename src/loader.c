@@ -393,6 +393,7 @@ static int g_scale = 3;
 static volatile LONG g_quit;
 static int g_sfx_gain;          /* definito in sfx.h */
 static char g_base_dir[MAX_PATH];
+static volatile int g_credits;   /* cdaudio.h: the ending's staff roll is on (track 45 -> 46) */
 #include "video_d3d.h"
 #include "artwork.h"
 #include "panels.h"
@@ -988,6 +989,7 @@ static const char *jp_name_file(const char *n)
 /* mods\ next to ssf2t.exe: a file there with the same relative path as a game file (e.g. mods\misc\mugs\akumug.pic)
    is handed to the game in its place. Files are only read from the user's own folder; nothing is shipped. */
 static int rnc_unpack(uint8_t **data, size_t *size);
+#include "portrait.h"
 static const char *mod_file(const char *n, char *buf)
 {
     static char dir[MAX_PATH]; static int init, have;
@@ -999,6 +1001,8 @@ static const char *mod_file(const char *n, char *buf)
     }
     if (!n || !n[0] || n[1] == ':' || n[0] == '\\') return n;
     if (have) {
+        const char *pp = portrait_file(n, dir);   /* mods\akuma_portrait.png and akuma_mug.png, converted */
+        if (pp) { snprintf(buf, MAX_PATH, "%s", pp); return buf; }
         snprintf(buf, MAX_PATH, "%s%s", dir, n);
         DWORD at = GetFileAttributesA(buf);
         if (at != INVALID_FILE_ATTRIBUTES && !(at & FILE_ATTRIBUTE_DIRECTORY)) return buf;
@@ -1085,6 +1089,7 @@ static void akuma_bar_patch(void)
     fatal_log_patch();
     free_bad_patch();
     objfree_patch();
+    palup_patch();
 }
 /* Akuma's moves never add to the super bar (the other fighters' special moves call the game's "add to bar" routine
    with an amount when they start). With the bar on, the loader does it: when Akuma's special-move flag (+0xbc) goes
@@ -1188,6 +1193,7 @@ static HANDLE WINAPI my_CreateFileA(LPCSTR n, DWORD a, DWORD s, LPSECURITY_ATTRI
         return INVALID_HANDLE_VALUE;
     }
     HANDLE r = CreateFileA(m, a, s, sa, d, f, t);
+    if (!g_credits && strstr(n, "credits.dat")) g_credits = 1;
     lg("CreateFile(\"%s\"%s%s, %s) -> %s", n, m != n ? " => " : "", m != n ? m : "", (a & GENERIC_WRITE) ? "W" : "R",
        r == INVALID_HANDLE_VALUE ? "NON TROVATO" : "ok");
     return r;

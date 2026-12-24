@@ -148,6 +148,15 @@ I codici originali funzionano, da tastiera o da pad:
   **Scorciatoia:** imposta *F1 → Gioco → Personaggi Super* su *Tieni Start/Backspace*. Poi tieni premuto **Start** sul pad (o **Backspace** sulla tastiera) mentre scegli il personaggio con un pulsante qualsiasi. Il loader inserisce per te il codice del gioco per quel personaggio, quindi funziona come l'originale (si risente il nome del personaggio). Le versioni Super non hanno la Super Combo.
 * **Colori**: ogni pulsante di pugno e calcio dà un colore diverso. Tenere premuti uno o due pulsanti mentre scegli ne dà altri due.
 
+## Ritratto personalizzato di Akuma
+
+Metti un'immagine nella cartella `mods` (accanto a `ssf2t.exe`) e Akuma la usa, senza bisogno di strumenti:
+
+* **`mods\akuma_portrait.png`**: il ritratto grande nella selezione. Qualsiasi dimensione: viene adattato a 128 × 112 (centrato in basso) e ridotto ai 28 colori che il gioco concede. Meglio con lo sfondo trasparente.
+* **`mods\akuma_mug.png`** (facoltativo): la faccina sotto la barra dell'energia, che riempie anche la sua casella nella selezione. 32 × 32, 15 colori. Senza, la faccia viene ritagliata dalla parte alta del ritratto.
+
+Vanno bene anche `.jpg`, `.bmp` e `.gif`. Le immagini vengono convertite all'avvio del gioco, dai tuoi file; nella cartella del gioco non viene aggiunto nulla.
+
 ## Menu opzioni Remaster (F1)
 
 F1 (o Back + Start sul pad) apre il **Menu opzioni Remaster**, disegnato alla risoluzione del tuo schermo. Ha sei schede: Video, Artwork, Audio, Trucchi, Controlli e Sistema; si cambia scheda con **LB / RB** sul pad o **Tab** sulla tastiera. In alto a destra c'è la versione del gioco in uso.

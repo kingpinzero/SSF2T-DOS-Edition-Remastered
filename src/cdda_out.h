@@ -27,6 +27,8 @@ static void cdda_fill(int16_t *out)
         }
         int vol = g_cd_volume * g_music_vol / 100;
         if (vol < 255) for (DWORD i = 0; i < got / 2; i++) out[i] = (int16_t)(out[i] * vol / 255);
+    } else if (g_cd_playing && !g_play_paused_at && g_ntr && g_cd_dec_wait) {
+        /* compressed CD track still decoding: silence, the piece starts from its beginning when ready */
     } else if (g_cd_playing && !g_play_paused_at && g_ntr) {
         uint64_t total = (uint64_t)g_play_len * 2352;
         uint64_t left = total > g_play_pos ? total - g_play_pos : 0;
