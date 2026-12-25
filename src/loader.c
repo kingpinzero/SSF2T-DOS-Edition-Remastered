@@ -35,7 +35,7 @@ static void lg(const char *fmt, ...)
 }
 
 /* ------------------------------------------------------------------ immagine */
-static void akuma_bar_frame(void); static void box_frame(void); static void quotes_frame(void); static void shin_frame(void); static void shin_game_tick(void); static void supers_tick(void); static int shin_fireballs(const uint8_t *src, const uint8_t *pal, uint8_t *dst, uint8_t *dpal); static int g_akuma_box = 1;   /* roster.h: Akuma's box on the select screen (ini akuma_casella) */
+static void akuma_bar_frame(void); static void box_tick(void); static void quotes_frame(void); static void shin_frame(void); static void shin_game_tick(void); static void supers_tick(void); static int shin_fireballs(const uint8_t *src, const uint8_t *pal, uint8_t *dst, uint8_t *dpal); static int g_akuma_box = 1;   /* roster.h: Akuma's box on the select screen (ini akuma_casella) */
 static void raging_frame(int ticks);
 static void cheats_frame(void);
 static void raging_game_tick(void);
@@ -43,6 +43,21 @@ static volatile int g_rd_black;   /* Raging Demon: frames left of the white scre
 static volatile int g_rd_ten;   /* Raging Demon knock-out: 1 = draw the 天 on the SUPER COMBO FINISH screen, 2 = drawing it */
 static void rd_ten_layer(uint8_t *v, const uint8_t *pal); static int rd_rays_on(const uint8_t *pal);
 static uint32_t g_pbase[2];   /* player structures (game addresses), read from the HUD code */
+/* player n chose his fighter at the select screen (shin.h; cleared at the title). An Akuma nobody chose is the
+   game's own secret boss (no continue up to M.Bison): he is left exactly as in the original, without our name,
+   super bar, Raging Demon, poses or Shin Akuma. */
+static int g_human[2];
+/* the game's own mark of a human player (+0x4d, set at the fight's start from the select screen): the secret boss and
+   the Akuma of his entrance scene (he takes player 1's place while he finishes the final boss) are the computer's */
+#define HUMAN(p) (g_pbase[p] && G8(g_pbase[p] + 0x4d))
+/* 1 while the game plays its secret fight (1.6): Akuma's entrance (he finishes M. Bison), then Akuma himself */
+#define AK_ENCOUNTER 0x2c8bc0
+static int g_ak_fight;                       /* F1 > Cheats: 0 by chance (the game's own), 1 always at the last fight, 2 at the next fight */
+static volatile int g_super_fired[2];        /* the game has started this player's Super Combo */
+static volatile int g_macro_on[2];           /* the loader is typing a command for this player: his pad waits */
+static uint8_t *g_bar_site[2], g_bar_orig[2][6], *g_name_site[2], g_name_orig[2][2];
+static void akuma_boss_frame(void);
+static void encounter_frame(void);
 static int g_akuma_bar;       /* Akuma's super bar and Raging Demon are on */
 static void sync_log(void);
 static uint8_t *g_base;          /* indirizzo reale dell'immagine */
@@ -187,7 +202,8 @@ static void present_limit(void) { present_limit_ex(0); }
    sometimes came before and sometimes after the game's copy: a frame shown twice and the next one skipped) */
 static HANDLE g_ready_evt;
 static volatile LONG g_ready_seq;
-static void frame_ready(void) { raging_game_tick(); shin_game_tick(); InterlockedIncrement(&g_ready_seq); if (g_ready_evt) SetEvent(g_ready_evt); }   /* game thread */
+static void supers_game_tick(void);
+static void frame_ready(void) { box_tick(); raging_game_tick(); shin_game_tick(); supers_game_tick(); InterlockedIncrement(&g_ready_seq); if (g_ready_evt) SetEvent(g_ready_evt); }   /* game thread */
 
 static void __cdecl h_clear_screen(REGS *r) { (void)r; memset(g_vga, 0, sizeof g_vga); }
 
@@ -309,6 +325,7 @@ static void deliver_pending_sync(void)
 /* ------------------------------------------------------------------ thread timer: PIT + iniezione IRQ nel thread di gioco */
 
 static int g_noinject;
+static double g_turbo = 1;
 static DWORD WINAPI timer_thread(LPVOID p)
 {
     g_noinject = getenv("SF2T_NOINJECT") != NULL;
@@ -319,6 +336,8 @@ static DWORD WINAPI timer_thread(LPVOID p)
     for (;;) {
         uint32_t div = g_pit_div ? g_pit_div : 65536;
         double hz = 1193182.0 / div;
+        { static double turbo = -1; if (turbo < 0) { const char *e = getenv("SF2T_TURBO"); turbo = e ? atof(e) : 1; if (turbo < 1) turbo = 1; }
+          hz *= turbo; g_turbo = turbo; }   /* test: the whole game n times faster */
         LONGLONG step = (LONGLONG)(g_qpf.QuadPart / hz);
         next.QuadPart += step;
         for (;;) {
@@ -330,7 +349,7 @@ static DWORD WINAPI timer_thread(LPVOID p)
         if (now.QuadPart - next.QuadPart > g_qpf.QuadPart / 4) next = now; /* troppo indietro: risincronizza */
         if (g_irq_vec[8] && !g_menu_open) InterlockedIncrement(&g_pend_irq0);   /* menu aperto: tempo fermo */
         /* retrace a 70 Hz */
-        frame_acc += 70.0 / hz;
+        frame_acc += 70.0 * g_turbo / hz;
         while (frame_acc >= 1.0) { frame_acc -= 1.0; InterlockedIncrement(&g_frames); SetEvent(g_vsync_evt); }
 
         /* IRQ in attesa e il gioco non passa da un punto sicuro (es. ciclo di attesa sui contatori):
@@ -674,11 +693,12 @@ static DWORD WINAPI ui_thread(LPVOID p)
         pad_poll();
         akuma_shortcut();
         akuma_bar_frame();
-        box_frame();
         quotes_frame();
         shin_frame();
         supers_tick();
         cheats_frame();
+        akuma_boss_frame();
+        encounter_frame();
         super_shortcut();
         MsgWaitForMultipleObjects(g_ready_evt ? 1 : 0, &g_ready_evt, FALSE, 5, QS_ALLINPUT);
     }
@@ -1042,6 +1062,7 @@ static void __cdecl h_super_start(REGS *r)
     int ak = o[0x4f] == 0x10;   /* (during his moves the byte can read 0, Ryu's number: the last frame it read Akuma counts too) */
     for (int p = 0; p < 2; p++) if (o == (uint8_t *)G(g_pbase[p]) && g_frames - g_akuma_seen[p] < 300) ak = 1;
     int ap = -1; for (int p = 0; p < 2; p++) if (o == (uint8_t *)G(g_pbase[p])) ap = p;
+    if (ap >= 0 && !HUMAN(ap)) ak = 0;   /* the secret boss: the game's own routine, in-super flag included */
     /* (a plain Ashura Senku with the bar full comes here too: it needs the whole routine, flash and sound included,
        or Akuma stays frozen in his stance; the bar is put back by akuma_bar_frame) */
     *(uint16_t *)(o + 0x212) = 8; o[0x1f5] = 0;
@@ -1054,6 +1075,7 @@ static void __cdecl h_super_start(REGS *r)
         return;
     }
     *(uint32_t *)(o + 0x11e) = 1;
+    if (ap >= 0) g_super_fired[ap] = 1;
     { static int n; if (n++ < 20) lg("super combo: started (fighter %d)", o[0x4f]); }
 }
 static void super_start_patch(void)
@@ -1080,12 +1102,12 @@ static void akuma_bar_patch(void)
     uint8_t *c = G(0x110000), *e = G(0x210000) - sizeof pat; int n = 0;
     for (uint8_t *q = c; q < e && n < 2; q++) {
         int ok = 1; for (unsigned i = 0; i < sizeof pat; i++) if ((i < 5 || i > 8) && q[i] != pat[i]) { ok = 0; break; }
-        if (ok) { memset(q + 3, 0x90, 6); n++; lg("akuma super bar: drawn for player %d (code %06x)", n, (unsigned)(q - c) + 0x110000); }
+        if (ok) { memcpy(g_bar_orig[n], q + 3, 6); g_bar_site[n] = q + 3; memset(q + 3, 0x90, 6); n++; lg("akuma super bar: drawn for player %d (code %06x)", n, (unsigned)(q - c) + 0x110000); }
     }
     g_akuma_bar = (n == 2 && g_pbase[0] && g_pbase[1]);
     if (g_akuma_bar) super_start_patch();
     shin_proj_patch();
-    restore_patch();
+    restore_patch(); akuma_sign_patch();
     fatal_log_patch();
     free_bad_patch();
     objfree_patch();
@@ -1104,15 +1126,15 @@ static void akuma_bar_frame(void)
     for (int p = 0; p < 2; p++) {
         uint32_t b = g_pbase[p];
         /* his Ashura Senku empties the bar (a leftover: Akuma had no bar in the arcade), so it is put back */
-        if (G8(b + 0x4f) == 0x10) g_akuma_seen[p] = g_frames;
+        if (G8(b + 0x4f) == 0x10 && HUMAN(p)) g_akuma_seen[p] = g_frames;
         int m0 = (int8_t)G8(b + 0x1f5), tele = 0;
-        if (G8(b + 0x4f) == 0x10 && m0 == 0 && prevm[p] > 0 && G8(b + 0xbc) && !g_rd_spent[p]) {
+        if (G8(b + 0x4f) == 0x10 && HUMAN(p) && m0 == 0 && prevm[p] > 0 && G8(b + 0xbc) && !g_rd_spent[p]) {
             G8(b + 0x1f5) = (uint8_t)prevm[p]; m0 = prevm[p]; tele = 1;
             lg("akuma super bar: player %d, the teleport emptied the bar, put back %d", p + 1, m0);
         }
         g_rd_spent[p] = 0;
         prevm[p] = m0;
-        int on = G8(b + 0x4f) == 0x10 && G8(b + 0xbc);
+        int on = G8(b + 0x4f) == 0x10 && HUMAN(p) && G8(b + 0xbc);
         if (on && !prev[p] && !g_rd_busy[p] && !tele) {   /* (the teleport gives nothing) */
             int id = G8(b + 0xb8), add = id == 1 ? 7 : id == 2 ? 2 : id == 3 ? 6 : 4;
             int m = (int8_t)G8(b + 0x1f5) + add; if (m > 0x30) m = 0x30;
@@ -1157,6 +1179,68 @@ static void cheats_frame(void)
     for (int p = 0; p < 2; p++)
         if (g_pbase[p] && (g_ch_fullbar & (1 << p)) && !g_rd_busy[p] && !g_rd_want[p]) G8(g_pbase[p] + 0x1f5) = 0x30;
 }
+/* The secret boss (an Akuma nobody chose): the HUD checks that skip his name and bar are put back while he is on */
+static void akuma_boss_frame(void)
+{
+    static int was[2] = { 0, 0 };
+    if (!V || !g_pbase[0] || !g_pbase[1]) return;
+    for (int i = 0; i < 2; i++) {   /* (one check for each player in the HUD, in the players' order) */
+        int boss = G8(g_pbase[i] + 0x4f) == 0x10 && !HUMAN(i);
+        if (!boss && was[i] && G8(g_pbase[i] + 0x4a) && !HUMAN(i)) boss = 1;   /* (his number reads 0 while the game moves him) */
+        if (boss == was[i]) continue;
+        was[i] = boss;
+        lg("akuma: player %d is %s", i + 1, boss ? "the computer's: name and super bar as in the original" : "not the computer's any more");
+        if (g_bar_site[i]) { if (boss) memcpy(g_bar_site[i], g_bar_orig[i], 6); else memset(g_bar_site[i], 0x90, 6); }
+        if (g_name_site[i]) { if (boss) memcpy(g_name_site[i], g_name_orig[i], 2); else memset(g_name_site[i], 0x90, 2); }
+    }
+}
+/* The secret fight. After the last VS screen, with one human player against M. Bison (0x146113 in 1.6), the game takes
+   a random number modulo (0x2c8bb2 + 2): on 0 Akuma comes in. That counter starts at 10, goes down one for each fight won
+   and up five for each continue, so without continues the chance is one in two (nothing to do with perfects or time).
+   F1 > Cheats can make it certain, and also bring the last fight forward: every other opponent is marked as beaten when
+   the map picks the next one (0x1520b0). */
+static void __cdecl h_map_pick(REGS *r)
+{
+    (void)r;
+    if (g_ak_fight != 2) return;
+    for (int i = 0; i < 11; i++) G16(0x21d042 + 2 * i) = 1;
+    lg("secret fight: straight to the last opponent");
+}
+static void encounter_frame(void)
+{
+    static int applied = -1, ok = -1; static uint8_t orig[6];
+    if (!V || !g_base) return;
+    uint8_t *q = (uint8_t *)G(0x146176), *m = (uint8_t *)G(0x1520b0);
+    if (ok < 0) {
+        ok = !strncmp(V->name, "1.6", 3) && q[0] == 0x0f && q[1] == 0x85 && m[0] == 0x66 && m[1] == 0xc7 && m[2] == 0x05;
+        if (getenv("SF2T_AKFIGHT")) g_ak_fight = atoi(getenv("SF2T_AKFIGHT"));
+        if (!ok) { lg("secret fight: not this version of the game"); return; }
+        DWORD old; VirtualProtect(q, 6, PAGE_EXECUTE_READWRITE, &old); memcpy(orig, q, 6);
+        uint8_t *t = g_thunks + g_nthunks++ * 32, *p = t;
+        *p++ = 0x60; *p++ = 0x9c; *p++ = 0x54;
+        *p++ = 0xe8; *(int32_t *)p = (int32_t)((uint8_t *)h_map_pick - (p + 4)); p += 4;
+        *p++ = 0x83; *p++ = 0xc4; *p++ = 0x04; *p++ = 0x9d; *p++ = 0x61;
+        memcpy(p, m, 9); p += 9;                  /* movw $0xf,(the last opponent) */
+        *p++ = 0xe9; *(int32_t *)p = (int32_t)((m + 9) - (p + 4)); p += 4;
+        VirtualProtect(m, 9, PAGE_EXECUTE_READWRITE, &old);
+        *(int32_t *)(m + 1) = (int32_t)(t - (m + 5)); m[0] = 0xe9;
+    }
+    if (!ok) return;
+    if (applied != (g_ak_fight != 0)) {
+        applied = g_ak_fight != 0;
+        if (applied) memset(q, 0x90, 6); else memcpy(q, orig, 6);
+        lg("secret fight: %s", applied ? "always" : "by chance, as in the original");
+    }
+    static uint32_t was; uint32_t e = G32(AK_ENCOUNTER);
+    {   /* test: SF2T_SHOTSPR=lo-hi saves the picture each time the computer's Akuma shows a new frame in that range */
+        static int lo = -2, hi, last, n; if (lo == -2) { const char *ev = getenv("SF2T_SHOTSPR"); lo = -1; if (ev) sscanf(ev, "%x-%x", &lo, &hi); }
+        if (lo >= 0 && n < 400) for (int p = 0; p < 2; p++) if (g_pbase[p] && e == 1 && G8(g_pbase[p] + 0x4f) == 0x10 && !HUMAN(p)) {
+            int f = G16(g_pbase[p] + 0x116); static LONG lf;
+            if (f >= lo && f <= hi && (f != last || g_frames - lf > 3)) { char nm[80]; sprintf(nm, "spr_%05ld_p%d_%02x_st%02x_x%d_y%d.bmp", (long)g_frames, p + 1, f, G8(g_pbase[p] + 0x10f), (int16_t)G16(g_pbase[p] + 0x70), (int16_t)G16(g_pbase[p] + 0x74)); save_bmp(nm); last = f; lf = g_frames; n++; }
+        }
+    }
+    if (e != was) { was = e; if (e == 1) lg("secret fight: Akuma is coming (counter %d)", (int16_t)G16(0x2c8bb2)); }
+}
 static void akuma_hud_patch(void)
 {
     cheats_find();
@@ -1168,7 +1252,7 @@ static void akuma_hud_patch(void)
     uint8_t *c = G(0x110000), *e = G(0x210000) - sizeof pat; int n = 0;
     for (uint8_t *q = c; q < e && n < 2; q++) {
         int ok = 1; for (unsigned i = 0; i < sizeof pat; i++) if (i != 4 && q[i] != pat[i]) { ok = 0; break; }
-        if (ok) { q[3] = 0x90; q[4] = 0x90; n++; lg("akuma name: shown for player %d (code %06x)", n, (unsigned)(q - c) + 0x110000); }
+        if (ok) { memcpy(g_name_orig[n], q + 3, 2); g_name_site[n] = q + 3; q[3] = 0x90; q[4] = 0x90; n++; lg("akuma name: shown for player %d (code %06x)", n, (unsigned)(q - c) + 0x110000); }
     }
     g_akuma_name_lifted = n == 2;
 }
@@ -1194,6 +1278,22 @@ static HANDLE WINAPI my_CreateFileA(LPCSTR n, DWORD a, DWORD s, LPSECURITY_ATTRI
     }
     HANDLE r = CreateFileA(m, a, s, sa, d, f, t);
     if (!g_credits && strstr(n, "credits.dat")) g_credits = 1;
+    {   /* test: SF2T_STAGEDUMP dumps the game data at each new stage (memdump_stage_<n>.bin); SF2T_STAGESET=addr:val
+           writes a byte at the first one (to start the arcade further on) */
+        static char last[32]; static int ns;
+        if (!_strnicmp(n, "levels\\", 7) && g_base) {
+            const char *e = strchr(n + 7, '\\'); size_t l = e ? (size_t)(e - n) : strlen(n);
+            if (l < sizeof last && (strlen(last) != l || _strnicmp(last, n, l))) {
+                memcpy(last, n, l); last[l] = 0; ns++;
+                if (getenv("SF2T_STAGEDUMP")) { char nm[64]; sprintf(nm, "memdump_stage_%02d.bin", ns); FILE *o = fopen(nm, "wb");
+                    if (o) { static uint8_t z[4096]; uint8_t *gp = V ? (uint8_t *)G(V->tick_counter & ~0xfffu) : NULL;   /* (the guarded page: zeros) */
+                             for (uint32_t a = 0x110000; a < 0x2f0000; a += 4096) { uint8_t *q = (uint8_t *)G(a); fwrite(q == gp ? z : q, 1, 4096, o); }
+                             fclose(o); } lg("stage %d: %s (dumped)", ns, last); }
+                const char *st = getenv("SF2T_STAGESET");
+                if (st && ns == 1) { unsigned a, v; while (st && sscanf(st, "%x:%x", &a, &v) == 2) { G8(a) = (uint8_t)v; lg("SF2T_STAGESET %06x = %02x", a, v); st = strchr(st, ','); if (st) st++; } }
+            }
+        }
+    }
     lg("CreateFile(\"%s\"%s%s, %s) -> %s", n, m != n ? " => " : "", m != n ? m : "", (a & GENERIC_WRITE) ? "W" : "R",
        r == INVALID_HANDLE_VALUE ? "NON TROVATO" : "ok");
     return r;

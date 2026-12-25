@@ -1,23 +1,24 @@
 /*
- * Akuma's box on the player select screen (F1 > Cheats > Akuma's box in the roster, ini akuma_casella).
+ * Akuma's box and the "?" (random) box on the player select screen and in VS CHALLENGE
+ * (F1 > Cheats > Akuma and "?" on the select screen, ini akuma_casella).
  *
- * The game already knows a 17th roster entry: its cursor table (32 bytes per character: big portrait, name and
- * flag pictures, the cursor position, then the character reached with each direction: +0x14 left, +0x16 right,
- * +0x18 up, +0x1a down) has an entry 16 for
- * Akuma, used when the secret code moves the cursor onto him. The loader gives that entry a place on the screen
- * (a box under the world map, above PLAYER SELECT) and points Up from the top row at it, so the game itself moves
- * the 1P/2P cursor there, shows Akuma's portrait and name and picks him. Down goes back to the column it came from.
+ * The game keeps a table with an entry for each of its 17 characters (32 bytes: big portrait, name and flag
+ * pictures, +0x10/+0x12 the cursor's position, then the character reached with each direction: +0x14 left, +0x16
+ * right, +0x18 up, +0x1a down), filled when a select screen opens: arcade (screen 1) and VS (screen 4) use the same
+ * table and the same code with other values. Entry 16 is Akuma, reached by the game only with the secret code.
  *
- * The box is painted into the select screen's background picture (playsele\world.pic) when the game opens it,
- * so the game's cursors are drawn over it as over any other box. Its art: mods\misc\mugs\akumug.pic (the health
- * bar portrait) if the user has one, otherwise a reduction of Akuma's big select portrait (the game's own black
- * silhouette, or the user's mods\playsele\akuma1.spr). Colours are taken from the roster's own palette range
- * (playsele\playbits.pal, entries 161-221), which stays the same during the whole screen.
+ * Akuma: the loader gives entry 16 a cell of the grid (right of M. Bison; in VS the free corner right of Guile) and
+ * points the neighbours at it, so the game itself moves the cursors there, shows him and picks him.
+ * "?" (left of Ken; in VS the corner left of Ryu): there is no 18th entry, so while a player is on it his cursor goes
+ * round the 16 fighters at random, a few times a second, and the entry of the one he is on is given the "?" cell's
+ * position and neighbours: the frame stays on the "?", the portraits spin, and a button takes the fighter of that moment.
+ *
+ * The two cells are painted into the grid pictures (playsele\mugs1.spr and mugs2.spr) when the game opens them. The
+ * "?" is the game's own (last cell of playsele\mugs3.pic); Akuma's art: mods\misc\mugs\akumug.pic (the health bar
+ * portrait) if the user has one, otherwise a reduction of his big select portrait (the game's own black silhouette,
+ * or the user's mods\playsele\akuma1.spr), in the roster's own palette range (playsele\playbits.pal, 161-221).
  * Included by loader.c after mod_file().
  */
-#define BOX_X 146                          /* top-left of the box border, game pixels (roster cells: 28 x 32) */
-#define BOX_Y 84
-
 /* ---- RNC ProPack method 1 (the game's packer), own implementation */
 typedef struct { const uint8_t *d; size_t n, p; uint64_t buf; int cnt; } RNCBITS;
 static uint32_t rnc_lw(RNCBITS *b, size_t q) { uint32_t v = 0; for (int i = 0; i < 4; i++) v |= (uint32_t)(q + i < b->n ? b->d[q + i] : 0) << (8 * i); return v; }
@@ -152,22 +153,11 @@ static int box_art(uint8_t rgb[30][26][3], uint8_t on[30][26])
     return 1;
 }
 
-/* playsele\world.pic with the box painted in, written once per session to a file of the loader's own */
-static char g_box_world[MAX_PATH];
-static const char *box_world(void)
+/* a 28 x 32 cell with Akuma's picture, in the grid's colours (211 is the cells' border) */
+static int box_cell(uint8_t cell[32][28], const uint8_t *pal)
 {
-    static int tried;
-    if (tried) return g_box_world[0] ? g_box_world : NULL;
-    tried = 1;
-    size_t n, pn;
-    uint8_t *pic = box_file("playsele\\world.pic", &n), *pal = box_file("playsele\\playbits.pal", &pn);
     uint8_t rgb[30][26][3], on[30][26];
-    if (!pic || n != 4 + 320 * 200 || !pal || pn < 768 || !box_art(rgb, on)) {
-        lg("akuma box: pictures not found, no box");
-        free(pic); free(pal); return NULL;
-    }
-    uint8_t *v = pic + 4;
-    /* the roster's colours: 161-221; 211 is the cells' border, 214 a dark fill for what the art leaves empty */
+    if (!box_art(rgb, on)) return 0;
     for (int y = 0; y < 32; y++) for (int x = 0; x < 28; x++) {
         uint8_t c = 211;
         if (y > 0 && y < 31 && x > 0 && x < 27) {
@@ -179,82 +169,182 @@ static const char *box_world(void)
                 if (d < best) { best = d; c = (uint8_t)i; }
             }
         }
-        v[(BOX_Y + y) * 320 + BOX_X + x] = c;
+        cell[y][x] = c;
     }
-    char dir[MAX_PATH]; DWORD k = GetTempPathA(MAX_PATH, dir);
-    if (!k || k > MAX_PATH - 32) strcpy(dir, ".\\");
-    snprintf(g_box_world, MAX_PATH, "%sssf2t_world.pic", dir);
-    FILE *f = fopen(g_box_world, "wb");
-    if (!f || fwrite(pic, 1, n, f) != n) { g_box_world[0] = 0; lg("akuma box: cannot write %s", g_box_world); }
-    else lg("akuma box: select background with the box -> %s", g_box_world);
-    if (f) fclose(f);
-    free(pic); free(pal);
-    return g_box_world[0] ? g_box_world : NULL;
+    return 1;
 }
-/* my_CreateFileA: the select background, with the box when it is on */
+/* the game's sprites: width, height, then for each row runs of "skip n" (1-127) and "n pixels" (0x80 | n), 0 = end of row */
+static int16_t *spr_read(const char *name, int *w, int *h)
+{
+    size_t n, q = 4; uint8_t *s = box_file(name, &n);
+    if (!s || n < 4) { free(s); return NULL; }
+    *w = s[0] | s[1] << 8; *h = s[2] | s[3] << 8;
+    int16_t *im = *w > 0 && *h > 0 && *w <= 320 && *h <= 200 ? malloc(sizeof(int16_t) * *w * *h) : NULL;
+    if (!im) { free(s); return NULL; }
+    for (int i = 0; i < *w * *h; i++) im[i] = -1;
+    for (int x = 0, y = 0; y < *h && q < n;) {
+        uint8_t c = s[q++];
+        if (!c) { y++; x = 0; }
+        else if (c & 0x80) { for (int i = 0; i < (c & 0x7f) && q < n; i++, x++, q++) if (x < *w) im[y * *w + x] = s[q]; }
+        else x += c;
+    }
+    free(s); return im;
+}
+static int spr_write(const char *path, const int16_t *im, int w, int h)
+{
+    FILE *f = fopen(path, "wb"); if (!f) return 0;
+    fputc(w & 255, f); fputc(w >> 8, f); fputc(h & 255, f); fputc(h >> 8, f);
+    for (int y = 0; y < h; y++) {
+        const int16_t *r = im + y * w; int x = 0;
+        while (x < w) {
+            int e = x, on = r[x] >= 0;
+            while (e < w && (r[e] >= 0) == on && e - x < 127) e++;
+            if (!on) fputc(e - x, f);   /* (to the end of the row too: the game counts on it) */
+            else { fputc(0x80 | (e - x), f); for (int i = x; i < e; i++) fputc(r[i], f); }
+            x = e;
+        }
+        fputc(0, f);
+    }
+    int ok = !ferror(f); fclose(f); return ok;
+}
+/* the grid picture k (0 = arcade, 1 = VS) with the two cells added, made once per session into a file of the loader's own */
+static const char *box_grid(int k)
+{
+    static char path[2][MAX_PATH]; static int tried[2];
+    if (tried[k]) return path[k][0] ? path[k] : NULL;
+    tried[k] = 1;
+    size_t pn, mn; int w = 0, h = 0;
+    uint8_t *pal = box_file("playsele\\playbits.pal", &pn), *m3 = box_file("playsele\\mugs3.pic", &mn), ak[32][28];
+    int16_t *im = spr_read(k ? "playsele\\mugs2.spr" : "playsele\\mugs1.spr", &w, &h), *o = NULL;
+    int ok = pal && pn >= 768 && m3 && mn >= 4 + 460 * 32 && (m3[0] | m3[1] << 8) == 460 && im && w == (k ? 320 : 220) && h == (k ? 200 : 63) && box_cell(ak, pal);
+    if (ok) {
+        /* arcade: the grid (8 x 2 cells of 27 x 31) gets a column on each side; VS: the 1P and 2P labels at the sides of the
+           first row (the cursors say it already) make room for the cells */
+        int nw = k ? 320 : 272, dx = k ? 0 : 27, qx = k ? 79 : 0, ax = k ? 214 : 243, cy = k ? 28 : 31;
+        o = malloc(sizeof(int16_t) * nw * h);
+        for (int i = 0; i < nw * h; i++) o[i] = -1;
+        for (int y = 0; y < h; y++) for (int x = 0; x < w && x + dx < nw; x++) if (im[y * w + x] >= 0) o[y * nw + x + dx] = im[y * w + x];
+        if (k) for (int y = 44; y < 60; y++) { for (int x = 78; x < 106; x++) if (y < 59) o[y * nw + x] = -1; for (int x = 215; x < 244; x++) if (y < 59) o[y * nw + x] = -1; }
+        for (int y = 0; y < 32 && cy + y < h; y++) for (int x = 0; x < 28; x++) {
+            o[(cy + y) * nw + qx + x] = m3[4 + y * 460 + 432 + x];
+            o[(cy + y) * nw + ax + x] = ak[y][x];
+        }
+        char dir[MAX_PATH]; DWORD n = GetTempPathA(MAX_PATH, dir);
+        if (!n || n > MAX_PATH - 32) strcpy(dir, ".\\");
+        snprintf(path[k], MAX_PATH, "%sssf2t_mugs%d.spr", dir, k + 1);
+        if (!spr_write(path[k], o, nw, h)) path[k][0] = 0;
+    }
+    lg("akuma box: %s grid with the two cells -> %s", k ? "VS" : "arcade", path[k][0] ? path[k] : "not made");
+    free(pal); free(m3); free(im); free(o);
+    return path[k][0] ? path[k] : NULL;
+}
+
+/* ---- the table (1.6). g_box_on: the grid the game loaded has the cells (the option counts from the next screen) */
+#define BOX_TAB 0x2c9040
+#define BOX_SCREEN 0x2c903c                /* 1 arcade select, 2 arcade map, 4 VS */
+#define BOX_VS 0x21d060                    /* the game's own values for VS: 17 words each of x, y, left, right, up, down */
+#define BOX_AR 0x21d12c                    /* arcade: left, right, up and down (positions are computed) */
+static int g_box_on[2], g_rnd[2], g_sel_btn[2];          /* g_rnd: player n is on the "?"; g_sel_btn: the last button he pressed, 0-5 */
+static int box_16(void) { return V && !strncmp(V->name, "1.6", 3); }
+static void box_byte(uint32_t a, uint8_t v)
+{
+    if (G8(a) == v) return;
+    DWORD old; VirtualProtect(G(a), 1, PAGE_EXECUTE_READWRITE, &old); G8(a) = v; FlushInstructionCache(GetCurrentProcess(), G(a), 1);
+}
+/* my_CreateFileA: the grid pictures, with the cells when the option is on */
 static const char *box_redirect(const char *n)
 {
-    if (!g_akuma_box || !n || _stricmp(n, "playsele\\world.pic")) return n;
-    const char *w = box_world();
+    int k = !n ? -1 : !_stricmp(n, "playsele\\mugs1.spr") ? 0 : !_stricmp(n, "playsele\\mugs2.spr") ? 1 : -1;
+    if (k < 0 || !box_16()) return n;
+    const char *w = g_akuma_box ? box_grid(k) : NULL;
+    g_box_on[k] = w != NULL;
+    if (!k && G8(0x152480) == 0x6a) {   /* arcade (all "push" of a constant): the grid's x, and the flags and countries a little higher */
+        static const uint32_t flag[2] = { 0x1515b9, 0x1519b2 }, text[2] = { 0x1515dd, 0x1519d3 };
+        box_byte(0x152481, w ? 0x33 - 27 : 0x33);
+        for (int p = 0; p < 2; p++) {
+            if (G8(flag[p]) == 0x68) box_byte(flag[p] + 1, w ? 0x94 - 3 : 0x94);
+            if (G8(text[p]) == 0x68) box_byte(text[p] + 1, w ? 0xa4 - 5 : 0xa4);
+        }
+    }
     return w ? w : n;
 }
 
-/* ---- the cursor table */
-static uint32_t g_box_tab;                 /* orig address of entry 0, 0 = not found */
-static int16_t g_box_saved[8], g_box_saved16[6];
-static void box_find(void)
+static uint32_t box_rand(void)
 {
-    /* the neighbour words of the 16 entries: left, right, then the other row twice (top row 0-7, bottom row 8-15) */
-    uint8_t *c = G(0x200000), *e = G(0x2f0000) - 32 * 17;
-    /* (the page of the game's IRQ counters is armed as PAGE_GUARD by the loader now and then: touching it from
-       this thread disarms it or faults, so the scan steps over it) */
-    uint8_t *gp = G(V->tick_counter & ~0xfffu);
-    for (uint8_t *q = c; q < e; q += 2) {
-        if (q + 32 * 17 > gp && q < gp + 0x1000) { q = gp + 0x1000 - 2; continue; }
-        int ok = 1;
-        for (int i = 0; i < 16 && ok; i++) {
-            const int16_t *nb = (const int16_t *)(q + i * 32 + 0x14);
-            int row = i / 8, col = i % 8;
-            if (nb[0] != row * 8 + (col + 7) % 8 || nb[1] != row * 8 + (col + 1) % 8 || nb[2] != (i ^ 8) || nb[3] != (i ^ 8)) ok = 0;
-        }
-        if (ok) { g_box_tab = (uint32_t)(q - c) + 0x200000; break; }
-    }
-    { static int nl; if (g_box_tab || !nl++) lg("akuma box: cursor table %s %06x", g_box_tab ? "at" : "not found yet", g_box_tab); }
-    if (!g_box_tab) return;
-    for (int i = 0; i < 8; i++) g_box_saved[i] = (int16_t)G16(g_box_tab + i * 32 + 0x18);
-    for (int i = 0; i < 6; i++) g_box_saved16[i] = (int16_t)G16(g_box_tab + 16 * 32 + 0x10 + 2 * i);
+    static uint32_t s; if (!s) s = GetTickCount() * 2654435761u | 1;
+    s ^= s << 13; s ^= s >> 17; s ^= s << 5; return s >> 3;
 }
-/* once per tick, UI thread: the table follows the option; Down from the box returns to the column it came from */
-static void box_frame(void)
+/* Game thread (frame_ready), between two frames of the select screens. */
+static void box_tick(void)
 {
-    if (!V) return;
-    if (!g_box_tab) {   /* the table is filled when the game sets up its screens: looked for again now and then */
-        static int wait; if (++wait < 70) return;
-        wait = 0; box_find(); if (!g_box_tab) return;
+    static uint32_t prevc[2] = { 99, 99 }, next, spin[2], wait[2];
+    if (!box_16()) return;
+    int scr = G16(BOX_SCREEN), vs = scr == 4;
+    if ((scr != 1 && !vs) || !g_box_on[vs]) { g_rnd[0] = g_rnd[1] = 0; return; }
+    /* what the table should say: x, y, left, right, up, down; 17 = the "?" (the direction towards it) */
+    int16_t t[18][6];
+    for (int i = 0; i < 17; i++) for (int k = 0; k < 6; k++)
+        t[i][k] = vs ? (int16_t)(G16(BOX_VS + k * 34 + i * 2) + (k == 0 ? 0x4f : k == 1 ? 0x1c : 0))
+                     : k == 0 ? 50 + 27 * (i % 8) : k == 1 ? 137 + 31 * (i / 8) : (int16_t)G16(BOX_AR + (k > 4 ? 2 : k - 2) * 34 + i * 2);
+    int16_t cells[2][2][6] = {   /* "?", Akuma */
+        { { 23, 168, 16, 8, 0, 0 }, { 266, 168, 15, 17, 7, 7 } },
+        { { 78, 28, 16, 0, 14, 6 }, { 213, 28, 3, 17, 15, 7 } } };
+    memcpy(t[17], cells[vs][0], 12); memcpy(t[16], cells[vs][1], 12);
+    if (vs) { t[0][2] = 17; t[3][3] = 16; t[6][4] = 17; t[7][4] = 16; t[14][5] = 17; t[15][5] = 16; }
+    else { t[8][2] = 17; t[15][3] = 16; }
+
+    static uint32_t was[2];
+    for (int p = 0; p < 2 && g_pbase[p]; p++) {   /* the fighter's input word: Jab 0x10, Strong 0x20, Fierce 0x40, kicks 0x100-0x400; two together count as Jab, as in the game */
+        int b = G16(g_pbase[p] + 0x64) & 0x770;
+        if (b && was[p] == 4) {
+            g_sel_btn[p] = 0;
+            for (int k = 0; k < 6; k++) if (b == (k < 3 ? 0x10 << k : 0x100 << (k - 3))) g_sel_btn[p] = k;
+        }
+        was[p] = G32(V->select_cursor + 0x10 + 4 * p);
     }
-    static int applied = -1; static uint32_t prevc[2] = { 99, 99 };
-    uint32_t e16 = g_box_tab + 16 * 32;
-    if (applied != g_akuma_box) {
-        applied = g_akuma_box;
-        for (int i = 0; i < 8; i++) G16(g_box_tab + i * 32 + 0x18) = (uint16_t)(g_akuma_box ? 16 : g_box_saved[i]);   /* Up */
-        if (g_akuma_box) {
-            G16(e16 + 0x10) = BOX_X - 1; G16(e16 + 0x12) = BOX_Y;   /* (the cursor sits one pixel left of the border) */
-            G16(e16 + 0x14) = 16; G16(e16 + 0x16) = 16; G16(e16 + 0x18) = 16; G16(e16 + 0x1a) = 3;   /* Down: see below */
-        } else for (int i = 0; i < 6; i++) G16(e16 + 0x10 + 2 * i) = (uint16_t)g_box_saved16[i];
-        lg("akuma box: %s", g_akuma_box ? "on" : "off");
-    }
-    if (!g_akuma_box) return;
+    int nokey = GetTickCount() - g_last_key_ms > 1500 && G32(AK_ENCOUNTER) != 1;
     for (int p = 0; p < 2; p++) {
-        uint32_t c = G32(V->select_cursor + 4 * p);
-        if (c == 16 && prevc[p] < 16 && GetTickCount() - g_last_key_ms > 1500) {
-            /* nobody pressed anything: the attract demo's computer moved Up into the box. Akuma is secret and has
-               no stage of his own (the game would stop with "Unable to Open File"): back where it came from */
-            G32(V->select_cursor + 4 * p) = prevc[p];
-            static int nd; if (nd++ < 10) lg("akuma box: player %d, the demo moved into the box: back to %u", p + 1, prevc[p]);
+        uint32_t cp = V->select_cursor + 4 * p, c = G32(cp), pc = prevc[p];
+        int choosing = G32(V->select_cursor + 0x10 + 4 * p) == 4;
+        if (!choosing || c > 16) { if (g_rnd[p] && c <= 16) lg("random: player %d gets fighter %u", p + 1, c); g_rnd[p] = 0; prevc[p] = c; continue; }
+        int in = 0;
+        if (g_rnd[p] && c != spin[p]) g_rnd[p] = 0;   /* the game moved him off the "?" */
+        else if (!g_rnd[p] && c != pc && pc <= 16 && c == next)
+            for (int d = 2; d < 6; d++) if (t[pc][d] == 17) { g_rnd[p] = in = 1; spin[p] = c; wait[p] = 0; }
+        if (nokey && pc < 16 && (c == 16 || in)) {
+            /* nobody pressed anything: the attract demo's computer moved into a box. Akuma is secret and has no stage
+               of his own (the game would stop with "Unable to Open File"): back where it came from */
+            G32(cp) = pc; g_rnd[p] = 0;
+            static int nd; if (nd++ < 10) lg("akuma box: player %d, the demo moved into the box: back to %u", p + 1, pc);
             continue;
         }
-        if (c == 16 && prevc[p] < 8) G16(e16 + 0x1a) = (uint16_t)prevc[p];
-        if (c != prevc[p] && (c == 16 || prevc[p] == 16)) { static int nl; if (nl++ < 40) lg("akuma box: player %d cursor %u -> %u", p + 1, prevc[p], c); }
+        if (g_rnd[p]) {
+            uint32_t oc = G32(V->select_cursor + 4 * (p ^ 1));
+            if (++wait[p] >= 5 || c == oc) {
+                uint32_t r; do r = box_rand() % 16; while (r == c || r == oc);
+                wait[p] = 0; spin[p] = c = r; G32(cp) = r;
+            }
+        }
+        if (c != pc && (c == 16 || pc == 16)) { static int nl; if (nl++ < 40) lg("akuma box: player %d cursor %u -> %u", p + 1, pc, c); }
         prevc[p] = c;
+    }
+    /* only while somebody is choosing, and once more after the last choice: the HANDICAP screen after VS puts its flags'
+       positions in this same table, and moves from stage to stage with its directions: the game's own by then
+       (Akuma has no stage) */
+    static int busy; int now = G32(V->select_cursor + 0x10) == 4 || G32(V->select_cursor + 0x14) == 4;
+    if (!now && !busy) return;
+    busy = now;
+    if (!now) for (int i = 0; i < 16; i++) for (int k = 2; k < 6; k++)
+        t[i][k] = (int16_t)(vs ? G16(BOX_VS + k * 34 + i * 2) : G16(BOX_AR + (k > 4 ? 2 : k - 2) * 34 + i * 2));
+    /* the fighter that a move to the "?" lands on first: one that no neighbour of the "?" reaches with another direction */
+    do next = box_rand() % 16; while (next == G32(V->select_cursor) || next == G32(V->select_cursor + 4)
+        || (vs ? next == 0 || next == 1 || next == 3 || next == 4 || next == 6 || next == 8 || next == 14 || next == 2 || next == 7
+               : next == 8 || next == 9 || next == 0 || next == 15 || next == 7));
+    for (int i = 0; i < 17; i++) {
+        const int16_t *e = (g_rnd[0] && spin[0] == (uint32_t)i) || (g_rnd[1] && spin[1] == (uint32_t)i) ? t[17] : t[i];
+        for (int k = 0; k < 6; k++) {
+            uint16_t v = (uint16_t)(k > 1 && e[k] == 17 ? (int)next : e[k]);
+            if (G16(BOX_TAB + i * 32 + 0x10 + 2 * k) != v) G16(BOX_TAB + i * 32 + 0x10 + 2 * k) = v;
+        }
     }
 }

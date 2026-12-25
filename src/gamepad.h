@@ -41,6 +41,7 @@ static uint32_t g_padbtn[2][6] = {
 };
 static const uint32_t g_padbtn_def[6] = { XB_X, XB_Y, XB_RB, XB_A, XB_B, XB_RT };
 static const uint32_t g_dirmask[4] = { XB_UP, XB_DOWN, XB_LEFT, XB_RIGHT };
+static uint32_t g_superbtn[2];               /* the button that does the Super Combo on its own (0 = none) */
 static uint32_t slot_mask(int player, int slot) { return slot < 4 ? g_dirmask[slot] : g_padbtn[player][slot - 4]; }
 
 static int g_menu_capture = -1;
@@ -112,9 +113,12 @@ static uint32_t pad_macros(int player, uint32_t now)
     uint32_t out = now;
     static int both_prev[2];
     int both = g_super_hotkey && (now & XB_LB) && (now & XB_LT) && !(used & (XB_LB | XB_LT));
+    if (g_superbtn[player] && (now & g_superbtn[player])) {   /* its own button (F1 > Controls) */
+        both = 1; out &= ~g_superbtn[player];
+    }
     if (both && !both_prev[player]) g_rd_macro[player] = 1;
     both_prev[player] = both;
-    if (both) return out & ~(XB_LB | XB_LT);
+    if (both) return g_superbtn[player] && (now & g_superbtn[player]) ? out : out & ~(XB_LB | XB_LT);
     if ((now & XB_LB) && !(used & XB_LB)) out |= shoulder_hits(player, g_shoulder[player][0]);
     if ((now & XB_LT) && !(used & XB_LT)) out |= shoulder_hits(player, g_shoulder[player][1]);
     return out;
@@ -122,6 +126,11 @@ static uint32_t pad_macros(int player, uint32_t now)
 static void pad_apply(int player, uint32_t now)
 {
     now = pad_macros(player, now);
+    /* while the loader types a command for him, what he holds on the pad must not get in it (a held direction broke
+       the motion, and the Super Combo often did not come out) */
+    static int was_macro[2];
+    if (g_macro_on[player]) { was_macro[player] = 1; return; }
+    if (was_macro[player]) { was_macro[player] = 0; g_pad_prev[player] &= XB_START | XB_BACK; }   /* what he still holds is sent again */
     uint32_t prev = g_pad_prev[player], diff = now ^ prev;
     if (!diff) return;
     static int nlog;
@@ -305,8 +314,28 @@ static void pad_poll(void)
             e = (*q == ',') ? q + 1 : q;
         }
     }
+    {   /* test: SF2T_FAKEPAD2, the same for player 2 */
+        static const char *e2; static int on = -1; static uint32_t cur2;
+        if (on < 0) { e2 = getenv("SF2T_FAKEPAD2"); on = e2 != NULL; }
+        if (on) {
+            long f; unsigned b;
+            while (e2 && sscanf(e2, "%ld:%x", &f, &b) == 2 && g_frames >= f) { cur2 = b; e2 = strchr(e2, ','); if (e2) e2++; }
+            pad_route(1, cur2);
+        }
+    }
     if (fk_n > 0) {
         while (fk_i < fk_n && g_frames >= fk_f[fk_i]) { fk_cur = fk_b[fk_i++]; lg("FAKEPAD frame %ld: 0x%x", (long)g_frames, fk_cur); }
+        static long aj = -2; if (aj == -2) { const char *e = getenv("SF2T_AUTOJAB"); aj = e ? atol(e) : -1; }
+        if (aj >= 0 && g_frames >= aj && fk_i >= fk_n && getenv("SF2T_AUTORND")) {   /* test: random directions and buttons */
+            static uint32_t rb, seed = 12345; static long nx; static const uint32_t dirs[8] = { 0, 4, 8, 8, 4, 2, 9, 5 }, bt[6] = { 0x4000, 0x8000, 0x200, 0x1000, 0x2000, 0x20000 };
+            if (g_frames >= nx) { seed = seed * 1103515245u + 12345; uint32_t r = seed >> 16; nx = g_frames + 6 + (r & 15); rb = dirs[(r >> 4) & 7] | ((r & 0x300) ? 0 : bt[(r >> 10) % 6]); }
+            if (atoi(getenv("SF2T_AUTORND")) == 2) {   /* fireballs, towards the opponent */
+                int c = (int)(g_frames % 110), right = g_pbase[0] && (int16_t)G16(g_pbase[0] + 0x70) < (int16_t)G16(g_pbase[1] + 0x70); uint32_t f = right ? 8 : 4;
+                rb = c < 5 ? 2 : c < 10 ? 2 | f : c < 14 ? f : c < 20 ? f | 0x4000 : 0;
+            }
+            pad_route(0, rb); return;
+        }
+        if (aj >= 0 && g_frames >= aj && fk_i >= fk_n) { pad_route(0, (g_frames % 12) < 5 ? 0x4000 : 0); return; }   /* test: jab forever */
         pad_route(0, fk_cur);
         return;
     }

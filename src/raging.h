@@ -168,8 +168,14 @@ static int rd_key(int p, int slot)
     int sc = code_to_scan(code);
     return sc && g_scan_down[sc & 0x1ff];
 }
+/* Only what changes is sent: the game takes the keyboard one byte at a time, and releasing all ten keys at every step
+   filled the queue, so parts of the motion were lost (down-forward most of all) and Super Combos did not come out. */
+static uint8_t g_rd_down[2][10];
+static void rd_sync(int p) { for (int s = 0; s < 10; s++) g_rd_down[p][s] = rd_key(p, s) != 0; }   /* a command starts: what is held now */
 static void rd_press(int p, int slot, int down)
 {
+    if (g_rd_down[p][slot] == (down != 0)) return;
+    g_rd_down[p][slot] = down != 0;
     uint8_t code = G8((p ? V->keys_p2 : V->keys_p1) + slot);
     send_scan(code_to_scan(code), down);
 }
@@ -215,7 +221,7 @@ static void raging_frame(int ticks)
     for (int t = 0; t < ticks; t++) rd_countdown();   /* (the loop can be slower than the ticks: none is lost) */
     for (int p = 0; p < 2; p++) {
         uint32_t me = g_pbase[p], op = g_pbase[p ^ 1];
-        if (G8(me + 0x4f) != 0x10) { step[p] = 0; continue; }
+        if (G8(me + 0x4f) != 0x10 || !HUMAN(p)) { step[p] = 0; if (inj[p]) { inj[p] = 0; g_macro_on[p] = 0; } continue; }
         int fwd = (int16_t)G16(me + RD_X) < (int16_t)G16(op + RD_X) ? 3 : 2;   /* slot 3 = right, 2 = left */
 
         /* pressing the Ashura Senku keys for him: forward, down, down-forward + the three punches */
@@ -235,6 +241,8 @@ static void raging_frame(int ticks)
             }
         }
         if (inj[p]) {
+            if (!g_macro_on[p]) rd_sync(p);
+            g_macro_on[p] = 1;
             int t = 20 - inj[p]--;
             int f = fwd_slot[p];
             if (t == 0) { for (int s = 0; s < 10; s++) rd_press(p, s, 0); rd_press(p, f, 1); }
@@ -245,6 +253,7 @@ static void raging_frame(int ticks)
             /* typed by hand, the command ends on HP, so he is still throwing that punch and the game ignores the
                teleport keys: press them again until the glide starts (about a second at most) */
             if (!inj[p] && !glided[p] && tries[p] < 6) { inj[p] = 20; tries[p]++; }
+            if (!inj[p]) g_macro_on[p] = 0;
             if (!inj[p] && !glided[p] && tries[p] >= 6) { watch[p] = 0; lg("raging demon: player %d, the glide never started (bar kept)", p + 1); }
             continue;
         }
@@ -281,7 +290,7 @@ static void raging_frame(int ticks)
             else if (edge & 1) { step[p] = 1; timer[p] = 0; }
             else step[p] = 0;
         }
-        if (g_rd_macro[p]) { g_rd_macro[p] = 0; step[p] = 5; lg("raging demon: player %d LB+LT", p + 1); }
+        if (g_rd_macro[p]) { g_rd_macro[p] = 0; step[p] = 5; lg("raging demon: player %d hotkey", p + 1); }
         if (step[p] == 5) {
             step[p] = 0;
             if ((int8_t)G8(me + 0x1f5) < 0x30) { lg("raging demon: player %d command, bar not full", p + 1); continue; }

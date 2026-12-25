@@ -167,8 +167,12 @@ static int g_akuma_name_lifted;            /* the health bar shows a name pictur
 static const char *names_redirect(const char *n)
 {
     if (!n) return n;
-    int shin = g_shin[0] || g_shin[1];
     if (!_stricmp(n, "misc\\akunam.spr")) {
+        /* asked once for each Akuma, player 1's first */
+        static int second; int ak[2], p;
+        for (int k = 0; k < 2; k++) ak[k] = g_pbase[k] && G8(g_pbase[k] + 0x4f) == 0x10;
+        if (ak[0] && ak[1]) { p = second; second ^= 1; } else { p = ak[1]; second = 0; }
+        int shin = g_shin[p] && (g_human[p] || HUMAN(p));
         char mb[MAX_PATH]; int own = mod_file(n, mb) == mb;
         const char *r = NULL;
         if (g_jp_names) r = shin ? name_file("Shin Gouki", 0, "shingouki") : name_file("Gouki", 0, "gouki");

@@ -1,5 +1,22 @@
 # Changelog
 
+## v1.4.8
+
+* **One-button Super Combo**: F1 > Controls has a "Super Combo (one button)" row for each player; any pad button. With the bar full the loader marks the fighter's own Super Combo motion as done and presses the button, so nothing has to be typed or charged. LB + LT now works the same way. (Before, the motion was typed through the keyboard queue, which lost parts of it.) Game 1.6; Akuma's is still the Raging Demon.
+* **The game's secret fight with Akuma** (he takes M. Bison's place in the last fight) is left as in the original: his entrance, name, super bar and colours. The loader took him for a player's Akuma, and the guard for the demo could undo his entrance.
+* **F1 > Cheats > Secret fight with Akuma**: by chance (the game's own rule), always, or now (the next fight). The rule, read from the code: with one player against M. Bison the chance is 1 in (counter + 2); the counter starts at 10, drops by one for each win and rises by five for each continue, so it is 1 in 2 without continues. Perfects, score and time do not count.
+* **Fix, a bug of the original game: the computer's Akuma no longer jumps backwards during his special moves.** Facing left, his Shoryuken shot him back to the edge of the screen: the function that moves him lost the sign of the speed, so 8 pixels forward became 248 backwards. The player's Akuma never had it.
+* **Fix, another bug of the original game: the computer's Akuma no longer stays stuck in his falling pose** after an air fireball thrown almost on the ground, with no speed and no gravity left: he lands at once.
+* **Akuma's box joins the grid, in VS CHALLENGE too**: right of M. Bison on the arcade select screen, in the free corner right of Guile in VS. No more button combination needed to play him there.
+* **"?" box**: left of Ken (in VS, left of Ryu). The portraits spin; any button takes one of the 16 fighters at random.
+* **Akuma has six colours and Shin Akuma six more**, picked with the button like everybody else's: black, light grey, red, green, blue, brown; purple, gold, red, teal, white, black. With the same Akuma in the same colour on both sides, player 2 gets the next one.
+* **Fix: with Akuma as player 2 his name was drawn over player 1's**, and with one Akuma and one Shin Akuma both names said Shin.
+* **Fix: the stage music stopped after about a minute with General MIDI and FM** (57 seconds in M. Bison's stage). When a piece's last note ended a moment before its repeat mark, the loader took the piece for finished; it now repeats from the right point.
+* **Fix: LB + LT (Super Combo)** no longer loses part of the motion (see the one-button Super Combo).
+* README: the bugs of the original 1995 game that the loader fixes, in one list.
+
+Huge thanks to the tester **[Tarakiboyz2079](https://www.reddit.com/user/Tarakiboyz2079/)** (Reddit) for the reports on the secret fight and the MIDI music, and for the logs.
+
 ## v1.4.7
 
 * **Custom Akuma portrait from a plain picture** (an opaque picture's flat or checkered key background, e.g. magenta, becomes transparent; the face gets the frame and blue of the game's own): `mods\akuma_portrait.png` becomes his big select-screen portrait (fitted into 128 × 112, reduced to the 28 colours his palette has free) and `mods\akuma_mug.png` the face under the health bar and in his roster box (cut from the portrait when missing). Also `.jpg`, `.bmp`, `.gif`.

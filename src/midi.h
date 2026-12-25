@@ -195,12 +195,15 @@ static void seq_run(double to)
             int p = 0; while (p < g_song.n && g_song.ev[p].tick < g_song.loop0) p++;
             g_song.pos = p;
             to -= g_song.loop1 - g_song.loop0;
+            static int nl; if (nl++ < 40) lg("MIDI: %s repeats", g_song.name);
             continue;
         }
         while (g_song.pos < g_song.n && g_song.ev[g_song.pos].tick <= to) {
             MEV *e = &g_song.ev[g_song.pos++]; mus_event(e->st, e->d1, e->d2);
         }
-        if (g_song.pos >= g_song.n) { g_song.playing = 0; mus_all_off(); lg("MIDI: end of %s", g_song.name); }
+        if (g_song.pos >= g_song.n && !g_song.has_loop) {   /* (with the markers the last note may end before the second one: just wait for it) */
+            g_song.playing = 0; mus_all_off(); lg("MIDI: end of %s", g_song.name);
+        }
         break;
     }
     g_song.t = to;

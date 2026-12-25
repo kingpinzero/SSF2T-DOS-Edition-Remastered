@@ -3,7 +3,9 @@
  * held (Tab on the keyboard) while pressing any button. He wears the Alpha series' purple gi and hits harder.
  * Included by loader.c after roster.h.
  */
-static int g_shin[2];               /* player n is Shin Akuma (set when the selection is confirmed) */
+static int g_shin[2];
+static int g_ak_btn[2];                       /* the button Akuma was chosen with (0-5: Jab, Strong, Fierce, Short, Forward, Roundhouse) */
+static int akuma_colour(int p), akuma_colour_ours(int p);               /* player n is Shin Akuma (set when the selection is confirmed) */
 #define SHIN_DAMAGE 125             /* % of the damage he deals */
 
 /* ---- the selection: the game's per-player select state (4 = choosing, 8 = chosen; the word after the two
@@ -11,26 +13,34 @@ static int g_shin[2];               /* player n is Shin Akuma (set when the sele
 static void shin_select(void)
 {
     if (!V || !g_base) return;
-    static uint32_t prevmode[2];
+    static uint32_t prevmode[2], prevcur[2];
     int tab = GetForegroundWindow() == g_hwnd && (GetAsyncKeyState(VK_TAB) & 0x8000);
     for (int p = 0; p < 2; p++) {
         uint32_t mode = G32(V->select_cursor + 0x10 + 4 * p), cur = G32(V->select_cursor + 4 * p);
         if (mode != prevmode[p]) { static int nl; if (nl++ < 30) lg("shin akuma: player %d select state %u -> %u (cursor %u, back %d)", p + 1, prevmode[p], mode, cur, g_akuma_hold[p] || tab); }
         if (mode == 8 && prevmode[p] == 4) {
+            if (!g_human[p]) lg("akuma: player %d chose at the select screen", p + 1);
+            {   /* test: SF2T_SELSET=addr:word,... written when a player confirms (e.g. the arcade order 21d02a) */
+                const char *st = getenv("SF2T_SELSET"); unsigned a, v;
+                while (st && sscanf(st, "%x:%x", &a, &v) == 2) { G16(a) = (uint16_t)v; lg("SF2T_SELSET %06x = %04x", a, v); st = strchr(st, ','); if (st) st++; }
+            }
+            g_human[p] = 1;
             int shin = cur == 16 && g_akuma_box && (g_akuma_hold[p] || tab);
             if (shin != g_shin[p] || shin) lg("shin akuma: player %d %s", p + 1, shin ? "chose Shin Akuma" : "chose a fighter");
             g_shin[p] = shin;
+            /* (chosen with the secret code the cursor was not on him before: his own colours) */
+            g_ak_btn[p] = cur == 16 && prevcur[p] == 16 ? g_sel_btn[p] : 0;
+            if (cur == 16) lg("akuma: player %d chose him with button %d", p + 1, g_ak_btn[p]);
         }
-        /* Akuma has one set of colours: the other buttons pick an alternative colour that he does not have (and
-           the presses after a choice can make it a "Super" one, 8 or 9), and the VS portrait and his palette come
-           out garbled, then the game crashes. The game keeps the choice in its colour word (V->colour, P2 = +2),
-           copies it into the fighter (+0x55) when the fight starts: both are kept at Jab's, 0, while he is chosen. */
+        /* The big portraits have one set of colours for Akuma: with another button's the VS portrait comes out garbled
+           (and the presses after a choice can make it a "Super" one, 8 or 9), then the game crashes. So the game's
+           colour word (V->colour, P2 = +2; copied into the fighter, +0x55, when the fight starts) is kept at Jab's, 0,
+           and the loader gives the fighter the colours of his button itself (akuma_colour). */
         if (mode == 8 && cur == 16 && V->colour && G16(V->colour + 2 * p)) {
-            static int nl2; if (nl2++ < 10) lg("akuma: player %d colour %d -> 0 (Akuma has only one)", p + 1, G16(V->colour + 2 * p));
             G16(V->colour + 2 * p) = 0;
         }
-        if (mode == 8 && cur == 16 && g_pbase[p] && G8(g_pbase[p] + 0x55)) G8(g_pbase[p] + 0x55) = 0;
-        prevmode[p] = mode;
+        if (mode == 8 && cur == 16 && g_pbase[p] && g_human[p] && G8(g_pbase[p] + 0x55) != akuma_colour(p)) G8(g_pbase[p] + 0x55) = (uint8_t)akuma_colour(p);
+        prevmode[p] = mode; if (mode != 8) prevcur[p] = cur;
     }
 }
 
@@ -38,7 +48,13 @@ static void shin_select(void)
    a little darker, written once per session to a file of the loader's own */
 static const char *shin_redirect(const char *n)
 {
-    if (!(g_shin[0] || g_shin[1]) || !n) return n;
+    /* Akuma's colours, one 16-colour set each (the fighter's colour byte +0x55 picks the set; akuma_colour_tick):
+       0 and 1 the game's own (1 is a shade lighter: the secret fight uses it), 2-12 the loader's, the gi in another
+       colour (Shin Akuma's with a darker skin). Written once per session to a file of the loader's own. */
+    if (!n || _strnicmp(n, "sprites\\", 8)) return n;
+    /* (game thread) each fighter's drawings are loaded just before the game reads his colour byte to load the set:
+       the byte must be right by now, or he keeps the colours of the game's own choice for the whole match */
+    if (!strncmp(V->name, "1.6", 3)) for (int p = 0; p < 2; p++) if (akuma_colour_ours(p)) G8(g_pbase[p] + 0x55) = (uint8_t)akuma_colour(p);
     if (_stricmp(n, "sprites\\akuma.pal")) return n;
     static char path[MAX_PATH]; static int tried;
     if (!tried) {
@@ -48,26 +64,49 @@ static const char *shin_redirect(const char *n)
         int ok = f && fread(pal, 1, 768, f) == 768;
         if (f) fclose(f);
         if (ok) {
-            static const uint8_t gi[5][3] = { { 8, 0, 14 }, { 14, 3, 22 }, { 20, 7, 30 }, { 27, 11, 38 }, { 34, 16, 46 } };
-            for (int s = 0; s < 16; s++) {
-                uint8_t *e = pal + s * 48;
-                if (!(e[3 * 3] | e[3 * 3 + 1] | e[3 * 3 + 2] | e[7 * 3] | e[7 * 3 + 1])) continue;   /* unused set */
-                int lift = e[3 * 3] >= 8 ? 4 : 0;   /* the lighter set (mirror matches) stays lighter */
-                for (int k = 0; k < 5; k++) for (int c = 0; c < 3; c++) { int v = gi[k][c] + lift; e[(3 + k) * 3 + c] = (uint8_t)(v > 63 ? 63 : v); }
-                for (int k = 9; k <= 14; k++) {
+            /* darkest shade, lightest shade, darker skin (Shin Akuma) */
+            static const uint8_t gi[13][7] = { { 0 }, { 0 },
+                { 8, 0, 14, 34, 16, 46, 1 }, { 26, 14, 0, 62, 52, 22, 1 },        /* 2 purple, 3 gold */
+                { 22, 22, 24, 54, 54, 56, 0 }, { 12, 0, 2, 46, 8, 12, 0 },       /* 4 light grey, 5 red */
+                { 0, 10, 4, 14, 42, 20, 0 }, { 0, 4, 18, 14, 30, 58, 0 },        /* 6 green, 7 blue */
+                { 14, 6, 0, 46, 28, 12, 0 }, { 12, 0, 2, 46, 8, 12, 1 },         /* 8 brown, 9 Shin red */
+                { 0, 10, 12, 12, 44, 46, 1 }, { 28, 28, 32, 62, 62, 63, 1 },     /* 10 Shin teal, 11 Shin white */
+                { 0, 0, 2, 16, 16, 20, 1 } };                                    /* 12 Shin black */
+            uint8_t base[48]; memcpy(base, pal, 48);
+            for (int s = 2; s < 13; s++) {
+                uint8_t *e = pal + s * 48; memcpy(e, base, 48);
+                for (int k = 0; k < 5; k++) for (int c = 0; c < 3; c++) e[(3 + k) * 3 + c] = (uint8_t)(gi[s][c] + (gi[s][3 + c] - gi[s][c]) * k / 4);
+                if (gi[s][6]) for (int k = 9; k <= 14; k++) {
                     e[k * 3] = (uint8_t)(e[k * 3] * 78 / 100); e[k * 3 + 1] = (uint8_t)(e[k * 3 + 1] * 72 / 100); e[k * 3 + 2] = (uint8_t)(e[k * 3 + 2] * 75 / 100);
                 }
             }
             char dir[MAX_PATH]; DWORD k = GetTempPathA(MAX_PATH, dir);
             if (!k || k > MAX_PATH - 32) strcpy(dir, ".\\");
-            snprintf(path, MAX_PATH, "%sssf2t_shin.pal", dir);
+            snprintf(path, MAX_PATH, "%sssf2t_akuma.pal", dir);
             f = fopen(path, "wb");
             if (!f || fwrite(pal, 1, 768, f) != 768) path[0] = 0;
             if (f) fclose(f);
         }
-        lg("shin akuma: purple palette %s", path[0] ? path : "not made");
+        lg("akuma: colours (his own and eleven more) %s", path[0] ? path : "not made");
     }
     return path[0] ? path : n;
+}
+/* the colour set each Akuma wears, by the button he was chosen with; the same Akuma in the same colour on both sides:
+   player 2 takes the next one, or the player when the other is the computer's (the game's own black) */
+static int akuma_colour(int p)
+{
+    static const uint8_t set[2][6] = { { 0, 4, 5, 6, 7, 8 }, { 2, 3, 9, 10, 11, 12 } };
+    { const char *e = getenv("SF2T_AKCOL"); if (e) return atoi(e); }
+    int shin = g_shin[p] && HUMAN(p), q = p ^ 1, b = HUMAN(p) ? g_ak_btn[p] : 0, bq = HUMAN(q) ? g_ak_btn[q] : 0;
+    int other = g_pbase[q] && G8(g_pbase[q] + 0x4f) == 0x10;
+    if (other && (g_shin[q] && HUMAN(q)) == shin && b == bq && (p == 1 || !HUMAN(q))) b = (b + 1) % 6;
+    return set[shin][b];
+}
+/* whose colour the loader sets: the Akuma players, and the secret boss only to tell him apart from a player's Akuma */
+static int akuma_colour_ours(int p)
+{
+    if (!g_pbase[p] || G8(g_pbase[p] + 0x4f) != 0x10) return 0;
+    return HUMAN(p) != 0;   /* (against the secret Akuma the player's is told apart by akuma_colour) */
 }
 
 /* ---- harder blows: what the opponent of Shin Akuma loses is raised to SHIN_DAMAGE %. Done on the game thread
@@ -81,7 +120,7 @@ static void shin_damage_tick(void)
     for (int p = 0; p < 2; p++) {
         uint32_t op = g_pbase[p ^ 1];
         int life = (int16_t)G16(op + 0xd1);
-        int shin = g_shin[p] && G8(g_pbase[p] + 0x4f) == 0x10 && !getenv("SF2T_NOSHINDMG");
+        int shin = g_shin[p] && HUMAN(p) && G8(g_pbase[p] + 0x4f) == 0x10 && !getenv("SF2T_NOSHINDMG");
         if (getenv("SF2T_HITLOG") && life != prev[p] && prev[p] > 0) lg("HITLOG p%d life %d -> %d (cf %d)", (p ^ 1) + 1, prev[p], life, (int16_t)G16(op + 0xcf));
         if (shin && prev[p] > 0 && life > 0 && life < prev[p] && prev[p] - life < 80 && !g_rd_busy[p]) {
             int extra = (prev[p] - life) * (SHIN_DAMAGE - 100) / 100; if (extra < 1) extra = 1;
@@ -336,12 +375,59 @@ static void restore_patch(void)
     hook(0x1560b5, h_restore, "restore_rect");
 }
 
+/* A bug of the original game: the function that moves the computer's Akuma in his special moves loads the 16-bit x
+   velocity without extending its sign (its twin for the player, 0x1cffec, does it right). Facing left, 8 pixels forward
+   (-8) became 248 backwards, until the edge of the screen stopped him. Same 11 bytes, with the sign. */
+static void akuma_sign_patch(void)
+{
+    static const uint8_t bad[]  = { 0x66, 0x89, 0x1a, 0xc1, 0x22, 0x08, 0x8b, 0x1a, 0x01, 0x58, 0x6e };
+    static const uint8_t good[] = { 0x0f, 0xbf, 0xdb, 0xc1, 0xe3, 0x08, 0x89, 0x1a, 0x01, 0x58, 0x6e };
+    uint8_t *f = (uint8_t *)G(0x1d712f); DWORD old;
+    if (strncmp(V->name, "1.6", 3) || memcmp(f, bad, sizeof bad)) { lg("akuma: special move code not found"); return; }
+    VirtualProtect(f, sizeof good, PAGE_EXECUTE_READWRITE, &old);
+    memcpy(f, good, sizeof good); FlushInstructionCache(GetCurrentProcess(), f, sizeof good);
+}
+
+/* Another one of the original game: the computer's Akuma can throw the air fireball with no vertical speed and no gravity
+   left (feet on the ground, or nearly). The last step of the move ends only when he falls to the ground, so he kept the
+   falling pose, sliding about, until something hit or threw him. He gets his gravity back and lands at once. */
+static void akuma_landing_tick(void)
+{
+    static int still[2]; static uint16_t last[2];
+    if (!g_pbase[0] || strncmp(V->name, "1.6", 3)) return;
+    for (int p = 0; p < 2; p++) {
+        uint32_t me = g_pbase[p];
+        if (HUMAN(p) || !G8(me + 0x4a) || G8(me + 0x10e) != 2 || G8(me + 0x10f) != 0x0a) { still[p] = 0; continue; }
+        /* the same pose (frames 0xea-0xf3) kept on the ground: his move was replaced halfway, so nothing ends it */
+        uint16_t fr = G16(me + 0x116);
+        still[p] = fr >= 0xea && fr <= 0xf3 && fr == last[p] && (int16_t)G16(me + 0x74) <= 40 ? still[p] + 1 : 0; last[p] = fr;
+        if (still[p] > 90) { still[p] = 0; G8(me + 0x2cd) = 1; G8(me + 0xbe) = 8; G8(me + 0x110) = 6; G16(me + 0x94) = G16(me + 0x96) = 0; }
+        if (G8(me + 0x110) != 6) continue;
+        if (!G8(me + 0x2cd) || G8(me + 0xbe) != 8 || G16(me + 0x94) || G16(me + 0x96)) continue;
+        G16(me + 0x96) = 0x50;
+        static int n; if (n++ < 10) lg("akuma: air fireball without gravity (x %d y %d): landing", (int16_t)G16(me + 0x70), (int16_t)G16(me + 0x74));
+    }
+}
+
 /* Game thread (frame_ready), between two game frames. */
 static void shin_game_tick(void)
 {
+    akuma_landing_tick();
+    if (g_pbase[1] && G8(g_pbase[1] + 0x4f) == 0x10 && !strncmp(V->name, "1.6", 3) && G32(0x2df718) == 0 && G32(0x21ed3c)) {
+        /* where player 2's name goes under his health bar: the game's table (0x21d9ae) has 0 for Akuma, who never was
+           player 2 with his name shown, so it covered player 1's. Its right end where the others' is */
+        const uint8_t *spr = (const uint8_t *)(uintptr_t)G32(0x21ed3c);
+        int w = spr[0] | spr[1] << 8;
+        if (w > 0 && w < 200) G32(0x2df718) = (uint32_t)(286 - w);
+    }
     shin_damage_tick();
     for (int p = 0; p < 2 && g_pbase[0]; p++)   /* (and in the fight, whatever path chose him: see shin_select) */
-        if (G8(g_pbase[p] + 0x4f) == 0x10 && G8(g_pbase[p] + 0x55)) G8(g_pbase[p] + 0x55) = 0;
+        if (akuma_colour_ours(p) && G8(g_pbase[p] + 0x55) != akuma_colour(p)) G8(g_pbase[p] + 0x55) = (uint8_t)akuma_colour(p);
+    if (getenv("SF2T_NOTIME") && !strncmp(V->name, "1.6", 3)) G16(0x2e481a) = 0x50;   /* test: the round clock stands still */
+    if (getenv("SF2T_HARD") && !strncmp(V->name, "1.6", 3)) { G32(0x21fa60) = (uint32_t)atoi(getenv("SF2T_HARD")) << 16; G16(0x2e3f44) = 15; }   /* test: the computer's level */
+    if (getenv("SF2T_P1FULL") && g_pbase[0]) {   /* test: player 1's health kept full by the loader (not the game's cheat) */
+        for (int k = 0xcf; k <= 0xd3; k += 2) if ((int16_t)G16(g_pbase[0] + k) > 0 && (int16_t)G16(g_pbase[0] + k) < 144) G16(g_pbase[0] + k) = 144;
+    }
     if (getenv("SF2T_P2LIFE") && g_pbase[1]) {   /* test: the opponent's health is kept at most this */
         int v = atoi(getenv("SF2T_P2LIFE"));
         for (int k = 0xcf; k <= 0xd3; k += 2) if ((int16_t)G16(g_pbase[1] + k) > v) G16(g_pbase[1] + k) = v;
@@ -357,7 +443,7 @@ static void shin_game_tick(void)
     }
     {   static FILE *pd; static int pn;   /* test: SF2T_PDUMP=file writes player 1's structure each game frame */
         const char *e = getenv("SF2T_PDUMP");
-        if (e && g_pbase[0] && pn < 6000) { if (!pd) pd = fopen(e, "wb"); if (pd) { fwrite(G(g_pbase[0]), 1, 0x767, pd); fwrite(G(g_pbase[1]), 1, 0x767, pd); pn++; if (!(pn % 100)) fflush(pd); } }
+        if (e && g_pbase[0] && pn < (getenv("SF2T_PDUMPBOSS") ? 40000 : 6000) && (!getenv("SF2T_PDUMPBOSS") || G32(AK_ENCOUNTER) == 1)) { if (!pd) pd = fopen(e, "wb"); if (pd) { fwrite(G(g_pbase[0]), 1, 0x767, pd); fwrite(G(g_pbase[1]), 1, 0x767, pd); pn++; if (!(pn % 100)) fflush(pd); } }
     }
     if (!(g_shin[0] || g_shin[1]) || !g_pbase[0] || strncmp(V->name, "1.6", 3)) return;
     static uint32_t prevproj[2]; static int wait[2];
@@ -367,7 +453,7 @@ static void shin_game_tick(void)
         if (g_shin2[p] && G32(pb + 0x5c) != g_shin2[p]) g_shin2[p] = 0;
         if (!g_shin2[p]) s9_restore(p);   /* (cleared by the game, new round) */
         int air = (int16_t)G16(pb + 0x74) > 44;
-        if (!g_shin[p] || G8(pb + 0x4f) != 0x10) { prevproj[p] = proj; wait[p] = 0; continue; }
+        if (!g_shin[p] || !HUMAN(p) || G8(pb + 0x4f) != 0x10) { prevproj[p] = proj; wait[p] = 0; continue; }
         shin_anim_tick(p);
         if (proj && proj != prevproj[p] && air && G16((uint32_t)to_orig(proj) + 0x1a) == 10) wait[p] = 1;   /* a new air fireball */
         prevproj[p] = proj;

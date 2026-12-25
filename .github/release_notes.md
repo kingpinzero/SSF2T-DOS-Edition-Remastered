@@ -1,5 +1,48 @@
 ![SSF2T DOS Edition Remastered](https://raw.githubusercontent.com/kingpinzero/ssf2t-dos-edition-remastered/main/docs/logo.png)
 
+# 👹 v1.4.8: the Akuma update
+
+The biggest update since v1.4. Akuma finally feels at home, the secret final boss works as it should, and **two bugs that had been sleeping in the original code since 1995 are gone**.
+
+## 🆕 New
+
+**👹 Akuma in the grid, VS CHALLENGE included.** His box has left the world map: he now sits right next to M. Bison on the select screen, and beside Guile in VS CHALLENGE, as if he had always been there. No code, no button combination: move the cursor, press a button, both players if you like.
+
+**❓ Random select.** A "?" box on both screens. The portraits spin; press any button and fate picks one of the 16 fighters for you.
+
+**🎨 Twelve outfits.** Until now Akuma had a single set of colours. Now every punch and kick gives him a different gi, and Shin Akuma (hold **Back** while choosing) has six of his own. The same Akuma in the same colour on both sides? Player 2 gets the next one.
+
+| Button | Akuma | Shin Akuma |
+|---|---|---|
+| Light punch | Black (original) | Purple |
+| Medium punch | Light grey | Gold |
+| Heavy punch | Red | Red |
+| Light kick | Green | Teal |
+| Medium kick | Blue | White |
+| Heavy kick | Brown | Black |
+
+**🔥 Super Combo on one button.** *F1 > Controls* has a new row for each player: choose any pad button and, with the bar full, that fighter's Super Combo comes out. It works for all 16 fighters, and for Akuma's Raging Demon.
+
+**🕵️ The secret final boss.** Yes, Akuma really can storm in and take M. Bison's place on PC too! His entrance, name, super bar and colours are now those of the original, and *F1 > Cheats > Secret fight with Akuma* offers three choices: **by chance** (the game's own rule), **always**, or **now** (it's your next fight).
+
+> 🔍 **The real rule, read from the game's code.** Forget perfects, high scores and fast clears: on this version it's a draw of lots. Against M. Bison, in a one-player game, the chance is **1 in 2** if you never continued, and every continue makes it smaller.
+
+## 🐞 Bugs of the original 1995 game, fixed
+
+- **The flying Akuma.** The computer's Akuma, facing left, was hurled *backwards* to the edge of the screen by his own Shoryuken. The function that moves him lost the minus sign of the speed: 8 pixels forward became 248 pixels back. The player's Akuma uses another function, written correctly, so only the boss had it.
+- **The frozen Akuma.** After an air fireball thrown almost on the ground, he could stay stuck in his falling pose, sliding around until somebody hit or threw him. The move only ends when he *falls* to the ground, and with no speed and no gravity left he never fell. Now he lands at once.
+
+They join the ones fixed earlier: the options screen running too fast, and the "near KO" music carrying over into the next rounds. The files on your disc are never touched: everything is corrected in memory, while the game runs.
+
+## 🩹 Our own fixes
+
+- **🎵 MIDI and FM stage music no longer stops after about a minute.** Nearly every stage had it, M. Bison's after 57 seconds.
+- **The secret fight** no longer gets mixed up with a player's Akuma, which broke his entrance.
+- **LB + LT for the Super Combo is reliable now**: part of the motion used to get lost.
+- **Names under the health bars**: Akuma as player 2 no longer covers player 1's name, and "Shin" appears only for whoever really is Shin.
+
+🙏 **Huge thanks to [Tarakiboyz2079](https://www.reddit.com/user/Tarakiboyz2079/)**, who played run after run, noticed the strange secret fight and the music that stopped, and sent the log that led straight to the cause!
+
 # ✨ v1.4.7
 
 - **Your own Akuma portrait, from a plain picture.** Drop `akuma_portrait.png` in the `mods` folder and it becomes his big select-screen portrait, converted on the fly (fitted, reduced to the game's colours, magenta or checkered backgrounds removed). `akuma_mug.png` is the face under the health bar and in his roster box, with the same frame as the others. Also `.jpg`, `.bmp`, `.gif`.

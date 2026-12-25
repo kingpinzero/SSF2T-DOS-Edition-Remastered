@@ -17,6 +17,7 @@ static uint32_t g_side_key = 0xffffffffu;
 /* the character to show, -1 = none. The cursor word is valid from the player select screen on; before the
    first selection screen of the session (title, attract mode) nothing is shown. */
 static int g_panel_seen;
+static int g_rnd[2];                       /* roster.h */
 static int panel_char(int p, int *sup)
 {
     if (!V || !g_base) return -1;
@@ -26,6 +27,7 @@ static int panel_char(int p, int *sup)
     }
     uint32_t ch = G32(V->select_cursor + 4 * p);
     if (ch > 16) return -1;
+    if (g_rnd[p]) return -1;   /* on the "?": his fighter changes all the time */
     *sup = ch < 16 && G16(V->colour + 2 * p) >= 8 && G16(V->colour + 2 * p) <= 9;
     return (int)ch;
 }

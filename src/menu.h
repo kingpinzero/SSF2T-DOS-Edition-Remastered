@@ -74,6 +74,8 @@ static void cfg_load(void)
     g_ch_grav = ini_get("trucco_gravita", 0); g_ch_fullbar = ini_get("trucco_barra_piena", 0);
     g_skip_logos = ini_get("salta_loghi", 1);
     g_jp_names = ini_get("nomi_giapponesi", 0);
+    g_ak_fight = ini_get("akuma_incontro", 0); if (g_ak_fight < 0 || g_ak_fight > 2) g_ak_fight = 0;
+    g_superbtn[0] = (uint32_t)ini_get("pad1_super", 0); g_superbtn[1] = (uint32_t)ini_get("pad2_super", 0);
     g_panels = ini_get("pannelli_mosse", 1);
     if (getenv("SF2T_FRAMELIMIT")) g_framelimit = atoi(getenv("SF2T_FRAMELIMIT"));
     if (getenv("SF2T_SFXVOL")) g_sfx_vol = atoi(getenv("SF2T_SFXVOL"));
@@ -94,6 +96,7 @@ static void cfg_save(void)
     WritePrivateProfileStringA("ssf2t", "language", g_lang_codes[g_lang], g_ini_path);
     ini_set("volume_musica", g_music_vol); ini_set("musica", g_music_mode); ini_set("volume_effetti", g_sfx_vol); ini_set("limitatore_frame", g_framelimit); ini_set("vsync", g_vsync_on); ini_set("akuma", g_akuma_easy); ini_set("akuma_casella", g_akuma_box); ini_set("super_combo_lb_lt", g_super_hotkey);
     for (int p = 0; p < 2; p++) for (int b = 0; b < 2; b++) { char k[32]; sprintf(k, "pad%d_%s", p + 1, b ? "lt" : "lb"); ini_set(k, g_shoulder[p][b]); }
+    ini_set("akuma_incontro", g_ak_fight); ini_set("pad1_super", (int)g_superbtn[0]); ini_set("pad2_super", (int)g_superbtn[1]);
     ini_set("super", g_super_easy); ini_set("salta_loghi", g_skip_logos); ini_set("nomi_giapponesi", g_jp_names); ini_set("pannelli_mosse", g_panels);
     ini_set("akuma_barra_super", g_akuma_bar_opt);
     ini_set("trucco_energia1", g_ch_regen[0]); ini_set("trucco_energia2", g_ch_regen[1]);
@@ -125,7 +128,7 @@ static void set_fullscreen(int on)
 /* ------------------------------------------------------------------ voci del menu */
 enum { IT_HDR, IT_CHOICE, IT_PERC, IT_BTN, IT_ACT };
 typedef struct { int type; const char *label; int *val; const char **opts; int nopts; int arg; } ITEM;
-static const char *o_screen[2], *o_scale[3], *o_filter[4], *o_onoff[2], *o_artfit[2], *o_hits[6], *o_akuma[2], *o_super[2], *o_panels[3], *o_music[5], *o_names[2], *o_regen[5], *o_fullbar[4], *o_shoulder[SH_COUNT];
+static const char *o_screen[2], *o_scale[3], *o_filter[4], *o_onoff[2], *o_artfit[2], *o_hits[6], *o_akuma[2], *o_super[2], *o_panels[3], *o_music[5], *o_names[2], *o_regen[5], *o_fullbar[4], *o_akfight[3], *o_shoulder[SH_COUNT];
 static int g_dummy;
 static void menu_strings(void)
 {
@@ -149,6 +152,7 @@ static void menu_strings(void)
     o_panels[0] = T(S_O_NO); o_panels[1] = T(S_O_PLAYER1); o_panels[2] = T(S_O_PLAYER2);
     o_artfit[0] = T(S_O_ART_FILL); o_artfit[1] = T(S_O_ART_FIT);
     for (int i = 0; i < 6; i++) o_hits[i] = T(S_HIT_LP + i);
+    o_akfight[0] = T(S_AKF_RANDOM); o_akfight[1] = T(S_AKF_ALWAYS); o_akfight[2] = T(S_AKF_NOW);
     o_shoulder[SH_3P] = T(S_SH_3P); o_shoulder[SH_3K] = T(S_SH_3K); o_shoulder[SH_NONE] = T(S_SH_NONE);
     for (int i = 0; i < 6; i++) o_shoulder[SH_LP + i] = T(S_HIT_LP + i);
     g_art_opts[0] = T(S_O_NONE);
@@ -207,6 +211,7 @@ static void menu_build(void)
         ADD(IT_HDR, T(S_H_SECRET), NULL, NULL, 0, 0);
         ADD(IT_CHOICE, T(S_AKUMA_BOX), &g_akuma_box, o_onoff, 2, 0);
         ADD(IT_CHOICE, T(S_AKUMA), &g_akuma_easy, o_akuma, 2, 0);
+        if (V && !strncmp(V->name, "1.6", 3)) ADD(IT_CHOICE, T(S_AKFIGHT), &g_ak_fight, o_akfight, 3, 0);
         ADD(IT_CHOICE, T(S_SUPER), &g_super_easy, o_super, 2, 0);
         ADD(IT_HDR, T(S_H_REMASTER), NULL, NULL, 0, 0);
         ADD(IT_CHOICE, T(S_AKUMA_BAR), &g_akuma_bar_opt, o_onoff, 2, 0);
@@ -216,6 +221,7 @@ static void menu_build(void)
         for (int p = 0; p < 2; p++) {
             ADD(IT_HDR, T(p ? S_HDR_PAD2 : S_HDR_PAD1), NULL, NULL, 0, 0);
             for (int i = 0; i < 6; i++) ADD(IT_BTN, o_hits[i], &g_dummy, NULL, 0, p * 6 + i);
+            ADD(IT_BTN, T(S_SUPERBTN), &g_dummy, NULL, 0, 12 + p);
             ADD(IT_CHOICE, T(S_SH_LB), &g_shoulder[p][0], o_shoulder, SH_COUNT, 0);
             ADD(IT_CHOICE, T(S_SH_LT), &g_shoulder[p][1], o_shoulder, SH_COUNT, 0);
         }
@@ -293,7 +299,7 @@ static void menu_value(ITEM *it, char *buf)
     case IT_PERC: sprintf(buf, "%d%%", *it->val); break;
     case IT_BTN:
         if (g_menu_capture == g_menu_sel && &g_items[g_menu_sel] == it) strcpy(buf, T(S_PRESS_BUTTON));
-        else strcpy(buf, btn_name(g_padbtn[it->arg / 6][it->arg % 6]));
+        else { uint32_t b = it->arg >= 12 ? g_superbtn[it->arg - 12] : g_padbtn[it->arg / 6][it->arg % 6]; strcpy(buf, b ? btn_name(b) : "-"); }
         break;
     default: buf[0] = 0;
     }
@@ -397,10 +403,10 @@ static void menu_activate(void)
 
     ITEM *it = &g_items[g_menu_sel];
     if (it->type == IT_CHOICE) { menu_change(+1); return; }
-    if (it->type == IT_BTN) { g_menu_capture = g_menu_sel; snprintf(g_menu_msg, sizeof g_menu_msg, T(S_PRESS_BUTTON_MSG), it->arg / 6 + 1); menu_draw(); return; }
+    if (it->type == IT_BTN) { g_menu_capture = g_menu_sel; snprintf(g_menu_msg, sizeof g_menu_msg, T(S_PRESS_BUTTON_MSG), it->arg >= 12 ? it->arg - 11 : it->arg / 6 + 1); menu_draw(); return; }
     if (it->type == IT_ACT) {
         if (it->arg == 8) { import3do_start(); menu_draw(); }
-        if (it->arg == 1) { for (int p = 0; p < 2; p++) { memcpy(g_padbtn[p], g_padbtn_def, sizeof g_padbtn_def); g_shoulder[p][0] = SH_3P; g_shoulder[p][1] = SH_3K; } g_super_hotkey = 1; menu_draw(); }
+        if (it->arg == 1) { for (int p = 0; p < 2; p++) { memcpy(g_padbtn[p], g_padbtn_def, sizeof g_padbtn_def); g_shoulder[p][0] = SH_3P; g_shoulder[p][1] = SH_3K; g_superbtn[p] = 0; } g_super_hotkey = 1; menu_draw(); }
         if (it->arg == 2) menu_set_open(0);
         if (it->arg == 3) { cfg_save(); lg("uscita dal menu"); ExitProcess(0); }
         if (it->arg == 6) {   /* restart: the game saves as on closing, then a new loader starts (new audio choice too) */
@@ -433,10 +439,12 @@ static void menu_capture_button(int player, uint32_t mask)
 {
     if (g_menu_capture < 0) return;
     ITEM *it = &g_items[g_menu_capture];
-    if (it->arg / 6 != player) return;
+    if ((it->arg >= 12 ? it->arg - 12 : it->arg / 6) != player) return;
     static const uint32_t ok[] = { XB_A, XB_B, XB_X, XB_Y, XB_LB, XB_RB, XB_LT, XB_RT, 0x0040, 0x0080 };
     for (int i = 0; i < 10; i++) if (mask & ok[i]) {
-        uint32_t *slot = &g_padbtn[player][it->arg % 6];
+        uint32_t *slot = it->arg >= 12 ? &g_superbtn[player] : &g_padbtn[player][it->arg % 6];
+        if (it->arg >= 12 && *slot == ok[i]) { *slot = 0; g_menu_capture = -1; g_menu_msg[0] = 0; menu_draw(); return; }   /* the same again: none */
+        if (it->arg < 12 && g_superbtn[player] == ok[i]) g_superbtn[player] = 0;
         for (int j = 0; j < 6; j++) if (g_padbtn[player][j] == ok[i]) g_padbtn[player][j] = *slot;   /* scambio se gia' usato */
         *slot = ok[i];
         g_menu_capture = -1; g_menu_msg[0] = 0; menu_draw();

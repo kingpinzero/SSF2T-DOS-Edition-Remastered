@@ -15,9 +15,9 @@
 
 ![Akuma in the roster](docs/screenshots/akuma_select.png)
 
-* **👹 Akuma joins the roster.** His own box on the select screen (Up from the top row). No code, no shortcut: just pick him. Purists can turn it off.
+* **👹 Akuma joins the roster.** His own box on the select screen, next to M. Bison, **and in VS CHALLENGE**. No code, no shortcut: just pick him. **Each punch and kick gives him a different gi**. Next to Ken there is a **"?"** too: a random fighter among the 16. Purists can turn both off.
 * **💀 Shun Goku Satsu, the way it should be.** The screen goes white, the hits flash, the opponent drops. A knockout gives **SUPER COMBO FINISH** with its bonus and the **天** kanji burning behind the fighters, as on the Dreamcast. Then Akuma turns his back and strikes **his 天 pose**. Every time.
-* **🟣 Shin Akuma.** Hold Back while choosing Akuma: **purple gi**, **purple fireballs**, **two fireballs in the air** (made by the game's own projectile code), more damage, a faster stance and walk. **Shin Gouki** with the Japanese names.
+* **🟣 Shin Akuma.** Hold Back while choosing Akuma: **purple gi** (or five more colours, by button), **purple fireballs**, **two fireballs in the air** (made by the game's own projectile code), more damage, a faster stance and walk. **Shin Gouki** with the Japanese names.
 * **💬 Win quotes** for Akuma, a random one at every win, in the game's own font. Write your own in `mods\akuma_quotes.txt`.
 * **🎯 Shoulder buttons and Super Combo hotkey.** LB / LT (L1 / L2) can be any button, or all three punches / kicks. **LB + LT fires the Super Combo** of any fighter.
 * **💿 A brand new installer**, drawn in the style of the game: pick the disc image (or drag it in), the patches, **where to install**, a **desktop shortcut**, and your **box, disc and manual scans**. It makes sure you end up on **version 1.6**.
@@ -55,9 +55,14 @@ Running it today is a chore: DOS extender, CD checks, Sound Blaster setup, CD au
 * **🌍 Multi-language**: English, Italiano, Português, Español (menu and setup)
 * **💿 One-click setup** from almost any disc image (CUE/BIN, MDS/MDF, CCD/IMG, NRG, ISO + MP3/OGG/FLAC/WAV tracks), or from an existing installation, **and the official 1.5 / 1.6 patches applied automatically**
 * **📁 Fully portable**: one folder and relative paths only. Rename it, move it, put it on a USB stick.
-* **🐞 Fixes**: the 1995 options-screen speed bug is gone thanks to a proper frame limiter; F12 screenshots
+* **🐞 Bugs of the original 1995 game, fixed** (in memory, while it runs: your files are never touched):
+  * the options screen running far too fast, thanks to a proper frame limiter
+  * the "near KO" music carrying over into the next rounds
+  * the computer's Akuma flying *backwards* across the screen with his own Shoryuken: the game lost the minus sign of his speed
+  * the computer's Akuma stuck in his falling pose after an air fireball thrown almost on the ground
+* **📸 F12 screenshots**
 
-The game code runs unmodified. No game file is part of this project. **You need your own copy of the CD.**
+The game's own code runs natively, with these few corrections applied in memory. No game file is part of this project. **You need your own copy of the CD.**
 
 ---
 
@@ -156,7 +161,7 @@ The original codes work, keyboard or pad:
   **Shortcut:** set *F1 → Game → Akuma* to *Back/Tab + Jab*. Then put the cursor on Ryu, hold **Back** on the pad (or **Tab** on the keyboard) and press Jab. The loader completes the game's own code for you, so it works exactly like the original.
 * **"Super" (old) version of a character**: select with Jab, quickly enter the character's 4-direction code, then press Jab again. For example, Ryu is Right, Right, Right, Left. You only have about one second.
   **Shortcut:** set *F1 → Game → Super characters* to *Hold Start/Backspace*. Then hold **Start** on the pad (or **Backspace** on the keyboard) while you select the character with any button. The loader types the game's own code for that character, so it works exactly like the original (you hear the character's name again). Super versions have no Super Combo.
-* **Colours**: each punch and kick button picks a different colour. Holding one or two buttons while choosing gives two more.
+* **Colours**: each punch and kick button picks a different colour, for Akuma and Shin Akuma too (when both players choose the same one, player 2 gets the next). Holding one or two buttons while choosing gives two more.
 
 ### Music: CD, General MIDI or FM
 
@@ -261,6 +266,7 @@ New versions are published on the [Releases](../../releases) page. To get notifi
 ## Thanks
 
 * **Tony Falconeri** and **Luca Panaccione** for testing v1.4 to pieces, and for the logs that tracked down its crashes.
+* **[Tarakiboyz2079](https://www.reddit.com/user/Tarakiboyz2079/)** (Reddit) for the reports and logs on the secret fight with Akuma and the MIDI music (v1.4.8).
 
 ## More projects by the same author
 

@@ -324,6 +324,7 @@ static void __cdecl h_cd_play(REGS *r)
     if (e < a) { r->eax = (r->eax & 0xffff0000u) | 0xfff3; return; }
     {   /* staff roll: its own piece (CD track 46, or music\custom|3do\credits.*) in place of the title's track 45 */
         int t0 = track_of(a - 150), num = t0 >= 0 ? g_tr[t0].num : -1;
+        if (num == 2 || (num == 45 && !g_credits)) g_human[0] = g_human[1] = 0;   /* intro, title: a new game */
         if (num != 45) g_credits = 0;
         else if (g_credits) {
             if (g_credits == 2 && g_cd_playing) { r->eax &= 0xffff0000u; return; }   /* ours is still playing: the game's replay is ignored */
