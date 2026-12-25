@@ -19,7 +19,7 @@ endif
 all: ssf2t.exe
 
 ssf2t.exe: $(SRC) $(HDR) res/ssf2t.res.o
-	$(CC) $(CFLAGS) -o $@ $(SRC) res/ssf2t.res.o $(LIBS) -static-libgcc
+	$(CC) $(CFLAGS) -o $@ $(SRC) res/ssf2t.res.o $(LIBS) -static-libgcc -Wl,--disable-dynamicbase
 
 res/ssf2t.res.o: res/ssf2t.rc res/ssf2t.ico res/logo_setup.bgra $(wildcard res/fonts/*.ttf)
 	$(WINDRES) -i res/ssf2t.rc -o $@

@@ -30,6 +30,7 @@ static ID3D11Buffer *g_cb;
 static ID3D11SamplerState *g_samp_lin;
 static int g_bb_w, g_bb_h;
 static int g_d3d_ok;
+static int g_src_w;                           /* width of the game's picture: 320, or wide.h's */
 /* artwork / cornice (artwork.h) */
 static ID3D11Texture2D *g_t_art;
 static ID3D11ShaderResourceView *g_s_art;
@@ -41,6 +42,7 @@ typedef struct {
     float curve, mask, vignette, ovl_on;
     float bloom, art_on, art_alpha, side_on;
     float art_x, art_y, art_w, art_h;
+    float src_w, pad[3];
 } CBPARAMS;
 
 static const char g_hlsl[] =
@@ -52,16 +54,16 @@ static const char g_hlsl[] =
 "SamplerState sLin : register(s0);\n"
 "cbuffer P : register(b0) { float2 outSize; float2 viewPos; float2 viewSize; float filt; float scan;\n"
 "                           float curve; float mask; float vign; float ovlOn; float bloom; float artOn; float artAlpha; float sideOn;\n"
-"                           float2 artPos; float2 artSize; };\n"
+"                           float2 artPos; float2 artSize; float srcW; float3 pad; };\n"
 "void VS(uint id : SV_VertexID, out float4 pos : SV_Position) {\n"
 "  float2 uv = float2((id << 1) & 2, id & 2); pos = float4(uv * float2(2, -2) + float2(-1, 1), 0, 1); }\n"
-"float3 px(int2 p) { p = clamp(p, int2(0,0), int2(319,199)); float i = tIdx.Load(int3(p, 0));\n"
+"float3 px(int2 p) { p = clamp(p, int2(0,0), int2(int(srcW) - 1,199)); float i = tIdx.Load(int3(p, 0));\n"
 "  return tPal.Load(int3(int(i * 255.0 + 0.5), 0, 0)).rgb; }\n"
 /* campionamento: nitido = punto; morbido = bilineare "sharp" (bordo morbido largo ~1 pixel di uscita) */
 "float3 sampleSrc(float2 uv, float soft) {\n"
-"  float2 sp = uv * float2(320, 200) - 0.5; float2 f = frac(sp); int2 i = int2(floor(sp));\n"
-"  if (soft < 0.5) return px(int2(floor(uv * float2(320, 200))));\n"
-"  float2 scale = viewSize / float2(320, 200); f = saturate((f - 0.5) * scale + 0.5);\n"
+"  float2 sp = uv * float2(srcW, 200) - 0.5; float2 f = frac(sp); int2 i = int2(floor(sp));\n"
+"  if (soft < 0.5) return px(int2(floor(uv * float2(srcW, 200))));\n"
+"  float2 scale = viewSize / float2(srcW, 200); f = saturate((f - 0.5) * scale + 0.5);\n"
 "  float3 a = lerp(px(i), px(i + int2(1,0)), f.x), b = lerp(px(i + int2(0,1)), px(i + int2(1,1)), f.x);\n"
 "  return lerp(a, b, f.y); }\n"
 "float2 warp(float2 uv, float k) { float2 c = uv * 2 - 1; c *= 1 + k * float2(c.y * c.y * 0.25, c.x * c.x * 0.35); return c * 0.5 + 0.5; }\n"
@@ -84,7 +86,7 @@ static const char g_hlsl[] =
 "    if (crt) {\n"
 "      if (mask > 0) { int m = int(pos.x) % 3; float3 mk = m == 0 ? float3(1, 0.7, 0.7) : m == 1 ? float3(0.7, 1, 0.7) : float3(0.7, 0.7, 1);\n"
 "        col *= lerp(float3(1,1,1), mk * 1.18, mask); }\n"
-"      if (bloom > 0) { float2 d = 1.0 / float2(320, 200);\n"
+"      if (bloom > 0) { float2 d = 1.0 / float2(srcW, 200);\n"
 "        float3 g = sampleSrc(uv + float2(d.x, 0), 1) + sampleSrc(uv - float2(d.x, 0), 1) + sampleSrc(uv + float2(0, d.y), 1) + sampleSrc(uv - float2(0, d.y), 1);\n"
 "        col += g * 0.25 * bloom * 0.18; }\n"
 "      float2 v = uv * (1 - uv); float vg = pow(saturate(v.x * v.y * 18.0), vign);\n"
@@ -169,7 +171,7 @@ static int d3d_init(HWND hwnd)
     }
     ID3D11Device_CreateVertexShader(g_dev, ID3D10Blob_GetBufferPointer(vsb), ID3D10Blob_GetBufferSize(vsb), NULL, &g_vs);
     ID3D11Device_CreatePixelShader(g_dev, ID3D10Blob_GetBufferPointer(psb), ID3D10Blob_GetBufferSize(psb), NULL, &g_ps);
-    g_t_idx = d3d_tex(320, 200, DXGI_FORMAT_R8_UNORM, &g_s_idx);
+    g_t_idx = d3d_tex(426, 200, DXGI_FORMAT_R8_UNORM, &g_s_idx);
     g_t_pal = d3d_tex(256, 1, DXGI_FORMAT_R8G8B8A8_UNORM, &g_s_pal);
     g_t_ovl = d3d_tex(OVL_W, OVL_H, DXGI_FORMAT_R8G8B8A8_UNORM, &g_s_ovl);
     D3D11_BUFFER_DESC bd = {0};
@@ -198,14 +200,15 @@ static void view_rect(int ww, int wh, int mode, int *x, int *y, int *w, int *h)
 {
     int vw, vh;
     if (mode == 2) { vw = ww * g_game_size / 100; vh = wh * g_game_size / 100; *w = vw; *h = vh; *x = (ww - vw) / 2; *y = (wh - vh) / 2; return; }
-    double ar = 4.0 / 3.0;
+    double ar = 4.0 / 3.0 * g_src_w / 320;      /* (wider in a widescreen fight, wide.h) */
     if (mode == 1) {                         /* multipli interi: 320k x 240k (4:3, pixel orizzontali identici) */
-        int k = 1; while (320 * (k + 1) <= ww && 240 * (k + 1) <= wh) k++;
-        vw = 320 * k; vh = 240 * k;
+        int k = 1; while (g_src_w * (k + 1) <= ww && 240 * (k + 1) <= wh) k++;
+        vw = g_src_w * k; vh = 240 * k;
         if (vw > ww || vh > wh) { vw = ww; vh = wh; }
     } else {                                                                 /* 4:3 */
         if ((double)ww / wh > ar) { vh = wh; vw = (int)(wh * ar + 0.5); } else { vw = ww; vh = (int)(ww / ar + 0.5); }
     }
+    if (g_src_w != 320 && abs(vw - ww) < 8 && abs(vh - wh) < 8) { vw = ww; vh = wh; }   /* 426 columns are 1.775:1, 16:9 is 1.778:1 */
     vw = vw * g_game_size / 100; vh = vh * g_game_size / 100;
     *w = vw; *h = vh; *x = (ww - vw) / 2; *y = (wh - vh) / 2;
 }
@@ -237,12 +240,12 @@ static void d3d_present(const uint8_t *vga, const uint8_t *pal6, int ovl_on, int
         pal[i * 4 + 0] = (pal6[i * 3 + 0] & 63) * 255 / 63; pal[i * 4 + 1] = (pal6[i * 3 + 1] & 63) * 255 / 63;
         pal[i * 4 + 2] = (pal6[i * 3 + 2] & 63) * 255 / 63; pal[i * 4 + 3] = 255;
     }
-    d3d_upload(g_t_idx, vga, 320, 200);
+    d3d_upload(g_t_idx, vga, g_src_w, 200);
     d3d_upload(g_t_pal, pal, 1024, 1);
     if (ovl_on && InterlockedExchange(&g_ovl_dirty, 0)) d3d_upload(g_t_ovl, g_ovl, OVL_W * 4, OVL_H);
     int vx, vy, vw, vh; view_rect(g_bb_w, g_bb_h, g_vid.scale, &vx, &vy, &vw, &vh);
     panels_update(vx, vy, vw, vh);
-    CBPARAMS p = {0};
+    CBPARAMS p = {0}; p.src_w = (float)g_src_w;
     p.side_on = g_side_on && g_s_side ? 1.0f : 0.0f;
     p.out_w = (float)g_bb_w; p.out_h = (float)g_bb_h; p.view_x = (float)vx; p.view_y = (float)vy; p.view_w = (float)vw; p.view_h = (float)vh;
     p.filter = (float)g_vid.filter; p.scan = g_vid.scan / 100.0f; p.curve = g_vid.curve / 100.0f * 0.6f;

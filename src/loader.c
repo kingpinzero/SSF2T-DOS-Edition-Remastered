@@ -205,12 +205,16 @@ static volatile LONG g_ready_seq;
 static void supers_game_tick(void);
 static void frame_ready(void) { box_tick(); raging_game_tick(); shin_game_tick(); supers_game_tick(); InterlockedIncrement(&g_ready_seq); if (g_ready_evt) SetEvent(g_ready_evt); }   /* game thread */
 
-static void __cdecl h_clear_screen(REGS *r) { (void)r; memset(g_vga, 0, sizeof g_vga); }
+static void ss_point(int fight), ss_overlay(void), ss_init(void), ss_run_game(void (*entry)(void)); static void *arena_alloc(SIZE_T n); static volatile LONG g_ss_req; static int g_fixed_ok;   /* state.h */
+static BOOL WINAPI my_VirtualFree(LPVOID a, SIZE_T n, DWORD t);
+static void wide_blit(void); static volatile int g_wide_show;   /* wide.h */
+static void __cdecl h_clear_screen(REGS *r) { (void)r; g_wide_show = 0; memset(g_vga, 0, sizeof g_vga); }
 
-static void __cdecl h_blit_full(REGS *r) { present_limit(); memcpy(g_vga, (void *)arg(r, 0), 64000); G32(V->blit_src) = arg(r, 0); frame_ready(); }
+static void __cdecl h_blit_full(REGS *r) { present_limit(); g_wide_show = 0; memcpy(g_vga, (void *)arg(r, 0), 64000); G32(V->blit_src) = arg(r, 0); frame_ready(); ss_point(0); }
 
 static void __cdecl h_blit_rect(REGS *r)
 {
+    g_wide_show = 0;
     uint8_t *src = (uint8_t *)arg(r, 0);
     int x = (int16_t)arg(r, 1), y = (int16_t)arg(r, 2), w = (int16_t)arg(r, 3), h = (int16_t)arg(r, 4);
     G32(V->blit_src) = (uint32_t)src;
@@ -257,13 +261,16 @@ static void __cdecl h_blit_scroll(REGS *r)
     ebx = (ebx & 0xffff0000u) | (uint16_t)((uint16_t)ebx - 0x140);
     uint8_t *dst = g_vga;
     for (int row = 0; row < 200; row++) { memcpy(dst, src, 320); dst += 320; src += 320 + ebx; }
+    wide_blit();
     frame_ready();
+    ss_point(1);
 }
 
 static void midi_frame(void);
 static void __cdecl h_vsync(REGS *r)
 {
     (void)r;
+    ss_point(0);
     frame_ready();       /* waiting for the retrace: the frame is complete (screens drawn with blit_rect) */
     game_close_check();
     midi_frame();
@@ -414,6 +421,7 @@ static int g_sfx_gain;          /* definito in sfx.h */
 static char g_base_dir[MAX_PATH];
 static volatile int g_credits;   /* cdaudio.h: the ending's staff roll is on (track 45 -> 46) */
 #include "video_d3d.h"
+#include "wide.h"
 #include "artwork.h"
 #include "panels.h"
 #include "menu.h"
@@ -471,10 +479,11 @@ static LRESULT CALLBACK wndproc(HWND h, UINT m, WPARAM w, LPARAM l)
     case WM_KEYDOWN: case WM_SYSKEYDOWN: case WM_KEYUP: case WM_SYSKEYUP: {
         int isdown = (m == WM_KEYDOWN || m == WM_SYSKEYDOWN);
         if (isdown && w == VK_F1 && !(l & 0x40000000)) { menu_set_open(!g_menu_open); return 0; }
+        if (isdown && (w == VK_F5 || w == VK_F6 || w == VK_F8) && !(l & 0x40000000) && !g_menu_open) { InterlockedExchange(&g_ss_req, w == VK_F5 ? 1 : w == VK_F6 ? 3 : 2); return 0; }
         if (isdown && w == VK_F12 && !(l & 0x40000000)) { screenshot(); return 0; }
         if (m == WM_SYSKEYDOWN && w == VK_RETURN && !(l & 0x40000000)) { set_fullscreen(!g_fullscreen); cfg_save(); return 0; }
         if (m == WM_SYSKEYDOWN && w == VK_F4) { PostMessageA(h, WM_CLOSE, 0, 0); return 0; }
-        if (w == VK_F1 || w == VK_F12) return 0;
+        if (w == VK_F1 || w == VK_F12 || w == VK_F5 || w == VK_F6 || w == VK_F8) return 0;
         if (g_menu_open) { if (isdown) menu_vk((int)w); return 0; }
         if (w == VK_PAUSE) return 0;   /* not passed on: sending the game its pause code broke version 1.0's controls */
         int ext; uint8_t sc = sc_from_lparam(l, &ext);
@@ -623,7 +632,7 @@ static DWORD WINAPI ui_thread(LPVOID p)
                 if (g_rd_ten && g_rd_black <= 0 && rd_rays_on(g_pal)) {   /* Raging Demon knock-out: 天 behind the fighters */
                     static uint8_t kv[320 * 200];
                     memcpy(kv, g_vga, sizeof kv); rd_ten_layer(kv, g_pal); g_rd_ten = 2;
-                    d3d_present(kv, g_pal, 1, g_vsync_on);
+                    present_any(kv, g_pal, 0);
                 } else {
                 if (g_rd_ten == 2) g_rd_ten = 0;   /* the screen is over */
                 if (g_rd_black > 0) {   /* Raging Demon: white screen with hit sparks */
@@ -640,12 +649,12 @@ static DWORD WINAPI ui_thread(LPVOID p)
                                 bv[pts[q][1] * 320 + pts[q][0]] = (uint8_t)(n == 2 && (g_rd_black & 8) ? 3 : (a == 0 ? 2 : 1));
                         }
                     }
-                    d3d_present(bv, bp, 1, g_vsync_on);
+                    present_any(bv, bp, 1);
                 } else
                 {
                     static uint8_t sv[320 * 200], sp[768];
-                    if (shin_fireballs(g_vga, g_pal, sv, sp)) d3d_present(sv, sp, 1, g_vsync_on);   /* Shin Akuma's purple fireballs */
-                    else d3d_present(g_vga, g_pal, 1, g_vsync_on);
+                    if (shin_fireballs(g_vga, g_pal, sv, sp)) present_any(sv, sp, 0);   /* Shin Akuma's purple fireballs */
+                    else present_any(g_vga, g_pal, 0);
                 }
                 }
                 if (getenv("SF2T_PRESENTLOG")) {   /* test: presents per second and frames skipped */
@@ -690,7 +699,7 @@ static DWORD WINAPI ui_thread(LPVOID p)
                 StretchDIBits(dc, vx, vy, vw, vh, 0, 0, 320, 200, g_vga, (BITMAPINFO *)&bmi, DIB_RGB_COLORS, SRCCOPY);
             ReleaseDC(g_hwnd, dc);
         }
-        pad_poll();
+        pad_poll(); ss_overlay();
         akuma_shortcut();
         akuma_bar_frame();
         quotes_frame();
@@ -1107,7 +1116,7 @@ static void akuma_bar_patch(void)
     g_akuma_bar = (n == 2 && g_pbase[0] && g_pbase[1]);
     if (g_akuma_bar) super_start_patch();
     shin_proj_patch();
-    restore_patch(); akuma_sign_patch();
+    restore_patch(); akuma_sign_patch(); scene_wait_patch(); wide_patch();
     fatal_log_patch();
     free_bad_patch();
     objfree_patch();
@@ -1202,7 +1211,7 @@ static void akuma_boss_frame(void)
 static void __cdecl h_map_pick(REGS *r)
 {
     (void)r;
-    if (g_ak_fight != 2) return;
+    if (g_ak_fight != 2 && !getenv("SF2T_LASTFIGHT")) return;   /* (test: SF2T_LASTFIGHT, without making Akuma certain) */
     for (int i = 0; i < 11; i++) G16(0x21d042 + 2 * i) = 1;
     lg("secret fight: straight to the last opponent");
 }
@@ -1339,7 +1348,7 @@ static LPVOID WINAPI my_VirtualAlloc(LPVOID a, SIZE_T n, DWORD type, DWORD prot)
     /* le nuove regioni hanno 1 MB di margine gia' utilizzabile: sotto DOS le scritture oltre la fine
      * di un buffer finivano su altra memoria valida (es. blit degli sprite dell'intro a 0x156ca8) */
     LPVOID r;
-    if (!a)                     r = VirtualAlloc(NULL, n + 0x100000, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
+    if (!a)                     r = arena_alloc(n + 0x100000);   /* state.h */
     else if (type & MEM_RESERVE) r = VirtualAlloc(a, n, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);  /* fallisce sul margine: ok */
     else                        r = VirtualAlloc(a, n, MEM_COMMIT, PAGE_READWRITE);
     if (!r && a) r = VirtualAlloc(a, n, MEM_COMMIT, PAGE_READWRITE);
@@ -1364,6 +1373,7 @@ static void *resolve(const char *dll, const char *name)
 {
     if (!strcmp(name, "GetCommandLineA")) return my_GetCommandLineA;
     if (!strcmp(name, "VirtualAlloc")) return my_VirtualAlloc;
+    if (!strcmp(name, "VirtualFree")) return my_VirtualFree;
     if (!strcmp(name, "GetProcAddress")) return my_GetProcAddress;
     if (!strcmp(name, "CreateFileA")) return my_CreateFileA;
     if (!strcmp(name, "FindFirstFileA")) return my_FindFirstFileA;
@@ -1378,6 +1388,7 @@ static void *resolve(const char *dll, const char *name)
 #include "cdaudio.h"
 #include "raging.h"
 #include "supers.h"
+#include "state.h"
 static void sync_log(void) { if (g_cdda_dump) lg("SYNC f%ld dump %u", (long)g_frames, g_cdda_dumped); }
 
 /* ------------------------------------------------------------------ caricamento PE */
@@ -1399,8 +1410,9 @@ static int load_pe(const char *path)
     }
     lg("game version: %s", V->name);
     g_size = nt->OptionalHeader.SizeOfImage;
-    g_base = getenv("SF2T_FORCERELOC") ? NULL : VirtualAlloc((void *)ORIG_BASE, g_size, MEM_RESERVE | MEM_COMMIT, PAGE_EXECUTE_READWRITE);   /* (test: load elsewhere) */
-    if (!g_base && getenv("SF2T_FORCERELOC")) g_base = VirtualAlloc((void *)0x3f00000, g_size, MEM_RESERVE | MEM_COMMIT, PAGE_EXECUTE_READWRITE);
+    /* always the same place, for the saves on disk; not the one it was made for (0x100000), which Windows often has taken */
+    g_base = VirtualAlloc((void *)0x2e000000, g_size, MEM_RESERVE | MEM_COMMIT, PAGE_EXECUTE_READWRITE);
+    if (!g_base) { g_fixed_ok = 0; g_base = VirtualAlloc((void *)ORIG_BASE, g_size, MEM_RESERVE | MEM_COMMIT, PAGE_EXECUTE_READWRITE); }
     if (!g_base) g_base = VirtualAlloc(NULL, g_size, MEM_RESERVE | MEM_COMMIT, PAGE_EXECUTE_READWRITE);
     lg("immagine: %u byte a %p (originale 0x%x), entry RVA 0x%lx", g_size, g_base, ORIG_BASE, nt->OptionalHeader.AddressOfEntryPoint);
     memcpy(g_base, d, nt->OptionalHeader.SizeOfHeaders);
@@ -1485,6 +1497,8 @@ int main(int argc, char **argv)
     snprintf(logp, MAX_PATH, "%s\\ssf2t.log", g_base_dir);
     g_log = fopen(logp, "w");
     lg("SSF2T loader (%s %s) in %s", __DATE__, __TIME__, g_base_dir);
+    ss_init();
+    if (getenv("SF2T_PERTURB")) for (int i = 0; i < 300; i++) if (!malloc(7000 + i * 613)) break;   /* test: the loader's own memory falls elsewhere */
     lang_init();
 
     /* setup: on first run (no game\SF2TURBO.EXE) or when asked with --setup [image or folder] */
@@ -1514,10 +1528,8 @@ int main(int argc, char **argv)
     QueryPerformanceFrequency(&g_qpf); QueryPerformanceCounter(&g_t0);
     g_vsync_evt = CreateEventA(NULL, FALSE, FALSE, NULL);
     g_ready_evt = CreateEventA(NULL, FALSE, FALSE, NULL);
-    g_thunks = VirtualAlloc(NULL, 65536, MEM_RESERVE | MEM_COMMIT, PAGE_EXECUTE_READWRITE);
     g_dummy_iret = g_thunks + 60000; g_dummy_iret[0] = 0xcf;   /* iretd */
     build_irq_tramps(g_thunks + 61000);
-    g_dosmem = VirtualAlloc(NULL, 0x110000, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
     g_vif = 1;
     if (!load_pe(exe_path)) return 1;
 
@@ -1552,7 +1564,8 @@ int main(int argc, char **argv)
     IMAGE_NT_HEADERS32 *nt = (IMAGE_NT_HEADERS32 *)(g_base + ((IMAGE_DOS_HEADER *)g_base)->e_lfanew);
     void (*entry)(void) = (void (*)(void))(g_base + nt->OptionalHeader.AddressOfEntryPoint);
     lg("salto all'entry point %p", entry);
-    entry();
+    g_ss_slot = ini_get("casella", 0) & 3;
+    ss_run_game(entry);
     lg("entry point ritornato");
     return 0;
 }

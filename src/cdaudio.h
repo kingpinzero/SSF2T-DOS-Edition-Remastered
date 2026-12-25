@@ -361,7 +361,7 @@ static void __cdecl h_cd_stop(REGS *r)
 {
     EnterCriticalSection(&g_cdcs);
     if (g_cd_playing) {
-        if (!g_play_paused_at) g_play_paused_at = now_qpc();   /* il primo STOP di MSCDEX mette in pausa */
+        if (!g_play_paused_at) { g_play_paused_at = now_qpc(); lg("CD: stop f%ld, by %06x", (long)g_frames, to_orig(arg(r, -1))); }   /* the first STOP of MSCDEX is a pause */
         else g_cd_playing = 0;
     }
     LeaveCriticalSection(&g_cdcs);
@@ -375,10 +375,10 @@ static void __cdecl h_cd_pause(REGS *r)
 }
 static void __cdecl h_cd_resume(REGS *r)
 {
-    if (g_cd_playing && g_play_paused_at) { g_play_t0 += now_qpc() - g_play_paused_at; g_play_paused_at = 0; }
+    if (g_cd_playing && g_play_paused_at) { g_play_t0 += now_qpc() - g_play_paused_at; g_play_paused_at = 0; lg("CD: resume f%ld", (long)g_frames); }
     r->eax &= 0xffff0000u;
 }
-static void __cdecl h_cd_volume(REGS *r) { g_cd_volume = arg(r, 0) & 0xff; r->eax &= 0xffff0000u; }
+static void __cdecl h_cd_volume(REGS *r) { int v = arg(r, 0) & 0xff; if (v != g_cd_volume && (!v || !g_cd_volume)) lg("CD: volume %d f%ld, by %06x", v, (long)g_frames, to_orig(arg(r, -1))); g_cd_volume = v; r->eax &= 0xffff0000u; }
 
 static void cd_install(const char *audio_dir)
 {

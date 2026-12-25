@@ -31,8 +31,27 @@ static void rd_freeze(int ko)
 static void rd_pose_log(void);
 static void rd_pose_tick(void);
 static volatile int g_rd_pose[2];
+/* After SUPER COMBO FINISH the game counts 280 ticks before TIME / VITAL / BONUS, the time of a win pose. Akuma has
+   already struck his 天 behind the rays, so after the Raging Demon it was four seconds of nothing: two of them go.
+   0x2dfce0 = ticks, 0x2ddb74 >= 0 = the winner's part of the round. */
+static int g_rd_wait;
+static void rd_wait_tick(void)
+{
+    if (!g_rd_wait || strncmp(V->name, "1.6", 3)) return;
+    if (G16(g_pbase[0] + RD_LIFE) == 144 && G16(g_pbase[1] + RD_LIFE) == 144) { g_rd_wait = 0; return; }
+    int t = (int)G32(0x2dfce0);
+    if ((int)G32(0x2ddb74) < 0 || t < 0x78) return;
+    if (t < 0x100) { G32(0x2dfce0) = G32(0x2dfcec) = 0x100;   /* (and the count at the last picture, or the game takes the jump back) */ lg("raging demon: wait shortened at %ld", (long)g_frames); }
+    g_rd_wait = 0;
+}
 static void raging_game_tick(void)
 {
+    if (getenv("SF2T_MSGHOLD") && G16(0x2e4856) == 1 && G16(0x2d7aa8) >= 2) {   /* test: a hit message that lasts until the final scene is asked for (scene_wait_patch) */
+        static LONG asked; if (G16(0x2e47e8) == 1 && !asked) { asked = g_frames; lg("MSGHOLD: scene asked at %ld, message %d", (long)g_frames, (int16_t)G16(0x2dfcfa)); }
+        if (!asked) G16(0x2dfcfa) = (uint16_t)-4;                        /* neither shown nor gone */
+        else if ((int16_t)G16(0x2dfcfa) == -4 && g_frames - asked > 30) { G16(0x2dfcfa) = 0xffff; lg("MSGHOLD: message gone at %ld", (long)g_frames); }
+    }
+    rd_wait_tick();
     rd_pose_log();
     rd_pose_tick();
     int job = g_rd_job; if (!job) return;
@@ -56,8 +75,9 @@ static void raging_game_tick(void)
     G16(op + RD_LIFE) = (uint16_t)target; G16(op + RD_LIFE2) = (uint16_t)target;
     /* a knock-out by a super combo: the game's own mark on the loser (+0xa1), which makes it play SUPER COMBO FINISH
        (rays background, voice, bonus) when the round ends, as for the other fighters' supers */
-    if (target < 0 && g_rd_started[p]) G8(op + 0xa1) = 1;   /* (only once the game's super start has run: the finish restores what it saved) */
-    lg("raging demon: blow landed, life now %d", (int16_t)G16(op + RD_LIFE));
+    if (target < 0) g_rd_wait = 1;
+    if (target < 0) G8(op + 0xa1) = 1;   /* (0x1683b0 saves by itself all that the end of the finish puts back) */
+    lg("raging demon: blow landed at %ld, life now %d", (long)g_frames, (int16_t)G16(op + RD_LIFE));
     rd_freeze(target < 0);
     g_rd_pose[p] = target < 0 ? 1 : 2;   /* his "天" pose: at the win (KO) or right now (rd_pose_tick) */
 }

@@ -1,5 +1,17 @@
 # Changelog
 
+## v1.5
+
+* **16:9 widescreen in fights, in all 16 stages** (F1 > Video > "16:9 widescreen in fights", off by default). Nothing is stretched or cropped: the game draws each stage in a scene wider than the screen (384 to 640 pixels) and shows 320 columns of it, and the loader shows 426. Health bars, names and texts are centred, SUPER COMBO FINISH fills the screen too. Cammy's stage is only 384 pixels wide: its edges go on mirrored for a few columns. Menus, maps and endings stay 4:3. Game 1.6.
+* **Save states**: F5 saves the fight, F8 loads it, F6 changes slot (four, showing who is fighting and when it was saved). They are files in the `saves` folder, about 7-9 MB each, and can be loaded after closing the game, from any screen. A save works only with the version of the program that made it; any other says so and leaves it alone.
+* **Fix, a bug of the original game: it could hang after the last fight** when the winner's ending begins in the stage, as Guile's does. After the KO the game waits for the hit messages ("5 HIT COMBO") to go, but never leaves that loop if the winner's pose has already asked for the final scene. Winning by Super Combo made it likely.
+* **Fix, another bug of the original game: the staff roll was silent with MIDI and FM music.** The game asked the CD whether the music was over even with MIDI music, and so started the piece again at every picture.
+* **Raging Demon**: SUPER COMBO FINISH now comes with every knockout (it was missing at times), and the wait after it is about two seconds shorter.
+* `ssf2t.log` also records when the game stops the CD music or turns its volume to zero.
+* The game's memory and stack are now at fixed addresses, and `ssf2t.exe` is linked without ASLR: the saves on disk need it.
+
+Thanks again to the tester **[Tarakiboyz2079](https://www.reddit.com/user/Tarakiboyz2079/)** (Reddit) for the report and the log of the hang and of the silent staff roll.
+
 ## v1.4.8
 
 * **One-button Super Combo**: F1 > Controls has a "Super Combo (one button)" row for each player; any pad button. With the bar full the loader marks the fighter's own Super Combo motion as done and presses the button, so nothing has to be typed or charged. LB + LT now works the same way. (Before, the motion was typed through the keyboard queue, which lost parts of it.) Game 1.6; Akuma's is still the Raging Demon.

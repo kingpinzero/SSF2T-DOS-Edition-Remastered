@@ -11,6 +11,14 @@
 <p align="center"><a href="https://www.paypal.com/donate?business=9AU7V4X7P2UEN&no_recurring=0&currency_code=EUR&item_name=To+support+more+projects+and+development+costs.+Anything+helps%2C+even+a+coffee%21+Thanks+from+the+bottom+of+my+heart%21"><img src="https://www.paypalobjects.com/en_US/IT/i/btn/btn_donateCC_LG.gif" alt="Donate with PayPal"></a><br>
 <i>Ti piace? Sostieni lo sviluppo di questo e dei progetti futuri con una donazione, anche solo un caffè ☕ Grazie di cuore ❤️</i></p>
 
+## 📺 Novità della v1.5: widescreen e salvataggi
+
+![Widescreen 16:9: gli stage di Guile, Cammy, Vega e Dhalsim](docs/screenshots/widescreen.png)
+
+* **📺 Vero 16:9 nei combattimenti, in tutti e 16 gli stage** (*F1 → Video*). Niente di stirato, niente di tagliato: si vede circa un terzo di stage in più.
+* **💾 Salvataggi**: **F5** salva l'incontro, **F8** lo ricarica (anche dopo aver chiuso il gioco), **F6** cambia casella.
+* **🐞 Altri due bug del 1995 corretti**: il blocco dopo l'ultimo boss e i titoli di coda muti con la musica MIDI.
+
 ## 🔥 Novità della v1.4: l'aggiornamento di Akuma
 
 ![Akuma nella selezione](docs/screenshots/akuma_select.png)
@@ -42,6 +50,8 @@ Farlo girare oggi è un'impresa: extender DOS, controllo del CD, configurazione 
 
 * **⚙️ Menu impostazioni in gioco (F1 o Back + Start)**, usabile da tastiera o pad, con il gioco in pausa
 * **📺 Video moderno**: Direct3D 11, finestra o schermo intero senza bordi (Alt + Invio), 4:3 / multipli interi / adatta, filtri **Nitido, Morbido, Scanline e CRT** (curvatura, maschera dei fosfori, bagliore, vignettatura)
+* **↔️ Widescreen 16:9 nei combattimenti**: una vista più ampia di tutti e 16 gli stage, senza stirare né tagliare
+* **💾 Salvataggi**: quattro caselle su disco, F5 / F8 / F6
 * **🖼️ Artwork e cornici**: metti qualsiasi PNG/JPG nella cartella `artwork`. Le immagini opache riempiono i lati, le cornici trasparenti vanno sopra il gioco, con dimensione regolabile. È inclusa una cornice originale di esempio.
 * **🎮 Gamepad**: XInput (Xbox e compatibili) e DirectInput (**PlayStation DualSense / DualShock 4** e altri pad) per due giocatori, tasti rimappabili, croce e stick, funziona anche nei menu del gioco
 * **🕹️ La colonna sonora 3DO**: importa i temi degli stage dal tuo disco 3DO e ascoltali qui
@@ -60,9 +70,11 @@ Farlo girare oggi è un'impresa: extender DOS, controllo del CD, configurazione 
   * la musica "vicino al KO" che si trascinava nei round successivi
   * l'Akuma della CPU che volava *all'indietro* per tutto lo schermo con il suo stesso Shoryuken: il gioco perdeva il segno meno della velocità
   * l'Akuma della CPU bloccato nella posa di caduta dopo una palla di fuoco in aria lanciata quasi a terra
+  * il gioco che si bloccava per sempre dopo l'ultimo incontro, quando il finale del vincitore comincia nello stage (quello di Guile, per esempio)
+  * i titoli di coda muti con la musica MIDI e FM
 * **📸 Screenshot con F12**
 
-Il codice del gioco non è modificato e il progetto non contiene nessun file del gioco: **serve il tuo CD originale**.
+Il codice del gioco gira in modo nativo, con queste poche correzioni applicate in memoria. Il progetto non contiene nessun file del gioco: **serve il tuo CD originale**.
 
 ## Avvio rapido
 
@@ -126,6 +138,7 @@ ssf2t\
   ssf2t.log        registro dell'ultimo avvio (utile per segnalare problemi)
   artwork\         cornici / sfondi (PNG, JPG, BMP)
   screenshots\     screenshot (F12)
+  saves\           salvataggi (F5)
   game\            creata dal setup: i file del gioco (qui anche i record)
   cd\              creata dal setup: ciò che il gioco vede sul "CD" (unità Q:)
   audio\           creata dal setup: un WAV per traccia audio + disc.txt
@@ -140,6 +153,10 @@ ssf2t\
 | **F1**, oppure **Back + Start** sul pad | menu impostazioni (il gioco va in pausa) |
 | **Alt + Invio** | finestra / schermo intero senza bordi |
 | **F12** | screenshot |
+| **F5** / **F8** | salva / ricarica l'incontro |
+| **F6** | casella successiva (1-4) |
+
+I **salvataggi** si fanno durante un incontro e si ricaricano da qualsiasi schermata, anche dopo aver chiuso il gioco. Contengono una copia della memoria del gioco: valgono solo per la versione di `ssf2t.exe` che li ha creati e non vanno condivisi.
 
 **Gamepad** (XInput: Xbox 360 / One / Series e compatibili; DirectInput: PlayStation DualSense e DualShock 4 via USB o Bluetooth, e altri pad). Sul pad PlayStation Quadrato / Croce / Cerchio / Triangolo valgono X / A / B / Y, L1 / R1 / L2 / R2 valgono LB / RB / LT / RT, Create (Share) è Back e Options è Start. Prima vengono i pad Xbox, poi gli altri. Il controller 1 è il giocatore 1, il 2 è il giocatore 2. Croce o stick sinistro per muoversi; di default **X Y RB** sono i pugni e **A B RT** i calci. **Start** = Invio, **Back** = Esc. Il pad funziona anche nei menu del gioco. Nelle opzioni del gioco lascia i controlli su **tastiera**.
 
@@ -167,7 +184,7 @@ Vanno bene anche `.jpg`, `.bmp` e `.gif`. Le immagini vengono convertite all'avv
 F1 (o Back + Start sul pad) apre il **Menu opzioni Remaster**, disegnato alla risoluzione del tuo schermo. Ha sei schede: Video, Artwork, Audio, Trucchi, Controlli e Sistema; si cambia scheda con **LB / RB** sul pad o **Tab** sulla tastiera. In alto a destra c'è la versione del gioco in uso.
 
 
-* **Video**: finestra/schermo intero, proporzioni (4:3, 4:3 a multipli interi, adatta), filtro (**Nitido**, **Morbido**, **Scanline**, **CRT**), intensità scanline, curvatura, maschera dei fosfori, bagliore, vignettatura
+* **Video**: finestra/schermo intero, **widescreen 16:9 nei combattimenti** (menu e finali restano in 4:3), proporzioni (4:3, 4:3 a multipli interi, adatta), filtro (**Nitido**, **Morbido**, **Scanline**, **CRT**), intensità scanline, curvatura, maschera dei fosfori, bagliore, vignettatura
 * **Artwork**: immagine dalla cartella `artwork`, adattamento, dimensione del gioco (per allinearlo alla finestra di una cornice), **pannelli delle mosse** (no, giocatore 1, giocatore 2), apri cartella
 
   **Pannelli delle mosse.** Se ai lati c'è spazio (schermo 16:9 con il gioco in 4:3), il loader disegna due pannelli per il personaggio del giocatore 1 (o 2): consigli a sinistra, Super Combo e mosse speciali a destra. Seguono il cursore nella selezione e restano durante l'incontro, anche sopra l'artwork. Il testo resta sempre dentro il suo pannello (se serve il carattere si rimpicciolisce), su fondo scuro, quindi si legge sopra qualunque cornice. La cornice di esempio `example_panels.png` ha i due riquadri esattamente dove vanno i pannelli (colori ispirati agli artwork del gioco, nessuna immagine originale). Le direzioni sono per un giocatore rivolto a destra; `[←]` vuol dire tieni premuto circa 2 secondi (carica). Servono Direct3D (non il ripiego GDI).
@@ -222,7 +239,7 @@ Le nuove versioni escono nella pagina [Releases](../../releases). Per essere avv
 ## Ringraziamenti
 
 * **Tony Falconeri** e **Luca Panaccione** per aver messo alla prova la v1.4 fino in fondo, e per i log che hanno scovato i suoi crash.
-* **[Tarakiboyz2079](https://www.reddit.com/user/Tarakiboyz2079/)** (Reddit) per le segnalazioni e i log sull'incontro segreto con Akuma e sulla musica MIDI (v1.4.8).
+* **[Tarakiboyz2079](https://www.reddit.com/user/Tarakiboyz2079/)** (Reddit) per le segnalazioni e i log sull'incontro segreto con Akuma e sulla musica MIDI (v1.4.8), e sul blocco dopo l'ultimo boss e i titoli di coda muti (v1.5).
 
 ## Altri progetti dello stesso autore
 

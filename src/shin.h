@@ -3,6 +3,7 @@
  * held (Tab on the keyboard) while pressing any button. He wears the Alpha series' purple gi and hits harder.
  * Included by loader.c after roster.h.
  */
+static int g_ss_loads;                        /* state.h */
 static int g_shin[2];
 static int g_ak_btn[2];                       /* the button Akuma was chosen with (0-5: Jab, Strong, Fierce, Short, Forward, Roundhouse) */
 static int akuma_colour(int p), akuma_colour_ours(int p);               /* player n is Shin Akuma (set when the selection is confirmed) */
@@ -115,8 +116,9 @@ static int akuma_colour_ours(int p)
    did, from the other thread) took away the opponents' reaction to every blow. The Raging Demon has its own damage. */
 static void shin_damage_tick(void)
 {
-    static int prev[2] = { -1, -1 };
+    static int prev[2] = { -1, -1 }, loads;
     if (!g_pbase[0]) return;
+    if (loads != g_ss_loads) { loads = g_ss_loads; prev[0] = prev[1] = -1; }   /* a quick load: not a blow */
     for (int p = 0; p < 2; p++) {
         uint32_t op = g_pbase[p ^ 1];
         int life = (int16_t)G16(op + 0xd1);
@@ -257,6 +259,8 @@ static int mem_ok(const void *p, size_t n)
     }
     return 1;
 }
+static int g_wide_nar; static uint8_t g_nar[];  /* wide.h */
+#define IN_NAR(p) ((uint8_t *)(p) >= g_nar && (uint8_t *)(p) < g_nar + 448 * 226 + 4)
 static void __cdecl h_restore(REGS *r)
 {
     const uint8_t *s = (const uint8_t *)(uintptr_t)arg(r, 0);
@@ -265,6 +269,7 @@ static void __cdecl h_restore(REGS *r)
     unsigned w = *(const uint16_t *)(s + 4); if (!w) return;
     unsigned rows = *(const uint16_t *)(s + 6); if (!rows) return;
     unsigned stride = G16(0x2dd99c);
+    if (g_wide_nar && !IN_NAR(d)) stride = 384;   /* saved from the game's own scene, before the wide one was used */
     if (stride < w || !mem_ok(d, (size_t)(rows - 1) * stride + w) || !mem_ok(s, 8 + (size_t)w * rows)) {
         static int nl; if (nl++ < 10) lg("restore: buffer %p with destination %p (%ux%u) not saved, skipped", s, d, w, rows);
         return;
@@ -378,6 +383,8 @@ static void restore_patch(void)
 /* A bug of the original game: the function that moves the computer's Akuma in his special moves loads the 16-bit x
    velocity without extending its sign (its twin for the player, 0x1cffec, does it right). Facing left, 8 pixels forward
    (-8) became 248 backwards, until the edge of the screen stopped him. Same 11 bytes, with the sign. */
+static void akuma_sign_patch(void);
+static void scene_wait_patch(void);
 static void akuma_sign_patch(void)
 {
     static const uint8_t bad[]  = { 0x66, 0x89, 0x1a, 0xc1, 0x22, 0x08, 0x8b, 0x1a, 0x01, 0x58, 0x6e };
@@ -499,4 +506,19 @@ static void shin_game_tick(void)
             for (int i = 0; i < 0x767 && k < 3900; i++) if (a[i] != b[i]) k += sprintf(t + k, " %x:%02x/%02x", i, a[i], b[i]);
             lg("shin diff:%s", t); }
     }
+}
+
+/* A 1995 bug: the game hung after the last fight (Guile and the others whose ending begins in the stage, M. Bison still
+   there). After a KO the game waits for the hit messages to go ("5 HIT COMBO", 200 ticks), in a loop that never ends as
+   long as the final scene is asked for (0x2e47e8 == 1); and it is the winner's pose that asks for it. When the pose came
+   before the message had gone, as after a win by Super Combo, the loop waited for a scene that only what follows the
+   loop could play. Without that check the loop ends with the messages, and the scene goes on as it should. */
+static void scene_wait_patch(void)
+{
+    static const uint8_t bad[] = { 0x66, 0x83, 0x3d, 0xe8, 0x47, 0xd2, 0x01, 0x01, 0x74, 0x96 };   /* cmpw $1,0x2e47e8; je (the loop's start) */
+    uint8_t *f = (uint8_t *)G(0x16a0dc); DWORD old;
+    if (strncmp(V->name, "1.6", 3) || memcmp(f, bad, 3) || f[7] != 1 || f[8] != 0x74 || f[9] != 0x96) { lg("final scene: code not found"); return; }
+    if (getenv("SF2T_NOSCENEFIX")) return;
+    VirtualProtect(f + 8, 2, PAGE_EXECUTE_READWRITE, &old);
+    f[8] = f[9] = 0x90; FlushInstructionCache(GetCurrentProcess(), f, 10);
 }

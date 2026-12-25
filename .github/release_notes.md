@@ -1,5 +1,36 @@
 ![SSF2T DOS Edition Remastered](https://raw.githubusercontent.com/kingpinzero/ssf2t-dos-edition-remastered/main/docs/logo.png)
 
+# 📺 v1.5: the widescreen update
+
+A 1995 DOS game in real 16:9, a save button, and **two more bugs of the original code gone after 31 years**.
+
+![16:9 widescreen](https://raw.githubusercontent.com/kingpinzero/ssf2t-dos-edition-remastered/main/docs/screenshots/widescreen.png)
+
+## 🆕 New
+
+**📺 16:9 widescreen in fights, in all 16 stages.** Turn it on in *F1 > Video*. Nothing is stretched and nothing is cut: the stages were always drawn wider than the screen, and now you see about a third more of them at once. Health bars, portraits and texts are centred, and SUPER COMBO FINISH fills the whole screen. Cammy's stage was the only one too narrow, so its edges carry on for a few mirrored columns. Menus, the map and the endings stay in 4:3.
+
+**💾 Save states.** Freeze the fight and come back to it whenever you like, even after closing the game.
+
+| Key | |
+|---|---|
+| **F5** | save |
+| **F8** | load, from any screen |
+| **F6** | next slot (four: it shows who is fighting and when you saved) |
+
+> ⚠️ A save works only with the version of the program that made it. After an update the old ones are refused, with a message.
+
+## 🐞 Bugs of the original 1995 game, fixed
+
+- **The endless final fight.** With Guile, whose ending begins right there in the stage, the game could hang after beating the last boss: M. Bison on the floor, the crowd moving, and nothing else, forever. After a knockout the game waits for texts like "5 HIT COMBO" to disappear; if the victory pose came first, each was waiting for the other. Winning with a Super Combo made it likely.
+- **The silent staff roll.** With MIDI or FM music the credits had no sound at all: the game asked the *CD* whether the music was over, and started the piece again 70 times a second.
+
+## 🩹 Our own fixes
+
+- **Raging Demon**: SUPER COMBO FINISH now appears with every knockout, and the wait after it is shorter.
+
+🙏 **Thanks again to [Tarakiboyz2079](https://www.reddit.com/user/Tarakiboyz2079/)**, whose report and log led to both of the 1995 bugs!
+
 # 👹 v1.4.8: the Akuma update
 
 The biggest update since v1.4. Akuma finally feels at home, the secret final boss works as it should, and **two bugs that had been sleeping in the original code since 1995 are gone**.

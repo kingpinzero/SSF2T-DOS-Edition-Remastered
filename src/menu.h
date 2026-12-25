@@ -62,7 +62,7 @@ static void cfg_load(void)
     g_framelimit = ini_get("limitatore_frame", 1);
     g_vsync_on = ini_get("vsync", 1);
     g_akuma_easy = ini_get("akuma", 0);
-    g_akuma_box = ini_get("akuma_casella", 1);
+    g_akuma_box = ini_get("akuma_casella", 1); g_wide_opt = getenv("SF2T_WIDE") ? atoi(getenv("SF2T_WIDE")) : ini_get("widescreen", 0);
     g_super_hotkey = ini_get("super_combo_lb_lt", 1);
     for (int p = 0; p < 2; p++) for (int b = 0; b < 2; b++) {
         char k[32]; sprintf(k, "pad%d_%s", p + 1, b ? "lt" : "lb");
@@ -94,7 +94,7 @@ static void cfg_save(void)
     ini_set("dimensione_gioco", g_game_size); ini_set("artwork_adatta", g_art_fit);
     WritePrivateProfileStringA("ssf2t", "artwork", g_art_sel > 0 ? g_art_files[g_art_sel - 1] : "", g_ini_path);
     WritePrivateProfileStringA("ssf2t", "language", g_lang_codes[g_lang], g_ini_path);
-    ini_set("volume_musica", g_music_vol); ini_set("musica", g_music_mode); ini_set("volume_effetti", g_sfx_vol); ini_set("limitatore_frame", g_framelimit); ini_set("vsync", g_vsync_on); ini_set("akuma", g_akuma_easy); ini_set("akuma_casella", g_akuma_box); ini_set("super_combo_lb_lt", g_super_hotkey);
+    ini_set("widescreen", g_wide_opt); ini_set("volume_musica", g_music_vol); ini_set("musica", g_music_mode); ini_set("volume_effetti", g_sfx_vol); ini_set("limitatore_frame", g_framelimit); ini_set("vsync", g_vsync_on); ini_set("akuma", g_akuma_easy); ini_set("akuma_casella", g_akuma_box); ini_set("super_combo_lb_lt", g_super_hotkey);
     for (int p = 0; p < 2; p++) for (int b = 0; b < 2; b++) { char k[32]; sprintf(k, "pad%d_%s", p + 1, b ? "lt" : "lb"); ini_set(k, g_shoulder[p][b]); }
     ini_set("akuma_incontro", g_ak_fight); ini_set("pad1_super", (int)g_superbtn[0]); ini_set("pad2_super", (int)g_superbtn[1]);
     ini_set("super", g_super_easy); ini_set("salta_loghi", g_skip_logos); ini_set("nomi_giapponesi", g_jp_names); ini_set("pannelli_mosse", g_panels);
@@ -175,6 +175,7 @@ static void menu_build(void)
         ADD(IT_CHOICE, T(S_SCREEN), &g_fullscreen, o_screen, 2, 1);
         ADD(IT_CHOICE, T(S_ASPECT), &g_vid.scale, o_scale, 3, 0);
         ADD(IT_CHOICE, T(S_VSYNC), &g_vsync_on, o_onoff, 2, 0);
+        ADD(IT_CHOICE, T(S_WIDE), &g_wide_opt, o_onoff, 2, 0);
         ADD(IT_CHOICE, T(S_FRAMELIMIT), &g_framelimit, o_onoff, 2, 0);
         ADD(IT_HDR, T(S_H_CRT), NULL, NULL, 0, 0);
         ADD(IT_CHOICE, T(S_FILTER), &g_vid.filter, o_filter, 4, 0);

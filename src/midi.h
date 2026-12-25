@@ -202,7 +202,7 @@ static void seq_run(double to)
             MEV *e = &g_song.ev[g_song.pos++]; mus_event(e->st, e->d1, e->d2);
         }
         if (g_song.pos >= g_song.n && !g_song.has_loop) {   /* (with the markers the last note may end before the second one: just wait for it) */
-            g_song.playing = 0; mus_all_off(); lg("MIDI: end of %s", g_song.name);
+            g_song.playing = 0; mus_all_off(); lg("MIDI: end of %s f%ld", g_song.name, (long)g_frames);
         }
         break;
     }
@@ -328,6 +328,11 @@ static void __cdecl h_midi_play(REGS *r)
 {
     const char *path = (const char *)arg(r, 0);
     int vol = (int)(arg(r, 2) & 0xff) / 2;
+    /* A 1995 bug: the staff roll asks the CD whether its music is over, with MIDI music too. The CD is not playing, so the
+       game started the piece again at every picture, and nothing was ever heard. While it is on, it is left alone; when it
+       ends, the game's next request starts it again. */
+    if (g_credits && path && g_song.playing && !_stricmp(path, g_song.name)) return;
+    if (path && !strstr(path, "title")) g_credits = 0;
     EnterCriticalSection(&g_midics);
     mus_all_off(); g_song.playing = 0; g_song.fade = 0;
     for (int c = 0; c < 16; c++) { g_cc7[c] = 127; g_mch[c].prog = 0; g_mch[c].bend = 8192; g_mch[c].sus = 0; }
@@ -336,13 +341,14 @@ static void __cdecl h_midi_play(REGS *r)
         g_song.is_ko = strstr(path, "_ko") || strstr(path, "_KO");
         g_song.vol = vol; g_song.playing = 1;
         if (g_music_active == MUS_GM && g_mo) { midiOutReset(g_mo); gm_volumes(); }
-        lg("MIDI: %s (%d events, %s, volume %d)", path, g_song.n, g_song.has_loop ? "loop" : "once", vol);
+        lg("MIDI: %s (%d events, %.1f s, %s, volume %d)", path, g_song.n, g_song.n ? g_song.ev[g_song.n - 1].tick / g_song.tps : 0.0, g_song.has_loop ? "loop" : "once", vol);
     } else lg("MIDI: %s not found", path ? path : "(null)");
     LeaveCriticalSection(&g_midics);
 }
 static void __cdecl h_midi_stop(REGS *r)
 {
-    (void)r;
+    /* the stop just before a play (0x154f3b): not needed, playing stops what was on; and see the staff roll above */
+    if (g_credits && !strncmp(V->name, "1.6", 3) && to_orig(arg(r, -1)) == 0x154f40) return;
     EnterCriticalSection(&g_midics);
     if (g_song.playing) { g_song.playing = 0; mus_all_off(); }
     g_song.is_ko = 0;

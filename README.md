@@ -11,6 +11,14 @@
 <p align="center"><a href="https://www.paypal.com/donate?business=9AU7V4X7P2UEN&no_recurring=0&currency_code=EUR&item_name=To+support+more+projects+and+development+costs.+Anything+helps%2C+even+a+coffee%21+Thanks+from+the+bottom+of+my+heart%21"><img src="https://www.paypalobjects.com/en_US/IT/i/btn/btn_donateCC_LG.gif" alt="Donate with PayPal"></a><br>
 <i>Enjoying it? Support the development of this and future projects with a donation, even just a coffee ☕ Thank you from the bottom of my heart ❤️</i></p>
 
+## 📺 New in v1.5: widescreen and save states
+
+![16:9 widescreen: Guile, Cammy, Vega and Dhalsim's stages](docs/screenshots/widescreen.png)
+
+* **📺 Real 16:9 in fights, in all 16 stages** (*F1 → Video*). Nothing stretched, nothing cut: you see about a third more of each stage.
+* **💾 Save states**: **F5** saves the fight, **F8** loads it (even after closing the game), **F6** changes slot.
+* **🐞 Two more bugs of the 1995 game fixed**: the hang after the last boss and the silent staff roll with MIDI music.
+
 ## 🔥 New in v1.4: the Akuma update
 
 ![Akuma in the roster](docs/screenshots/akuma_select.png)
@@ -42,6 +50,8 @@ Running it today is a chore: DOS extender, CD checks, Sound Blaster setup, CD au
 
 * **⚙️ In-game settings menu (F1 or Back + Start)**, usable with keyboard or pad, with the game paused while it is open
 * **📺 Modern video**: Direct3D 11, window or borderless fullscreen (Alt + Enter), 4:3 / integer-scaled / stretched, and **Sharp, Smooth, Scanline and CRT** filters (curvature, phosphor mask, glow, vignette)
+* **↔️ 16:9 widescreen in fights**: a wider view of all 16 stages, without stretching or cropping
+* **💾 Save states**: four slots on disk, F5 / F8 / F6
 * **🖼️ Artwork and bezels**: drop any PNG/JPG into `artwork`. Opaque images fill the sides; transparent bezels go over the game, with adjustable game size. An original cabinet example is included.
 * **🎮 Gamepads**: XInput (Xbox and compatibles) and DirectInput (**PlayStation DualSense / DualShock 4** and other pads) for two players, remappable buttons, D-pad and stick, and working game menus
 * **🕹️ The 3DO soundtrack**: import the stage themes from your own 3DO disc and play them here
@@ -60,6 +70,8 @@ Running it today is a chore: DOS extender, CD checks, Sound Blaster setup, CD au
   * the "near KO" music carrying over into the next rounds
   * the computer's Akuma flying *backwards* across the screen with his own Shoryuken: the game lost the minus sign of his speed
   * the computer's Akuma stuck in his falling pose after an air fireball thrown almost on the ground
+  * the game hanging forever after the last fight, when the winner's ending begins in the stage (Guile's, for one)
+  * the silent staff roll with MIDI and FM music
 * **📸 F12 screenshots**
 
 The game's own code runs natively, with these few corrections applied in memory. No game file is part of this project. **You need your own copy of the CD.**
@@ -132,6 +144,7 @@ ssf2t\
   ssf2t.log        log of the last run (useful for bug reports)
   artwork\         bezels / backgrounds (PNG, JPG, BMP)
   screenshots\     F12 screenshots
+  saves\           save states (F5)
   game\            created by the setup: the game files (high scores are saved here too)
   cd\              created by the setup: what the game sees on its "CD" (drive Q:)
   audio\           created by the setup: one WAV per CD audio track + disc.txt
@@ -148,6 +161,10 @@ ssf2t\
 | **F1**, or **Back + Start** on the pad | settings menu (the game pauses) |
 | **Alt + Enter** | window / borderless fullscreen |
 | **F12** | screenshot |
+| **F5** / **F8** | save / load the fight |
+| **F6** | next save slot (1-4) |
+
+**Save states** are made during a fight and can be loaded from any screen, also after closing the game. They hold a copy of the game's memory, so they work only with the version of `ssf2t.exe` that made them, and must not be shared.
 
 **Gamepad** (XInput: Xbox 360 / One / Series and compatibles; DirectInput: PlayStation DualSense and DualShock 4 over USB or Bluetooth, and other pads). On a PlayStation pad, Square / Cross / Circle / Triangle are X / A / B / Y, L1 / R1 / L2 / R2 are LB / RB / LT / RT, Create (Share) is Back and Options is Start. Xbox pads come first, then the others. Controller 1 is player 1 and controller 2 is player 2. The D-pad or the left stick moves. The default buttons are **X Y RB** for punches (light, medium, heavy) and **A B RT** for kicks. **Start** works as Enter and **Back** as Esc. The pad works in the game's menus too.
 
@@ -190,7 +207,7 @@ Put a picture in the `mods` folder (next to `ssf2t.exe`) and Akuma uses it, no t
 F1 (or Back + Start on the pad) opens the **Remaster options menu**, drawn at your screen's resolution. It has six tabs: change tab with **LB / RB** on the pad or **Tab** on the keyboard. The game build in use is shown at the top right.
 
 
-* **Video** tab: window or fullscreen; aspect (4:3, integer-scaled 4:3, stretch); filter (**Sharp**, **Smooth**, **Scanline**, **CRT**); scanline strength; curvature, phosphor mask, glow and vignette for CRT; **vertical sync**
+* **Video** tab: window or fullscreen; **16:9 widescreen in fights** (menus and endings stay 4:3); aspect (4:3, integer-scaled 4:3, stretch); filter (**Sharp**, **Smooth**, **Scanline**, **CRT**); scanline strength; curvature, phosphor mask, glow and vignette for CRT; **vertical sync**
 
   **Smooth motion.** The game runs at 70 frames per second. Each frame is shown as soon as the game has drawn it, through a flip-model swap chain: on a **G-SYNC / FreeSync** monitor the display then runs at exactly 70 Hz (in the NVIDIA control panel, G-SYNC must be enabled for the mode you use: fullscreen here is a borderless window). On a fixed-refresh monitor 70 frames cannot divide evenly into 60, 144 or 240 Hz: with *Vertical sync* on there is no tearing, with it off you get the lowest delay and some tearing.
 * **Artwork** tab: pick an image from the `artwork` folder, choose how it fits, set the game size (to line up with a bezel's window), **move list panels** (off, player 1, player 2), and open the folder
@@ -266,7 +283,7 @@ New versions are published on the [Releases](../../releases) page. To get notifi
 ## Thanks
 
 * **Tony Falconeri** and **Luca Panaccione** for testing v1.4 to pieces, and for the logs that tracked down its crashes.
-* **[Tarakiboyz2079](https://www.reddit.com/user/Tarakiboyz2079/)** (Reddit) for the reports and logs on the secret fight with Akuma and the MIDI music (v1.4.8).
+* **[Tarakiboyz2079](https://www.reddit.com/user/Tarakiboyz2079/)** (Reddit) for the reports and logs on the secret fight with Akuma and the MIDI music (v1.4.8), and on the hang after the last boss and the silent staff roll (v1.5).
 
 ## More projects by the same author
 

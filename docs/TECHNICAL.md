@@ -70,3 +70,11 @@ All formats become the same track list (data track read as 2048-byte user data, 
 * **ISO**: cooked (2048) or raw (2352, detected by the sync pattern), with loose audio files matched by the track number in their names
 
 Audio is decoded with dr_wav / dr_mp3 / dr_flac / stb_vorbis, resampled to 44.1 kHz stereo if needed, and stored as `audio\trackNN.wav`.
+
+## Widescreen (`src/wide.h`)
+
+A stage is drawn by the game into a scene as wide as the stage (`0x21ecac`, stride `0x2dd9a4`), clipped to the 320 columns around the camera, and then copied to the screen. For the time of a picture the loader widens the clipping rectangle to 426 columns, and copies that much to a buffer of its own. The routines that copy 320 columns by hand (Ryu's clouds, the floors, the far layers, the back of Vega's stage) are replaced; the texts, and what the game saves behind them, are centred on the wide view.
+
+## Save states (`src/state.h`)
+
+A save is a copy of the game's data section, of its memory, of its thread's stack and registers, and of the loader's few variables about it, taken at the end of a picture. All of it is full of addresses, so everything has a fixed place in each run, and a file is read back only by the build that wrote it.
