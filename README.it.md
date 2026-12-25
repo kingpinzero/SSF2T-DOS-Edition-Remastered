@@ -15,9 +15,9 @@
 
 ![Akuma nella selezione](docs/screenshots/akuma_select.png)
 
-* **👹 Akuma entra nella selezione.** Ha la sua casella (Su dalla riga in alto). Niente codice, niente scorciatoie: lo scegli e basta. I puristi possono spegnerla.
+* **👹 Akuma entra nella selezione.** Ha la sua casella nella griglia, accanto a M. Bison, **e anche in VS CHALLENGE**. Niente codice, niente scorciatoie: lo scegli e basta. **Ogni pugno e ogni calcio gli dà un gi diverso**. Accanto a Ken c'è anche il **"?"**: un lottatore a caso tra i 16. I puristi possono spegnerle tutte e due.
 * **💀 Lo Shun Goku Satsu come deve essere.** Lo schermo diventa bianco, i colpi lampeggiano, l'avversario va a terra. Con il KO arrivano il **SUPER COMBO FINISH** con il suo bonus e il kanji **天** che brucia dietro ai lottatori, come sul Dreamcast. Poi Akuma si volta di spalle e fa **la sua posa del 天**. Ogni volta.
-* **🟣 Shin Akuma.** Tieni premuto Back mentre scegli Akuma: **gi viola**, **palle di fuoco viola**, **due palle di fuoco in aria** (create dal codice dei proiettili del gioco stesso), più danno, posa e camminata più veloci. **Shin Gouki** con i nomi giapponesi.
+* **🟣 Shin Akuma.** Tieni premuto Back mentre scegli Akuma: **gi viola** (o altri cinque colori, secondo il pulsante), **palle di fuoco viola**, **due palle di fuoco in aria** (create dal codice dei proiettili del gioco stesso), più danno, posa e camminata più veloci. **Shin Gouki** con i nomi giapponesi.
 * **💬 Frasi di vittoria** per Akuma, una a caso a ogni vittoria, con il font del gioco. Le tue in `mods\akuma_quotes.txt`.
 * **🎯 Tasti dorsali e Super Combo Hotkey.** LB / LT (L1 / L2) diventano qualsiasi tasto, o tutti e tre i pugni / calci. **LB + LT lancia la Super Combo** di ogni lottatore.
 * **💿 Un installer tutto nuovo**, nello stile del gioco: scegli l'immagine del disco (o trascinala), le patch, **dove installare**, il **collegamento sul desktop** e le tue **scansioni di scatola, disco e manuale**. Ti porta di sicuro alla **versione 1.6**.
@@ -55,7 +55,12 @@ Farlo girare oggi è un'impresa: extender DOS, controllo del CD, configurazione 
 * **🌍 Multilingua**: italiano, inglese, portoghese, spagnolo (menu e setup)
 * **💿 Setup con un clic** da quasi ogni immagine (CUE/BIN, MDS/MDF, CCD/IMG, NRG, ISO + tracce MP3/OGG/FLAC/WAV), oppure da un'installazione esistente, **con le patch ufficiali 1.5 / 1.6 applicate in automatico**
 * **📁 Completamente portatile**: una cartella sola, solo percorsi relativi. Rinominala, spostala, mettila su una chiavetta.
-* **🐞 Correzioni**: niente più bug di velocità della schermata opzioni grazie al limitatore di frame; screenshot con F12
+* **🐞 Bug del gioco originale del 1995, corretti** (in memoria, mentre gira: i tuoi file non vengono mai toccati):
+  * la schermata opzioni che andava troppo veloce, grazie al limitatore di frame
+  * la musica "vicino al KO" che si trascinava nei round successivi
+  * l'Akuma della CPU che volava *all'indietro* per tutto lo schermo con il suo stesso Shoryuken: il gioco perdeva il segno meno della velocità
+  * l'Akuma della CPU bloccato nella posa di caduta dopo una palla di fuoco in aria lanciata quasi a terra
+* **📸 Screenshot con F12**
 
 Il codice del gioco non è modificato e il progetto non contiene nessun file del gioco: **serve il tuo CD originale**.
 
@@ -146,7 +151,7 @@ I codici originali funzionano, da tastiera o da pad:
   **Scorciatoia:** imposta *F1 → Gioco → Akuma* su *Back/Tab + pugno debole*. Poi metti il cursore su Ryu, tieni premuto **Back** sul pad (o **Tab** sulla tastiera) e premi pugno debole. Il loader completa per te il codice del gioco, quindi funziona esattamente come l'originale.
 * **Versione "Super" (vecchia) di un personaggio**: scegli col pugno debole, inserisci subito il codice a 4 direzioni del personaggio, poi di nuovo pugno debole. Per esempio, Ryu è Destra, Destra, Destra, Sinistra. Hai circa un secondo.
   **Scorciatoia:** imposta *F1 → Gioco → Personaggi Super* su *Tieni Start/Backspace*. Poi tieni premuto **Start** sul pad (o **Backspace** sulla tastiera) mentre scegli il personaggio con un pulsante qualsiasi. Il loader inserisce per te il codice del gioco per quel personaggio, quindi funziona come l'originale (si risente il nome del personaggio). Le versioni Super non hanno la Super Combo.
-* **Colori**: ogni pulsante di pugno e calcio dà un colore diverso. Tenere premuti uno o due pulsanti mentre scegli ne dà altri due.
+* **Colori**: ogni pulsante di pugno e calcio dà un colore diverso, anche ad Akuma e Shin Akuma (se i due giocatori scelgono lo stesso, il giocatore 2 prende quello dopo). Tenere premuti uno o due pulsanti mentre scegli ne dà altri due.
 
 ## Ritratto personalizzato di Akuma
 
@@ -217,6 +222,7 @@ Le nuove versioni escono nella pagina [Releases](../../releases). Per essere avv
 ## Ringraziamenti
 
 * **Tony Falconeri** e **Luca Panaccione** per aver messo alla prova la v1.4 fino in fondo, e per i log che hanno scovato i suoi crash.
+* **[Tarakiboyz2079](https://www.reddit.com/user/Tarakiboyz2079/)** (Reddit) per le segnalazioni e i log sull'incontro segreto con Akuma e sulla musica MIDI (v1.4.8).
 
 ## Altri progetti dello stesso autore
 
