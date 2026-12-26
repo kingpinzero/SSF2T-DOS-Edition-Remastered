@@ -75,6 +75,10 @@ Audio is decoded with dr_wav / dr_mp3 / dr_flac / stb_vorbis, resampled to 44.1 
 
 The game only knows keys, so a diagonal is two keys down when it looks at them, 60 times a second. The stick becomes a radius and an angle (centre and reach from the calibration); the angle chooses one of eight sectors, the four diagonals as wide as the calibration found, with 3 degrees of hysteresis. The states of the pad then go through a short queue: a direction stays out for at least 17 ms, a diagonal for 34, and a change between two adjacent sides gets the diagonal in between. Buttons travel in the same queue, so their order with the directions is kept. The calibration records the quarter circles and takes the narrowest diagonal in which all of them but one stayed for at least 42 ms.
 
+## Training and rumble (`src/training.h`)
+
+The main menu gets a fifth line: its text routine (`0x1409d4`) is replaced, the constants of its loop are changed, and on the way out (`0x1408fb`) TRAINING becomes VS CHALLENGE plus a flag of ours. The two routines that read the players' commands (`0x1ec24c`, `0x1ec324`) end with a useless 8-byte copy, where we step in: on the select screen, once player 1 has chosen, his commands go to player 2. In the fight (the call at `0x168603`) the same place holds the clock (`0x21ec98`), refills the energy in its three copies (`+0xcf`, `+0xd1`, `+0xd3`) with the game's own bar routines, moves player 2, and measures the hits for the rumble (XInputSetState).
+
 ## Widescreen (`src/wide.h`)
 
 A stage is drawn by the game into a scene as wide as the stage (`0x21ecac`, stride `0x2dd9a4`), clipped to the 320 columns around the camera, and then copied to the screen. For the time of a picture the loader widens the clipping rectangle to 426 columns, and copies that much to a buffer of its own. The routines that copy 320 columns by hand (Ryu's clouds, the floors, the far layers, the back of Vega's stage) are replaced; the texts, and what the game saves behind them, are centred on the wide view.

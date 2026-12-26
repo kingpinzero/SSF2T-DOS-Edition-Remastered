@@ -425,6 +425,8 @@ static volatile int g_credits;   /* cdaudio.h: the ending's staff roll is on (tr
 #include "artwork.h"
 #include "ex_logo.h"
 #include "panels.h"
+static void rumble_poll(void);   /* training.h */
+static void rumble_stop(void);
 #include "menu.h"
 #include "padcal.h"
 #include "menu_hd.h"
@@ -474,7 +476,7 @@ static LRESULT CALLBACK wndproc(HWND h, UINT m, WPARAM w, LPARAM l)
     case WM_DEVICECHANGE: g_di_rescan = 1; break;
     case WM_APP + 3: if (g_menu_open) { char m[160]; strcpy(m, g_menu_msg); menu_build(); strcpy(g_menu_msg, m); menu_draw(); } return 0;
     case WM_CLOSE:
-        lg("window closed");
+        lg("window closed"); rumble_stop();
         if (V && g_base && !g_close_req) { g_close_req = 1; SetTimer(h, 77, 2000, NULL); return 0; }   /* the game thread saves and exits */
         g_quit = 1; ExitProcess(0);
     case WM_TIMER: if (w == 77) { lg("closing: the game did not answer, quitting without saving"); if (g_restart_req) restart_spawn(); ExitProcess(0); } break;
@@ -702,7 +704,7 @@ static DWORD WINAPI ui_thread(LPVOID p)
                 StretchDIBits(dc, vx, vy, vw, vh, 0, 0, 320, 200, g_vga, (BITMAPINFO *)&bmi, DIB_RGB_COLORS, SRCCOPY);
             ReleaseDC(g_hwnd, dc);
         }
-        pad_poll(); ss_overlay();
+        pad_poll(); rumble_poll(); ss_overlay();
         akuma_shortcut();
         akuma_bar_frame();
         quotes_frame();
@@ -1044,6 +1046,7 @@ static const char *mod_file(const char *n, char *buf)
 #include "roster.h"
 #include "quotes.h"
 #include "shin.h"
+#include "training.h"
 #include "names.h"
 /* Akuma under the health bar: the HUD code skips the name picture when the fighter is Akuma (id 0x10):
        movsbl <fighter id>,%eax ; cmp $0x10,%eax ; je skip ; mov (%esi),%eax ; add $0x1e,%eax ...
@@ -1119,7 +1122,7 @@ static void akuma_bar_patch(void)
     g_akuma_bar = (n == 2 && g_pbase[0] && g_pbase[1]);
     if (g_akuma_bar) super_start_patch();
     shin_proj_patch();
-    restore_patch(); akuma_sign_patch(); scene_wait_patch(); wide_patch();
+    restore_patch(); akuma_sign_patch(); scene_wait_patch(); wide_patch(); training_patch();
     fatal_log_patch();
     free_bad_patch();
     objfree_patch();
@@ -1189,7 +1192,7 @@ static void cheats_frame(void)
         if (g_ch_grav || had_grav) { G32(g_cheat_base - 0x1e) = g_ch_grav ? 1 : 0; had_grav = g_ch_grav; }
     }
     for (int p = 0; p < 2; p++)
-        if (g_pbase[p] && (g_ch_fullbar & (1 << p)) && !g_rd_busy[p] && !g_rd_want[p]) G8(g_pbase[p] + 0x1f5) = 0x30;
+        if (g_pbase[p] && ((g_ch_fullbar & (1 << p)) || (g_training && g_tr_bar)) && !g_rd_busy[p] && !g_rd_want[p]) G8(g_pbase[p] + 0x1f5) = 0x30;
 }
 /* The secret boss (an Akuma nobody chose): the HUD checks that skip his name and bar are put back while he is on */
 static void akuma_boss_frame(void)

@@ -286,6 +286,7 @@ static void raging_frame(int ticks)
             }
             if (thr[p] && --thr[p] == 0) {
                 int h = life0[p], nh = h - (getenv("SF2T_RDDMG") ? atoi(getenv("SF2T_RDDMG")) : RD_DAMAGE);   /* (test: SF2T_RDDMG) */   
+                if (g_training && nh < 1) nh = 1;            /* nobody is knocked out in training */
                 g_rd_target = nh; g_rd_job = p + 1;          /* the game thread lands the hit (raging_game_tick) */
                 g_rd_black = 90;
                 watch[p] = 0;

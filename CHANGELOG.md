@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.7
+
+* **TRAINING, in the game's main menu**, under VS CHALLENGE (game 1.6). Player 1 chooses both fighters and the stage; the HANDICAP screen is skipped. In the fight the clock stands still (the game had its own ∞ sign for it), lost energy comes back after a moment, and nobody is knocked out. Esc (Back on the pad) goes back to the menu, on the TRAINING line.
+* **F1 > Cheats > Training**: what the opponent does (stands still, crouches, jumps, or blocks: high against jumps, low otherwise; throws still get him), and Super bars always full (on by default). A second pad, if there is one, moves him.
+* **Rumble** for Xbox pads and compatibles (F1 > Controls, on by default): the harder the hit, the stronger and longer, with a long one at the knockout; who hits feels about a third of it. Not for DirectInput pads (PlayStation).
+
+The idea of both comes from **[sf2dosdecomp](https://github.com/wootbeer/sf2dosdecomp)**, the decompilation of the DOS *Street Fighter II*.
+
 ## v1.6.1
 
 * **Fix, ours: the game could crash with Shin Akuma's two air fireballs.** The second one took its pictures from the first; if the first was already gone, for example because it had just won the round, there were none to take. Now they come from the first one's own slot, and no second fireball is thrown once the round is decided.

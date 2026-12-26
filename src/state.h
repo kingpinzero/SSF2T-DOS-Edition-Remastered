@@ -85,7 +85,7 @@ static struct {
 static struct { void *p; uint32_t n; } g_ss_ldr[] = {   /* the loader's own memory of the game */
     { g_pal, sizeof g_pal }, { g_shin, sizeof g_shin }, { g_ak_btn, sizeof g_ak_btn }, { g_human, sizeof g_human }, { (void *)g_shin2, sizeof g_shin2 },
     { g_s9obj, sizeof g_s9obj }, { g_s9save, sizeof g_s9save }, { (void *)g_irq_vec, sizeof g_irq_vec }, { (void *)&g_wide_show, sizeof g_wide_show }, { g_fin, sizeof g_fin }, { g_fin0, sizeof g_fin0 }, { g_nar, sizeof g_nar }, { &g_wide_nar, sizeof g_wide_nar }, { &g_wide_draw, sizeof g_wide_draw }, { &g_wide_x, sizeof g_wide_x },
-    { (void *)&g_pit_div, sizeof g_pit_div } };
+    { (void *)&g_pit_div, sizeof g_pit_div }, { &g_training, sizeof g_training } };
 static uint8_t g_ss_ldrsave[8192 + 2 * sizeof g_fin + sizeof g_nar], g_ss_keys[0x200];
 static volatile LONG g_ss_req;                      /* 1 save, 2 load */
 static int g_ss_loads;                              /* how many times a state was loaded (for who compares with the picture before) */

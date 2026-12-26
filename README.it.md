@@ -11,6 +11,14 @@
 <p align="center"><a href="https://www.paypal.com/donate?business=9AU7V4X7P2UEN&no_recurring=0&currency_code=EUR&item_name=To+support+more+projects+and+development+costs.+Anything+helps%2C+even+a+coffee%21+Thanks+from+the+bottom+of+my+heart%21"><img src="https://www.paypalobjects.com/en_US/IT/i/btn/btn_donateCC_LG.gif" alt="Donate with PayPal"></a><br>
 <i>Ti piace? Sostieni lo sviluppo di questo e dei progetti futuri con una donazione, anche solo un caffè ☕ Grazie di cuore ❤️</i></p>
 
+## 🥋 Novità della v1.7: il training
+
+![TRAINING nel menu principale e un allenamento](docs/screenshots/training.png)
+
+* **🥋 TRAINING nel menu principale del gioco**, sotto VS CHALLENGE: scegli tu i due lottatori e lo stage. Niente tempo, niente KO, energia che torna da sola, barre Super sempre piene.
+* **🛡️ Un avversario che fa quello che gli dici** (*F1 → Trucchi*): sta fermo, si accovaccia, salta o para.
+* **📳 Vibrazione** per i pad Xbox e compatibili: più il colpo è forte, più si sente.
+
 ## 🔥 Novità della v1.6: EX, e diagonali che funzionano
 
 ![Il logo EX e la calibrazione della levetta](docs/screenshots/ex_and_pad.png)
@@ -59,6 +67,7 @@ Farlo girare oggi è un'impresa: extender DOS, controllo del CD, configurazione 
 * **⚙️ Menu impostazioni in gioco (F1 o Back + Start)**, usabile da tastiera o pad, con il gioco in pausa
 * **📺 Video moderno**: Direct3D 11, finestra o schermo intero senza bordi (Alt + Invio), 4:3 / multipli interi / adatta, filtri **Nitido, Morbido, Scanline e CRT** (curvatura, maschera dei fosfori, bagliore, vignettatura)
 * **↔️ Widescreen 16:9 nei combattimenti**: una vista più ampia di tutti e 16 gli stage, senza stirare né tagliare
+* **🥋 Modalità training**, nel menu principale sotto VS CHALLENGE
 * **💾 Salvataggi**: quattro caselle su disco, F5 / F8 / F6
 * **🖼️ Artwork e cornici**: metti qualsiasi PNG/JPG nella cartella `artwork`. Le immagini opache riempiono i lati, le cornici trasparenti vanno sopra il gioco, con dimensione regolabile. È inclusa una cornice originale di esempio.
 * **🎮 Gamepad**: XInput (Xbox e compatibili) e DirectInput (**PlayStation DualSense / DualShock 4** e altri pad) per due giocatori, tasti rimappabili, croce e stick con **calibrazione e aiuto per le diagonali**, funziona anche nei menu del gioco
@@ -248,6 +257,7 @@ Le nuove versioni escono nella pagina [Releases](../../releases). Per essere avv
 
 * **Tony Falconeri** e **Luca Panaccione** per aver messo alla prova la v1.4 fino in fondo, e per i log che hanno scovato i suoi crash.
 * **[Tarakiboyz2079](https://www.reddit.com/user/Tarakiboyz2079/)** (Reddit) per le segnalazioni e i log sull'incontro segreto con Akuma e sulla musica MIDI (v1.4.8), e sul blocco dopo l'ultimo boss e i titoli di coda muti (v1.5), e sul widescreen nascosto dalle cornici (v1.6), e sul crash con le due palle di fuoco in aria (v1.6.1).
+* **[sf2dosdecomp](https://github.com/wootbeer/sf2dosdecomp)**, la decompilazione dello *Street Fighter II* per DOS, per l'idea del training e della vibrazione (v1.7).
 
 ## Altri progetti dello stesso autore
 

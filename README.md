@@ -11,6 +11,14 @@
 <p align="center"><a href="https://www.paypal.com/donate?business=9AU7V4X7P2UEN&no_recurring=0&currency_code=EUR&item_name=To+support+more+projects+and+development+costs.+Anything+helps%2C+even+a+coffee%21+Thanks+from+the+bottom+of+my+heart%21"><img src="https://www.paypalobjects.com/en_US/IT/i/btn/btn_donateCC_LG.gif" alt="Donate with PayPal"></a><br>
 <i>Enjoying it? Support the development of this and future projects with a donation, even just a coffee ☕ Thank you from the bottom of my heart ❤️</i></p>
 
+## 🥋 New in v1.7: training mode
+
+![TRAINING in the main menu, and a training fight](docs/screenshots/training.png)
+
+* **🥋 TRAINING in the game's own main menu**, under VS CHALLENGE: you choose both fighters and the stage. No clock, no KO, energy that comes back, Super bars always full.
+* **🛡️ An opponent who does what you tell him** (*F1 → Cheats*): stands still, crouches, jumps or blocks.
+* **📳 Rumble** for Xbox pads and compatibles: the harder the hit, the more you feel it.
+
 ## 🔥 New in v1.6: EX, and diagonals that work
 
 ![The EX logo and the stick calibration](docs/screenshots/ex_and_pad.png)
@@ -59,6 +67,7 @@ Running it today is a chore: DOS extender, CD checks, Sound Blaster setup, CD au
 * **⚙️ In-game settings menu (F1 or Back + Start)**, usable with keyboard or pad, with the game paused while it is open
 * **📺 Modern video**: Direct3D 11, window or borderless fullscreen (Alt + Enter), 4:3 / integer-scaled / stretched, and **Sharp, Smooth, Scanline and CRT** filters (curvature, phosphor mask, glow, vignette)
 * **↔️ 16:9 widescreen in fights**: a wider view of all 16 stages, without stretching or cropping
+* **🥋 Training mode**, in the main menu under VS CHALLENGE
 * **💾 Save states**: four slots on disk, F5 / F8 / F6
 * **🖼️ Artwork and bezels**: drop any PNG/JPG into `artwork`. Opaque images fill the sides; transparent bezels go over the game, with adjustable game size. An original cabinet example is included.
 * **🎮 Gamepads**: XInput (Xbox and compatibles) and DirectInput (**PlayStation DualSense / DualShock 4** and other pads) for two players, remappable buttons, D-pad and stick with **calibration and help with the diagonals**, and working game menus
@@ -220,9 +229,9 @@ F1 (or Back + Start on the pad) opens the **Remaster options menu**, drawn at yo
   **Smooth motion.** The game runs at 70 frames per second. Each frame is shown as soon as the game has drawn it, through a flip-model swap chain: on a **G-SYNC / FreeSync** monitor the display then runs at exactly 70 Hz (in the NVIDIA control panel, G-SYNC must be enabled for the mode you use: fullscreen here is a borderless window). On a fixed-refresh monitor 70 frames cannot divide evenly into 60, 144 or 240 Hz: with *Vertical sync* on there is no tearing, with it off you get the lowest delay and some tearing.
 * **Artwork** tab: pick an image from the `artwork` folder, choose how it fits, set the game size (to line up with a bezel's window), **move list panels** (off, player 1, player 2), and open the folder
 * **Audio** tab: **music** (CD audio, General MIDI, FM OPL2, **3DO**; applied at the next start, MIDI needs the 1.5 or 1.6 patch), music volume, effects volume
-* **Cheats** tab: **Akuma shortcut**, **Super characters shortcut**
+* **Cheats** tab: **training** (what the opponent does, Super bars always full), **Akuma shortcut**, **Super characters shortcut**
 * **System** tab: **language** (English, Italiano, Português, Español), **boss names** (World, or the original Japanese ones: the boxer is M. Bison, the claw Balrog, the dictator Vega; on the select and VS screens, under the health bar and in the move panels), **skip the GameTek and Eurocom logos** at start (on by default, next start), **Restart the game** (saves like closing, then starts again: useful after changing the music) and **Quit**. The frame limiter is in the Video tab
-* **Controls** tab: **help with the diagonals**, **calibrate the stick**; player 1 and 2 pad, assign the six attacks to any button (A B X Y LB RB LT RT L3 R3)
+* **Controls** tab: **rumble** (Xbox pads), **help with the diagonals**, **calibrate the stick**; player 1 and 2 pad, assign the six attacks to any button (A B X Y LB RB LT RT L3 R3)
 
 The language defaults to your Windows language and can be changed from the menu. The setup windows use it too.
 
@@ -292,6 +301,7 @@ New versions are published on the [Releases](../../releases) page. To get notifi
 
 * **Tony Falconeri** and **Luca Panaccione** for testing v1.4 to pieces, and for the logs that tracked down its crashes.
 * **[Tarakiboyz2079](https://www.reddit.com/user/Tarakiboyz2079/)** (Reddit) for the reports and logs on the secret fight with Akuma and the MIDI music (v1.4.8), and on the hang after the last boss and the silent staff roll (v1.5), and on the widescreen hidden by the bezels (v1.6), and on the crash with the two air fireballs (v1.6.1).
+* **[sf2dosdecomp](https://github.com/wootbeer/sf2dosdecomp)**, the decompilation of the DOS *Street Fighter II*, for the idea of the training mode and of the rumble (v1.7).
 
 ## More projects by the same author
 

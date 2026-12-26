@@ -1,5 +1,25 @@
 ![SSF2T DOS Edition Remastered](https://raw.githubusercontent.com/kingpinzero/ssf2t-dos-edition-remastered/main/docs/logo.png)
 
+# 🥋 v1.7: the training update
+
+The 1995 game never had a training mode. Now it does, **in its own main menu**.
+
+![TRAINING in the main menu, and a training fight](https://raw.githubusercontent.com/kingpinzero/ssf2t-dos-edition-remastered/main/docs/screenshots/training.png)
+
+## 🆕 New
+
+**🥋 TRAINING**, under VS CHALLENGE.
+- **You choose everything**: your fighter, your opponent, the stage.
+- **No clock, no KO**: time stands still, energy comes back by itself, Super bars are always full.
+- **The opponent does what you tell him** (*F1 > Cheats*): stands still, crouches, jumps or **blocks**, high against jumps and low on the ground. Throws still get him!
+- **Esc** (Back on the pad) takes you back to the menu.
+
+**🎮 Rumble** for Xbox pads and compatibles: the harder the hit, the more you feel it, with a long one at the KO. *F1 > Controls* turns it off. PlayStation pads do not rumble yet.
+
+> ⚠️ Save states from earlier versions do not load in this one.
+
+🙏 Thanks to **[sf2dosdecomp](https://github.com/wootbeer/sf2dosdecomp)**, which gave us the idea!
+
 # 🩹 v1.6.1
 
 - **Fixed a crash with Shin Akuma's two air fireballs**, when the first one was gone (for example, because it won the round) before the second one left.

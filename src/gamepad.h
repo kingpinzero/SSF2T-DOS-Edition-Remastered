@@ -16,6 +16,10 @@ typedef struct { WORD wButtons; BYTE bLeftTrigger, bRightTrigger; SHORT sThumbLX
 typedef struct { DWORD dwPacketNumber; XPAD Gamepad; } XSTATE;
 typedef DWORD (WINAPI *XInputGetState_t)(DWORD, XSTATE *);
 static XInputGetState_t pXInputGetState;
+typedef struct { WORD l, r; } XVIB;
+static DWORD (WINAPI *pXInputSetState)(DWORD, XVIB *);
+static int g_rumble = 1, g_pad_x[2] = { -1, -1 };                     /* rumble; each player's XInput pad (training.h) */
+static int g_training, g_tr_dummy, g_tr_bar = 1;                      /* now in training; what player 2 does; Super bars always full */
 
 #define XB_UP 0x0001
 #define XB_DOWN 0x0002
@@ -297,7 +301,7 @@ static void pad_init(void)
     const char *dlls[] = { "xinput1_4.dll", "xinput1_3.dll", "xinput9_1_0.dll" };
     for (int i = 0; i < 3 && !pXInputGetState; i++) {
         HMODULE m = LoadLibraryA(dlls[i]);
-        if (m) { pXInputGetState = (XInputGetState_t)GetProcAddress(m, "XInputGetState"); if (pXInputGetState) lg("gamepad: %s", dlls[i]); }
+        if (m) { pXInputGetState = (XInputGetState_t)GetProcAddress(m, "XInputGetState"); if (pXInputGetState) { lg("gamepad: %s", dlls[i]); pXInputSetState = (void *)GetProcAddress(m, "XInputSetState"); } }
     }
     if (!pXInputGetState) lg("gamepad: XInput non disponibile");
 }
@@ -364,9 +368,10 @@ static void pad_poll(void)
     }
     /* the connected pads in order: XInput 1-4, then DirectInput; the first two are players 1 and 2 */
     uint32_t state[2] = { 0, 0 }; int np = 0;
+    g_pad_x[0] = g_pad_x[1] = -1;
     for (int x = 0; x < 4 && np < 2 && pXInputGetState; x++) {
         XSTATE st; memset(&st, 0, sizeof st);
-        if (pXInputGetState(x, &st) == 0) { state[np] = pad_read(&st, np); np++; }
+        if (pXInputGetState(x, &st) == 0) { state[np] = pad_read(&st, np); g_pad_x[np++] = x; }
     }
     if (g_di) {
         if (g_di_rescan) { g_di_rescan = 0; int had = g_ndi; di_scan(); if (g_ndi != had) lg("gamepad DirectInput: %d", g_ndi); }

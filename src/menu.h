@@ -79,7 +79,9 @@ static void cfg_load(void)
     g_ak_fight = ini_get("akuma_incontro", 0); if (g_ak_fight < 0 || g_ak_fight > 2) g_ak_fight = 0;
     g_superbtn[0] = (uint32_t)ini_get("pad1_super", 0); g_superbtn[1] = (uint32_t)ini_get("pad2_super", 0);
     g_panels = ini_get("pannelli_mosse", 1);
-    g_diag_help = ini_get("pad_diagonali", 1);
+    g_diag_help = ini_get("pad_diagonali", 1); g_rumble = ini_get("vibrazione", 1) != 0;
+    g_tr_dummy = ini_get("training_avversario", 0); if (g_tr_dummy < 0 || g_tr_dummy > 3) g_tr_dummy = 0;
+    g_tr_bar = ini_get("training_barre", 1) != 0;
     for (int p = 0; p < 2; p++) {
         static const char *n[6] = { "centro_x", "centro_y", "corsa_x", "corsa_y", "zona_morta", "diagonali" }; PADCAL c = g_cal_def; int *v[6] = { &c.cx, &c.cy, &c.rx, &c.ry, &c.dead, &c.diag };
         for (int i = 0; i < 6; i++) { char k[32]; sprintf(k, "pad%d_%s", p + 1, n[i]); *v[i] = ini_get_s(k, *v[i]); }
@@ -106,7 +108,8 @@ static void cfg_save(void)
     for (int p = 0; p < 2; p++) for (int b = 0; b < 2; b++) { char k[32]; sprintf(k, "pad%d_%s", p + 1, b ? "lt" : "lb"); ini_set(k, g_shoulder[p][b]); }
     ini_set("akuma_incontro", g_ak_fight); ini_set("pad1_super", (int)g_superbtn[0]); ini_set("pad2_super", (int)g_superbtn[1]);
     ini_set("super", g_super_easy); ini_set("salta_loghi", g_skip_logos); ini_set("nomi_giapponesi", g_jp_names); ini_set("pannelli_mosse", g_panels);
-    ini_set("akuma_barra_super", g_akuma_bar_opt); ini_set("pad_diagonali", g_diag_help);
+    ini_set("akuma_barra_super", g_akuma_bar_opt); ini_set("pad_diagonali", g_diag_help); ini_set("vibrazione", g_rumble);
+    ini_set("training_avversario", g_tr_dummy); ini_set("training_barre", g_tr_bar);
     for (int p = 0; p < 2; p++) {
         static const char *n[6] = { "centro_x", "centro_y", "corsa_x", "corsa_y", "zona_morta", "diagonali" }; const PADCAL *c = &g_cal[p]; int v[6] = { c->cx, c->cy, c->rx, c->ry, c->dead, c->diag };
         for (int i = 0; i < 6; i++) { char k[32]; sprintf(k, "pad%d_%s", p + 1, n[i]); ini_set(k, v[i]); }
@@ -140,7 +143,7 @@ static void set_fullscreen(int on)
 /* ------------------------------------------------------------------ voci del menu */
 enum { IT_HDR, IT_CHOICE, IT_PERC, IT_BTN, IT_ACT };
 typedef struct { int type; const char *label; int *val; const char **opts; int nopts; int arg; } ITEM;
-static const char *o_screen[2], *o_scale[3], *o_filter[4], *o_onoff[2], *o_artfit[2], *o_hits[6], *o_akuma[2], *o_super[2], *o_panels[3], *o_music[5], *o_names[2], *o_regen[5], *o_fullbar[4], *o_akfight[3], *o_shoulder[SH_COUNT];
+static const char *o_dummy[4], *o_screen[2], *o_scale[3], *o_filter[4], *o_onoff[2], *o_artfit[2], *o_hits[6], *o_akuma[2], *o_super[2], *o_panels[3], *o_music[5], *o_names[2], *o_regen[5], *o_fullbar[4], *o_akfight[3], *o_shoulder[SH_COUNT];
 static int g_dummy;
 static void menu_strings(void)
 {
@@ -164,6 +167,7 @@ static void menu_strings(void)
     o_panels[0] = T(S_O_NO); o_panels[1] = T(S_O_PLAYER1); o_panels[2] = T(S_O_PLAYER2);
     o_artfit[0] = T(S_O_ART_FILL); o_artfit[1] = T(S_O_ART_FIT);
     for (int i = 0; i < 6; i++) o_hits[i] = T(S_HIT_LP + i);
+    for (int i = 0; i < 4; i++) o_dummy[i] = T(S_TR_STAND + i);
     o_akfight[0] = T(S_AKF_RANDOM); o_akfight[1] = T(S_AKF_ALWAYS); o_akfight[2] = T(S_AKF_NOW);
     o_shoulder[SH_3P] = T(S_SH_3P); o_shoulder[SH_3K] = T(S_SH_3K); o_shoulder[SH_NONE] = T(S_SH_NONE);
     for (int i = 0; i < 6; i++) o_shoulder[SH_LP + i] = T(S_HIT_LP + i);
@@ -229,9 +233,15 @@ static void menu_build(void)
         ADD(IT_HDR, T(S_H_REMASTER), NULL, NULL, 0, 0);
         ADD(IT_CHOICE, T(S_AKUMA_BAR), &g_akuma_bar_opt, o_onoff, 2, 0);
         ADD(IT_CHOICE, T(S_CH_FULLBAR), &g_ch_fullbar, o_fullbar, 4, 0);
+        if (V && !strncmp(V->name, "1.6", 3)) {
+            ADD(IT_HDR, "Training", NULL, NULL, 0, 0);
+            ADD(IT_CHOICE, T(S_TR_DUMMY), &g_tr_dummy, o_dummy, 4, 0);
+            ADD(IT_CHOICE, T(S_TR_BAR), &g_tr_bar, o_onoff, 2, 0);
+        }
         break;
     case TAB_CONTROLS:
         ADD(IT_CHOICE, T(S_DIAGHELP), &g_diag_help, o_onoff, 2, 0);
+        if (pXInputSetState && V && !strncmp(V->name, "1.6", 3)) ADD(IT_CHOICE, T(S_RUMBLE), &g_rumble, o_onoff, 2, 0);
         for (int p = 0; p < 2; p++) {
             ADD(IT_HDR, T(p ? S_HDR_PAD2 : S_HDR_PAD1), NULL, NULL, 0, 0);
             ADD(IT_ACT, T(S_CAL), NULL, NULL, 0, 20 + p);
