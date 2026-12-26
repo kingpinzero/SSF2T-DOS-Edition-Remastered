@@ -33,6 +33,14 @@ static XInputGetState_t pXInputGetState;
 #define XB_LT 0x10000
 #define XB_RT 0x20000
 
+#include <math.h>
+#include "padmap.h"
+static int g_cal_on, g_cal_fake;                    /* the calibration screen (padcal.h); test: a made-up stick */
+static void cal_tick(int p);
+static void cal_button(uint32_t edge);
+static void cal_start(int p);
+static int cal_step(void);
+
 /* direzioni fisse (croce + stick) sugli slot 0..3; i 6 colpi (slot 4..9) sono assegnabili dal menu F1.
  * Predefinito stile "Street Fighter su pad moderno": X Y RB = pugni, A B RT = calci. */
 static uint32_t g_padbtn[2][6] = {
@@ -75,17 +83,14 @@ static void send_scan(int sc, int down)
     kq_push((sc & 0x7f) | (down ? 0 : 0x80));
 }
 
-static uint32_t pad_read(XSTATE *st)
+static uint32_t pad_read(XSTATE *st, int p)
 {
     XPAD *g = &st->Gamepad;
     uint32_t b = g->wButtons & 0xffff;
     if (g->bLeftTrigger > 100) b |= XB_LT;
     if (g->bRightTrigger > 100) b |= XB_RT;
-    /* stick sinistro come croce digitale (8 direzioni, zona morta ~40%) */
-    if (g->sThumbLX < -13000) b |= XB_LEFT;
-    if (g->sThumbLX >  13000) b |= XB_RIGHT;
-    if (g->sThumbLY >  13000) b |= XB_UP;
-    if (g->sThumbLY < -13000) b |= XB_DOWN;
+    g_raw[p].x = g->sThumbLX; g_raw[p].y = g->sThumbLY; g_raw[p].dpad = b & XB_DIRS;
+    if (!(b & XB_DIRS)) b |= stick_dirs(p, g->sThumbLX, g->sThumbLY);     /* the left stick as a d-pad (padmap.h) */
     return b;
 }
 
@@ -183,6 +188,7 @@ static void pad_route(int player, uint32_t now)
     }
     if (g_menu_open) {
         g_pad_prev[player] = now;
+        if (g_cal_on) { cal_button(edge); return; }
         if (g_menu_capture >= 0) { if (edge) menu_capture_button(player, edge); return; }
         if (edge & XB_UP) menu_move(-1);
         if (edge & XB_DOWN) menu_move(+1);
@@ -194,7 +200,7 @@ static void pad_route(int player, uint32_t now)
         if (edge & (XB_B | XB_BACK)) { if (!menu_extra_back()) menu_set_open(0); }
         return;
     }
-    pad_apply(player, now);
+    pad_apply(player, diag_help_at(player, now, ms_now()));
 }
 
 /* ---------- DirectInput pads ---------- */
@@ -260,7 +266,7 @@ static void di_scan(void)
 /* DirectInput state -> the same bits as an Xbox pad. PlayStation (and most generic pads in DirectInput):
    0 Square = X, 1 Cross = A, 2 Circle = B, 3 Triangle = Y, 4 L1 = LB, 5 R1 = RB, 6 L2 = LT, 7 R2 = RT,
    8 Share/Create = Back, 9 Options = Start; d-pad on the POV hat, left stick = d-pad. */
-static int di_read(int i, uint32_t *out)
+static int di_read(int i, uint32_t *out, int p)
 {
     LPDIRECTINPUTDEVICE8A d = g_did[i];
     DIJOYSTATE2 js;
@@ -278,10 +284,8 @@ static int di_read(int i, uint32_t *out)
         if (pov >= 13500 && pov <= 22500) b |= XB_DOWN;
         if (pov >= 22500 && pov <= 31500) b |= XB_LEFT;
     }
-    if (js.lX < -13000) b |= XB_LEFT;
-    if (js.lX > 13000) b |= XB_RIGHT;
-    if (js.lY < -13000) b |= XB_UP;            /* DirectInput: Y grows downwards */
-    if (js.lY > 13000) b |= XB_DOWN;
+    g_raw[p].x = js.lX; g_raw[p].y = -js.lY - 1; g_raw[p].dpad = b & XB_DIRS;      /* (DirectInput: Y grows downwards) */
+    if (!(b & XB_DIRS)) b |= stick_dirs(p, g_raw[p].x, g_raw[p].y);
     *out = b;
     return 1;
 }
@@ -333,21 +337,34 @@ static void pad_poll(void)
                 int c = (int)(g_frames % 110), right = g_pbase[0] && (int16_t)G16(g_pbase[0] + 0x70) < (int16_t)G16(g_pbase[1] + 0x70); uint32_t f = right ? 8 : 4;
                 rb = c < 5 ? 2 : c < 10 ? 2 | f : c < 14 ? f : c < 20 ? f | 0x4000 : 0;
             }
+            if (atoi(getenv("SF2T_AUTORND")) == 3) {   /* the same without the diagonal, as many d-pads do */
+                int c = (int)(g_frames % 110), right = g_pbase[0] && (int16_t)G16(g_pbase[0] + 0x70) < (int16_t)G16(g_pbase[1] + 0x70); uint32_t f = right ? 8 : 4;
+                rb = c < 5 ? 2 : c < 9 ? f : c < 14 ? f | 0x4000 : 0;
+            }
             pad_route(0, rb); return;
         }
         if (aj >= 0 && g_frames >= aj && fk_i >= fk_n) { pad_route(0, (g_frames % 12) < 5 ? 0x4000 : 0); return; }   /* test: jab forever */
         pad_route(0, fk_cur);
         return;
     }
+    if (getenv("SF2T_FAKESTICK")) {   /* test: a worn stick for the calibration: off centre, 80% of the reach, quick quarter circles that cut the corner */
+        double t = fmod(ms_now() / 1000, 1000), a = 0, r = 0; static double t0; static int st; g_cal_fake = 1;
+        if (!g_cal_on) { static int c; if (g_frames > 300 && !c) { c = 1; menu_set_open(1); cal_start(0); } }
+        int s2 = g_cal_on ? cal_step() : 0; if (s2 != st) { st = s2; t0 = t; }
+        if (st == 2) { a = -(t - t0) * 7; r = 0.8; }
+        if (st >= 3) { double q = fmod(t - t0, 0.7) / 0.11; if (q < 1.6) { q = q < 0.3 ? 0 : q > 1.3 ? 1 : q - 0.3; a = -1.5708 + 1.5708 * q; r = 0.8 - 0.35 * sin(q * 3.14159); } }
+        g_raw[0].x = (int)(2100 + r * 32767 * cos(a)); g_raw[0].y = (int)(-1500 + r * 32767 * sin(a)); g_raw[0].dpad = 0;
+        cal_tick(0); pad_route(0, g_cal_on ? 0 : stick_dirs(0, g_raw[0].x, g_raw[0].y)); return;
+    }
     /* the connected pads in order: XInput 1-4, then DirectInput; the first two are players 1 and 2 */
     uint32_t state[2] = { 0, 0 }; int np = 0;
     for (int x = 0; x < 4 && np < 2 && pXInputGetState; x++) {
         XSTATE st; memset(&st, 0, sizeof st);
-        if (pXInputGetState(x, &st) == 0) state[np++] = pad_read(&st);
+        if (pXInputGetState(x, &st) == 0) { state[np] = pad_read(&st, np); np++; }
     }
     if (g_di) {
         if (g_di_rescan) { g_di_rescan = 0; int had = g_ndi; di_scan(); if (g_ndi != had) lg("gamepad DirectInput: %d", g_ndi); }
-        for (int i = 0; i < g_ndi && np < 2; i++) { uint32_t b; if (di_read(i, &b)) state[np++] = b; }
+        for (int i = 0; i < g_ndi && np < 2; i++) { uint32_t b; if (di_read(i, &b, np)) state[np++] = b; }
     }
     for (int p = 0; p < 2; p++) {
         int ok = p < np;
@@ -356,7 +373,7 @@ static void pad_poll(void)
             lg("gamepad %d %s", p + 1, ok ? "collegato -> giocatore" : "scollegato");
             if (!ok) pad_apply(p, 0);   /* rilascia tutto */
         }
-        if (ok) pad_route(p, state[p]);
+        if (ok) { pad_route(p, state[p]); cal_tick(p); }
     }
 }
 

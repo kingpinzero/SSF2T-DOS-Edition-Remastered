@@ -41,6 +41,8 @@ static void ini_path_init(void)
 static int ini_get(const char *k, int def) { return GetPrivateProfileIntA("ssf2t", k, def, g_ini_path); }
 static void ini_set(const char *k, int v) { char b[32]; sprintf(b, "%d", v); WritePrivateProfileStringA("ssf2t", k, b, g_ini_path); }
 
+static int ini_get_s(const char *k, int def) { char b[32]; GetPrivateProfileStringA("ssf2t", k, "", b, sizeof b, g_ini_path); return b[0] ? atoi(b) : def; }   /* (with a sign) */
+
 static void cfg_apply_audio(void);
 static void cfg_load(void)
 {
@@ -77,6 +79,12 @@ static void cfg_load(void)
     g_ak_fight = ini_get("akuma_incontro", 0); if (g_ak_fight < 0 || g_ak_fight > 2) g_ak_fight = 0;
     g_superbtn[0] = (uint32_t)ini_get("pad1_super", 0); g_superbtn[1] = (uint32_t)ini_get("pad2_super", 0);
     g_panels = ini_get("pannelli_mosse", 1);
+    g_diag_help = ini_get("pad_diagonali", 1);
+    for (int p = 0; p < 2; p++) {
+        static const char *n[6] = { "centro_x", "centro_y", "corsa_x", "corsa_y", "zona_morta", "diagonali" }; PADCAL c = g_cal_def; int *v[6] = { &c.cx, &c.cy, &c.rx, &c.ry, &c.dead, &c.diag };
+        for (int i = 0; i < 6; i++) { char k[32]; sprintf(k, "pad%d_%s", p + 1, n[i]); *v[i] = ini_get_s(k, *v[i]); }
+        g_cal[p] = abs(c.cx) < 16000 && abs(c.cy) < 16000 && c.rx >= 8000 && c.ry >= 8000 && c.dead >= 5 && c.dead <= 90 && c.diag >= 20 && c.diag <= 80 ? c : g_cal_def;
+    }
     if (getenv("SF2T_FRAMELIMIT")) g_framelimit = atoi(getenv("SF2T_FRAMELIMIT"));
     if (getenv("SF2T_SFXVOL")) g_sfx_vol = atoi(getenv("SF2T_SFXVOL"));
     for (int p = 0; p < 2; p++) for (int i = 0; i < 6; i++) {
@@ -98,7 +106,11 @@ static void cfg_save(void)
     for (int p = 0; p < 2; p++) for (int b = 0; b < 2; b++) { char k[32]; sprintf(k, "pad%d_%s", p + 1, b ? "lt" : "lb"); ini_set(k, g_shoulder[p][b]); }
     ini_set("akuma_incontro", g_ak_fight); ini_set("pad1_super", (int)g_superbtn[0]); ini_set("pad2_super", (int)g_superbtn[1]);
     ini_set("super", g_super_easy); ini_set("salta_loghi", g_skip_logos); ini_set("nomi_giapponesi", g_jp_names); ini_set("pannelli_mosse", g_panels);
-    ini_set("akuma_barra_super", g_akuma_bar_opt);
+    ini_set("akuma_barra_super", g_akuma_bar_opt); ini_set("pad_diagonali", g_diag_help);
+    for (int p = 0; p < 2; p++) {
+        static const char *n[6] = { "centro_x", "centro_y", "corsa_x", "corsa_y", "zona_morta", "diagonali" }; const PADCAL *c = &g_cal[p]; int v[6] = { c->cx, c->cy, c->rx, c->ry, c->dead, c->diag };
+        for (int i = 0; i < 6; i++) { char k[32]; sprintf(k, "pad%d_%s", p + 1, n[i]); ini_set(k, v[i]); }
+    }
     ini_set("trucco_energia1", g_ch_regen[0]); ini_set("trucco_energia2", g_ch_regen[1]);
     ini_set("trucco_gravita", g_ch_grav); ini_set("trucco_barra_piena", g_ch_fullbar);
     for (int p = 0; p < 2; p++) for (int i = 0; i < 6; i++) { char k[32]; sprintf(k, "pad%d_colpo%d", p + 1, i + 1); ini_set(k, (int)g_padbtn[p][i]); }
@@ -219,8 +231,10 @@ static void menu_build(void)
         ADD(IT_CHOICE, T(S_CH_FULLBAR), &g_ch_fullbar, o_fullbar, 4, 0);
         break;
     case TAB_CONTROLS:
+        ADD(IT_CHOICE, T(S_DIAGHELP), &g_diag_help, o_onoff, 2, 0);
         for (int p = 0; p < 2; p++) {
             ADD(IT_HDR, T(p ? S_HDR_PAD2 : S_HDR_PAD1), NULL, NULL, 0, 0);
+            ADD(IT_ACT, T(S_CAL), NULL, NULL, 0, 20 + p);
             for (int i = 0; i < 6; i++) ADD(IT_BTN, o_hits[i], &g_dummy, NULL, 0, p * 6 + i);
             ADD(IT_BTN, T(S_SUPERBTN), &g_dummy, NULL, 0, 12 + p);
             ADD(IT_CHOICE, T(S_SH_LB), &g_shoulder[p][0], o_shoulder, SH_COUNT, 0);
@@ -306,10 +320,12 @@ static void menu_value(ITEM *it, char *buf)
     }
 }
 
+static void cal_draw(void);
 static void menu_draw(void)
 {
     memset(g_ovl, 0, sizeof g_ovl);
     if (!g_menu_open) { g_ovl_dirty = 1; return; }
+    if (g_cal_on) { cal_draw(); g_ovl_dirty = 1; return; }
     g_menu_hd_dirty = 1;
     int px = 60, py = 16, pw = 520, ph = 368;
     ovl_rect(0, 0, OVL_W, OVL_H, RGBA(0, 0, 0, 110));
@@ -363,7 +379,7 @@ static void keys_release_all(void)
 static void menu_set_open(int on)
 {
     if (on == (int)g_menu_open) return;
-    keys_release_all();
+    keys_release_all(); g_cal_on = 0;
     g_menu_capture = -1; g_menu_msg[0] = 0;
     if (on) {
         char cur[MAX_PATH] = ""; if (g_art_sel > 0) strcpy(cur, g_art_files[g_art_sel - 1]);
@@ -407,7 +423,8 @@ static void menu_activate(void)
     if (it->type == IT_BTN) { g_menu_capture = g_menu_sel; snprintf(g_menu_msg, sizeof g_menu_msg, T(S_PRESS_BUTTON_MSG), it->arg >= 12 ? it->arg - 11 : it->arg / 6 + 1); menu_draw(); return; }
     if (it->type == IT_ACT) {
         if (it->arg == 8) { import3do_start(); menu_draw(); }
-        if (it->arg == 1) { for (int p = 0; p < 2; p++) { memcpy(g_padbtn[p], g_padbtn_def, sizeof g_padbtn_def); g_shoulder[p][0] = SH_3P; g_shoulder[p][1] = SH_3K; g_superbtn[p] = 0; } g_super_hotkey = 1; menu_draw(); }
+        if (it->arg == 1) { for (int p = 0; p < 2; p++) { memcpy(g_padbtn[p], g_padbtn_def, sizeof g_padbtn_def); g_shoulder[p][0] = SH_3P; g_shoulder[p][1] = SH_3K; g_superbtn[p] = 0; g_cal[p] = g_cal_def; } g_diag_help = 1; g_super_hotkey = 1; menu_draw(); }
+        if (it->arg == 20 || it->arg == 21) { cal_start(it->arg - 20); menu_draw(); }
         if (it->arg == 2) menu_set_open(0);
         if (it->arg == 3) { cfg_save(); lg("uscita dal menu"); ExitProcess(0); }
         if (it->arg == 6) {   /* restart: the game saves as on closing, then a new loader starts (new audio choice too) */
@@ -455,6 +472,7 @@ static void menu_capture_button(int player, uint32_t mask)
 /* tasti della tastiera quando il menu e' aperto */
 static void menu_vk(int vk)
 {
+    if (g_cal_on) { cal_button(vk == VK_ESCAPE ? XB_B : vk == VK_RETURN ? XB_A : 0); return; }
     if (g_menu_capture >= 0) { if (vk == VK_ESCAPE) { g_menu_capture = -1; g_menu_msg[0] = 0; menu_draw(); } return; }
     switch (vk) {
     case VK_UP: menu_move(-1); break;

@@ -11,6 +11,14 @@
 <p align="center"><a href="https://www.paypal.com/donate?business=9AU7V4X7P2UEN&no_recurring=0&currency_code=EUR&item_name=To+support+more+projects+and+development+costs.+Anything+helps%2C+even+a+coffee%21+Thanks+from+the+bottom+of+my+heart%21"><img src="https://www.paypalobjects.com/en_US/IT/i/btn/btn_donateCC_LG.gif" alt="Donate with PayPal"></a><br>
 <i>Ti piace? Sostieni lo sviluppo di questo e dei progetti futuri con una donazione, anche solo un caffè ☕ Grazie di cuore ❤️</i></p>
 
+## 🔥 Novità della v1.6: EX, e diagonali che funzionano
+
+![Il logo EX e la calibrazione della levetta](docs/screenshots/ex_and_pad.png)
+
+* **🔥 EX** sotto il logo, nel menu dove si sceglie la modalità.
+* **🎮 Calibra la levetta** (*F1 → Controlli*): la lasci, la giri, fai qualche mezzaluna, e il programma si adatta al tuo pad.
+* **↘️ Aiuto per le diagonali**, per levetta e croce: una diagonale attraversata troppo in fretta non va più persa.
+
 ## 📺 Novità della v1.5: widescreen e salvataggi
 
 ![Widescreen 16:9: gli stage di Guile, Cammy, Vega e Dhalsim](docs/screenshots/widescreen.png)
@@ -53,7 +61,7 @@ Farlo girare oggi è un'impresa: extender DOS, controllo del CD, configurazione 
 * **↔️ Widescreen 16:9 nei combattimenti**: una vista più ampia di tutti e 16 gli stage, senza stirare né tagliare
 * **💾 Salvataggi**: quattro caselle su disco, F5 / F8 / F6
 * **🖼️ Artwork e cornici**: metti qualsiasi PNG/JPG nella cartella `artwork`. Le immagini opache riempiono i lati, le cornici trasparenti vanno sopra il gioco, con dimensione regolabile. È inclusa una cornice originale di esempio.
-* **🎮 Gamepad**: XInput (Xbox e compatibili) e DirectInput (**PlayStation DualSense / DualShock 4** e altri pad) per due giocatori, tasti rimappabili, croce e stick, funziona anche nei menu del gioco
+* **🎮 Gamepad**: XInput (Xbox e compatibili) e DirectInput (**PlayStation DualSense / DualShock 4** e altri pad) per due giocatori, tasti rimappabili, croce e stick con **calibrazione e aiuto per le diagonali**, funziona anche nei menu del gioco
 * **🕹️ La colonna sonora 3DO**: importa i temi degli stage dal tuo disco 3DO e ascoltali qui
 * **🎹 Anche musica MIDI e FM** (con la patch 1.5): oltre alla colonna sonora su CD puoi scegliere la musica **General MIDI** del gioco (sintetizzatore di Windows) o la sua versione **FM** su un chip OPL2 emulato, il suono classico della Sound Blaster
 * **🎵 La colonna sonora del CD**, letta dalla tua immagine del disco e mixata con gli effetti originali, con volumi separati
@@ -201,7 +209,7 @@ F1 (o Back + Start sul pad) apre il **Menu opzioni Remaster**, disegnato alla ri
 La lingua parte da quella di Windows e si cambia dal menu; la usa anche il setup.
 
 ### Artwork e cornici
-Un'**immagine opaca** viene disegnata ai lati del gioco. Un **PNG con trasparenza** (cornice con lo "schermo" trasparente) va **sopra** il gioco: se il foro è più piccolo, riduci *Dimensione gioco*. Vanno bene le cornici 16:9 di MAME/RetroArch con schermo 4:3. Sono inclusi due esempi originali (`example_cabinet.png` ed `example_panels.png`, fatto per i pannelli delle mosse); nessuna cornice di terzi viene inclusa o scaricata.
+Un'**immagine opaca** viene disegnata ai lati del gioco. Un **PNG con trasparenza** (cornice con lo "schermo" trasparente) va **sopra** il gioco: se il foro è più piccolo, riduci *Dimensione gioco*. Vanno bene le cornici 16:9 di MAME/RetroArch con schermo 4:3. Nei combattimenti in widescreen 16:9 la cornice si toglie da sola, altrimenti coprirebbe i lati dello stage. Sono inclusi due esempi originali (`example_cabinet.png` ed `example_panels.png`, fatto per i pannelli delle mosse); nessuna cornice di terzi viene inclusa o scaricata.
 
 ## Riga di comando
 
@@ -239,7 +247,7 @@ Le nuove versioni escono nella pagina [Releases](../../releases). Per essere avv
 ## Ringraziamenti
 
 * **Tony Falconeri** e **Luca Panaccione** per aver messo alla prova la v1.4 fino in fondo, e per i log che hanno scovato i suoi crash.
-* **[Tarakiboyz2079](https://www.reddit.com/user/Tarakiboyz2079/)** (Reddit) per le segnalazioni e i log sull'incontro segreto con Akuma e sulla musica MIDI (v1.4.8), e sul blocco dopo l'ultimo boss e i titoli di coda muti (v1.5).
+* **[Tarakiboyz2079](https://www.reddit.com/user/Tarakiboyz2079/)** (Reddit) per le segnalazioni e i log sull'incontro segreto con Akuma e sulla musica MIDI (v1.4.8), e sul blocco dopo l'ultimo boss e i titoli di coda muti (v1.5), e sul widescreen nascosto dalle cornici (v1.6).
 
 ## Altri progetti dello stesso autore
 

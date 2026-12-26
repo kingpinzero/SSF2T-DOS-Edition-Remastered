@@ -1,5 +1,28 @@
 ![SSF2T DOS Edition Remastered](https://raw.githubusercontent.com/kingpinzero/ssf2t-dos-edition-remastered/main/docs/logo.png)
 
+# 🔥 v1.6: the EX update
+
+After Akuma, the widescreen and the save states, the logo has earned two more letters. And your pad has finally learnt to do diagonals.
+
+![The EX logo and the stick calibration](https://raw.githubusercontent.com/kingpinzero/ssf2t-dos-edition-remastered/main/docs/screenshots/ex_and_pad.png)
+
+## 🆕 New
+
+**🔥 EX.** Look under the logo, in the menu where you choose the mode.
+
+**🎮 Diagonals that work.** This game is very strict about them, and the way we read the stick made it worse.
+- **The stick is read by angle**: diagonals are there even at half travel.
+- **Help with the diagonals** (*F1 > Controls*, already on), for sticks and d-pads: if you go from ↓ to → so fast that the ↘ gets lost, it is put back. In our test with Ryu, skipping the diagonal every time, 0 Hadoken out of 16 became 20 out of 21.
+- **Calibrate the stick** (*F1 > Controls*, for each player): let go of it, turn it three times, do six quarter circles, and the program adapts to your pad and your hands. Try it on the spot, then save.
+
+## 🩹 Fixed
+
+- **Widescreen with a bezel**: bezels with a 4:3 window covered the new sides of the stage, so 16:9 fights looked like 4:3. Now the bezel steps aside during those fights.
+
+> ⚠️ Save states from v1.5 do not load in this version.
+
+🙏 Thanks again to **[Tarakiboyz2079](https://www.reddit.com/user/Tarakiboyz2079/)**, who reported the widescreen that would not show up!
+
 # 📺 v1.5: the widescreen update
 
 A 1995 DOS game in real 16:9, a save button, and **two more bugs of the original code gone after 31 years**.

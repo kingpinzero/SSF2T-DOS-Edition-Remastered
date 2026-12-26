@@ -194,12 +194,13 @@ static void d3d_upload(ID3D11Texture2D *t, const void *src, int rowbytes, int ro
 }
 
 static int g_game_size = 100;   /* dimensione dell'immagine di gioco in %, utile con le cornici */
+static int g_art_over;          /* a bezel with a 4:3 window is drawn over the game */
 static int g_art_fit;           /* 0 = riempi (ritaglia), 1 = adatta (bande nere) */
 /* rettangolo dell'immagine nella finestra, secondo la modalita' di scaling */
 static void view_rect(int ww, int wh, int mode, int *x, int *y, int *w, int *h)
 {
-    int vw, vh;
-    if (mode == 2) { vw = ww * g_game_size / 100; vh = wh * g_game_size / 100; *w = vw; *h = vh; *x = (ww - vw) / 2; *y = (wh - vh) / 2; return; }
+    int vw, vh, g_size = g_src_w != 320 && g_art_over ? 100 : g_game_size;   /* (the size that fits the bezel, not the wide picture) */
+    if (mode == 2) { vw = ww * g_size / 100; vh = wh * g_size / 100; *w = vw; *h = vh; *x = (ww - vw) / 2; *y = (wh - vh) / 2; return; }
     double ar = 4.0 / 3.0 * g_src_w / 320;      /* (wider in a widescreen fight, wide.h) */
     if (mode == 1) {                         /* multipli interi: 320k x 240k (4:3, pixel orizzontali identici) */
         int k = 1; while (g_src_w * (k + 1) <= ww && 240 * (k + 1) <= wh) k++;
@@ -209,7 +210,7 @@ static void view_rect(int ww, int wh, int mode, int *x, int *y, int *w, int *h)
         if ((double)ww / wh > ar) { vh = wh; vw = (int)(wh * ar + 0.5); } else { vw = ww; vh = (int)(ww / ar + 0.5); }
     }
     if (g_src_w != 320 && abs(vw - ww) < 8 && abs(vh - wh) < 8) { vw = ww; vh = wh; }   /* 426 columns are 1.775:1, 16:9 is 1.778:1 */
-    vw = vw * g_game_size / 100; vh = vh * g_game_size / 100;
+    vw = vw * g_size / 100; vh = vh * g_size / 100;
     *w = vw; *h = vh; *x = (ww - vw) / 2; *y = (wh - vh) / 2;
 }
 
@@ -243,6 +244,7 @@ static void d3d_present(const uint8_t *vga, const uint8_t *pal6, int ovl_on, int
     d3d_upload(g_t_idx, vga, g_src_w, 200);
     d3d_upload(g_t_pal, pal, 1024, 1);
     if (ovl_on && InterlockedExchange(&g_ovl_dirty, 0)) d3d_upload(g_t_ovl, g_ovl, OVL_W * 4, OVL_H);
+    g_art_over = g_s_art && g_art_w > 0 && g_art_alpha;
     int vx, vy, vw, vh; view_rect(g_bb_w, g_bb_h, g_vid.scale, &vx, &vy, &vw, &vh);
     panels_update(vx, vy, vw, vh);
     CBPARAMS p = {0}; p.src_w = (float)g_src_w;
@@ -253,7 +255,7 @@ static void d3d_present(const uint8_t *vga, const uint8_t *pal6, int ovl_on, int
     int hdmenu = g_menu_open && menu_hd_update();
     if (hdmenu) p.ovl_on = 2.0f;
     p.bloom = g_vid.bloom ? 1.0f : 0.0f;
-    if (g_s_art && g_art_w > 0) {
+    if (g_s_art && g_art_w > 0 && !(g_art_over && g_src_w != 320)) {   /* a bezel's 4:3 window would hide the sides of a widescreen fight */
         double sx = (double)g_bb_w / g_art_w, sy = (double)g_bb_h / g_art_h;
         double k = g_art_fit ? (sx < sy ? sx : sy) : (sx > sy ? sx : sy);
         p.art_w = (float)(g_art_w * k); p.art_h = (float)(g_art_h * k);

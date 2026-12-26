@@ -11,6 +11,14 @@
 <p align="center"><a href="https://www.paypal.com/donate?business=9AU7V4X7P2UEN&no_recurring=0&currency_code=EUR&item_name=To+support+more+projects+and+development+costs.+Anything+helps%2C+even+a+coffee%21+Thanks+from+the+bottom+of+my+heart%21"><img src="https://www.paypalobjects.com/en_US/IT/i/btn/btn_donateCC_LG.gif" alt="Donate with PayPal"></a><br>
 <i>Enjoying it? Support the development of this and future projects with a donation, even just a coffee ☕ Thank you from the bottom of my heart ❤️</i></p>
 
+## 🔥 New in v1.6: EX, and diagonals that work
+
+![The EX logo and the stick calibration](docs/screenshots/ex_and_pad.png)
+
+* **🔥 EX** under the logo, in the menu where you choose the mode.
+* **🎮 Calibrate the stick** (*F1 → Controls*): let go of it, turn it, do a few quarter circles, and the program adapts to your pad.
+* **↘️ Help with the diagonals**, for sticks and d-pads: a diagonal crossed too quickly is no longer lost.
+
 ## 📺 New in v1.5: widescreen and save states
 
 ![16:9 widescreen: Guile, Cammy, Vega and Dhalsim's stages](docs/screenshots/widescreen.png)
@@ -53,7 +61,7 @@ Running it today is a chore: DOS extender, CD checks, Sound Blaster setup, CD au
 * **↔️ 16:9 widescreen in fights**: a wider view of all 16 stages, without stretching or cropping
 * **💾 Save states**: four slots on disk, F5 / F8 / F6
 * **🖼️ Artwork and bezels**: drop any PNG/JPG into `artwork`. Opaque images fill the sides; transparent bezels go over the game, with adjustable game size. An original cabinet example is included.
-* **🎮 Gamepads**: XInput (Xbox and compatibles) and DirectInput (**PlayStation DualSense / DualShock 4** and other pads) for two players, remappable buttons, D-pad and stick, and working game menus
+* **🎮 Gamepads**: XInput (Xbox and compatibles) and DirectInput (**PlayStation DualSense / DualShock 4** and other pads) for two players, remappable buttons, D-pad and stick with **calibration and help with the diagonals**, and working game menus
 * **🕹️ The 3DO soundtrack**: import the stage themes from your own 3DO disc and play them here
 * **🎹 MIDI and FM music too** (with the 1.5 patch): besides the CD soundtrack you can pick the game's own **General MIDI** music (Windows synthesizer) or its **FM** version on an emulated OPL2 chip, the classic Sound Blaster sound
 * **🎵 The CD soundtrack**, read from your own disc image and mixed with the original sound effects, with separate music and effects volume
@@ -214,14 +222,14 @@ F1 (or Back + Start on the pad) opens the **Remaster options menu**, drawn at yo
 * **Audio** tab: **music** (CD audio, General MIDI, FM OPL2, **3DO**; applied at the next start, MIDI needs the 1.5 or 1.6 patch), music volume, effects volume
 * **Cheats** tab: **Akuma shortcut**, **Super characters shortcut**
 * **System** tab: **language** (English, Italiano, Português, Español), **boss names** (World, or the original Japanese ones: the boxer is M. Bison, the claw Balrog, the dictator Vega; on the select and VS screens, under the health bar and in the move panels), **skip the GameTek and Eurocom logos** at start (on by default, next start), **Restart the game** (saves like closing, then starts again: useful after changing the music) and **Quit**. The frame limiter is in the Video tab
-* **Controls** tab: player 1 and 2 pad, assign the six attacks to any button (A B X Y LB RB LT RT L3 R3)
+* **Controls** tab: **help with the diagonals**, **calibrate the stick**; player 1 and 2 pad, assign the six attacks to any button (A B X Y LB RB LT RT L3 R3)
 
 The language defaults to your Windows language and can be changed from the menu. The setup windows use it too.
 
 ### Artwork and bezels
 Put images in the `artwork` folder and choose one in the menu. The folder is read again every time the menu opens.
 * An **opaque image** (for example a 16:9 picture) is drawn on both sides of the game.
-* A **PNG with transparency** (a bezel with a transparent "screen") is drawn **over** the game. If the hole is smaller than the screen, lower *Game size* until it fits. 16:9 bezels made for MAME or RetroArch with a 4:3 screen work.
+* A **PNG with transparency** (a bezel with a transparent "screen") is drawn **over** the game. If the hole is smaller than the screen, lower *Game size* until it fits. 16:9 bezels made for MAME or RetroArch with a 4:3 screen work. In a 16:9 widescreen fight the bezel steps aside, or it would cover the sides of the stage.
 
 Two original examples are included: `example_cabinet.png` and `example_panels.png`, made for the move list panels (its two frames are exactly where the panels go; colours inspired by the game's artwork, no image from it). No third-party artwork is shipped or downloaded.
 
@@ -283,7 +291,7 @@ New versions are published on the [Releases](../../releases) page. To get notifi
 ## Thanks
 
 * **Tony Falconeri** and **Luca Panaccione** for testing v1.4 to pieces, and for the logs that tracked down its crashes.
-* **[Tarakiboyz2079](https://www.reddit.com/user/Tarakiboyz2079/)** (Reddit) for the reports and logs on the secret fight with Akuma and the MIDI music (v1.4.8), and on the hang after the last boss and the silent staff roll (v1.5).
+* **[Tarakiboyz2079](https://www.reddit.com/user/Tarakiboyz2079/)** (Reddit) for the reports and logs on the secret fight with Akuma and the MIDI music (v1.4.8), and on the hang after the last boss and the silent staff roll (v1.5), and on the widescreen hidden by the bezels (v1.6).
 
 ## More projects by the same author
 

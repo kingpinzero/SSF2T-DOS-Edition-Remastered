@@ -276,7 +276,7 @@ static void menu_hd_build(uint32_t *out, int W, int H)
 /* called by d3d_present while the menu is open: 1 = the HD menu texture is ready */
 static int menu_hd_update(void)
 {
-    if (getenv("SF2T_OLDMENU")) return 0;
+    if (g_cal_on || getenv("SF2T_OLDMENU")) return 0;      /* (the calibration is on the quick layer) */
     if (!g_t_menu || g_menu_w != g_bb_w || g_menu_h != g_bb_h) {
         if (g_s_menu_hd) { ID3D11ShaderResourceView_Release(g_s_menu_hd); g_s_menu_hd = NULL; }
         if (g_t_menu) { ID3D11Texture2D_Release(g_t_menu); g_t_menu = NULL; }

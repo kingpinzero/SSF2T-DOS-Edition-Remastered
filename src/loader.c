@@ -423,8 +423,10 @@ static volatile int g_credits;   /* cdaudio.h: the ending's staff roll is on (tr
 #include "video_d3d.h"
 #include "wide.h"
 #include "artwork.h"
+#include "ex_logo.h"
 #include "panels.h"
 #include "menu.h"
+#include "padcal.h"
 #include "menu_hd.h"
 #include "midi.h"
 
@@ -654,6 +656,7 @@ static DWORD WINAPI ui_thread(LPVOID p)
                 {
                     static uint8_t sv[320 * 200], sp[768];
                     if (shin_fireballs(g_vga, g_pal, sv, sp)) present_any(sv, sp, 0);   /* Shin Akuma's purple fireballs */
+                    else if (ex_logo(g_vga, sv)) present_any(sv, g_pal, 0);
                     else present_any(g_vga, g_pal, 0);
                 }
                 }

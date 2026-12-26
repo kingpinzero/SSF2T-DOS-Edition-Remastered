@@ -1,5 +1,15 @@
 # Changelog
 
+## v1.6
+
+* **EX under the logo**, in the menu where the mode is chosen: original lettering in the logo's colours (`tools/make_ex.py`). The title screen is unchanged.
+* **Diagonals on the stick.** The stick was read one axis at a time, so its dead zone was a square and at half travel no diagonal existed. Now the dead zone is a circle and the direction is the angle.
+* **F1 > Controls > Calibrate the stick**, for each player: let go of it, turn it around three times, do six quarter circles. The loader works out the centre, the reach, the dead zone and how wide a diagonal has to be, then shows the directions the game would get before saving them. "Restore default buttons" also resets it.
+* **F1 > Controls > Help with the diagonals** (on by default), for sticks and d-pads: the game looks at the controls 60 times a second, and a diagonal crossed quickly could fall between two looks. A direction now stays for at least one look, a diagonal for two, and a jump from down to forward passes through the diagonal in between. With Ryu and a motion that skips the diagonal, 0 Hadoken out of 16 without it, 20 out of 21 with it. Quick motions can be delayed by a few hundredths of a second.
+* **Fix: with a bezel that has a 4:3 window, the 16:9 fights looked like 4:3**: the bezel was drawn over the new sides. It now steps aside during widescreen fights, and the game size chosen for it too, and comes back in the menus.
+
+Thanks once more to **[Tarakiboyz2079](https://www.reddit.com/user/Tarakiboyz2079/)** (Reddit), whose report on the widescreen led to the bezels.
+
 ## v1.5
 
 * **16:9 widescreen in fights, in all 16 stages** (F1 > Video > "16:9 widescreen in fights", off by default). Nothing is stretched or cropped: the game draws each stage in a scene wider than the screen (384 to 640 pixels) and shows 320 columns of it, and the loader shows 426. Health bars, names and texts are centred, SUPER COMBO FINISH fills the screen too. Cammy's stage is only 384 pixels wide: its edges go on mirrored for a few columns. Menus, maps and endings stay 4:3. Game 1.6.
