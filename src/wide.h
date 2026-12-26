@@ -228,12 +228,18 @@ static void wide_patch(void)
 /* the picture for the window: v (320 x 200, already with the loader's effects) or, in a wide fight, the wide one with v in the middle */
 static int g_src_w = 320, g_vsync_on;
 static void d3d_present(const uint8_t *vga, const uint8_t *pal6, int ovl_on, int vsync);
+static uint8_t g_side_map[10]; static int g_side_on;      /* colours 224-233 become these (Shin Akuma's purple fireballs, shin.h) */
 static void present_any(const uint8_t *v, const uint8_t *pal, int flat)
 {
+    int side = g_side_on; g_side_on = 0;
     static uint8_t w[WIDE_W * 200];
     if (!g_wide_show) { g_src_w = 320; d3d_present(v, pal, 1, g_vsync_on); return; }
     g_src_w = WIDE_W;
     if (flat) memset(w, 0, sizeof w); else memcpy(w, g_wvga, sizeof w);
     if (v != g_vga) for (int y = 0; y < 200; y++) memcpy(w + y * WIDE_W + (WIDE_W - 320) / 2, v + y * 320, 320);
+    if (side) for (int y = 40; y < 182; y++) for (int x = 0; x < WIDE_W; x++) {
+        if (x == (WIDE_W - 320) / 2) x += 320;
+        uint8_t *q = w + y * WIDE_W + x; if (*q >= 224 && *q <= 233) *q = g_side_map[*q - 224];
+    }
     d3d_present(w, pal, 1, g_vsync_on);
 }

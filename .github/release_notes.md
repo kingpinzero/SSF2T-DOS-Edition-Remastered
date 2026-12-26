@@ -1,5 +1,14 @@
 ![SSF2T DOS Edition Remastered](https://raw.githubusercontent.com/kingpinzero/ssf2t-dos-edition-remastered/main/docs/logo.png)
 
+# 🩹 v1.6.1
+
+- **Fixed a crash with Shin Akuma's two air fireballs**, when the first one was gone (for example, because it won the round) before the second one left.
+- **In 16:9 his purple fireball stays purple** up to the edges of the screen: at the sides it turned blue.
+
+> ⚠️ Save states from earlier versions do not load in this one.
+
+🙏 Thanks to **[Tarakiboyz2079](https://www.reddit.com/user/Tarakiboyz2079/)** for the report and the log!
+
 # 🔥 v1.6: the EX update
 
 After Akuma, the widescreen and the save states, the logo has earned two more letters. And your pad has finally learnt to do diagonals.

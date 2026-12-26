@@ -164,10 +164,11 @@ static int shin_fireballs(const uint8_t *src, const uint8_t *pal, uint8_t *dst, 
     }
     if (!mine || theirs) return 0;
     uint32_t used[8] = { 0 };
+    if (g_wide_show) for (int i = 0; i < WIDE_W * 200; i++) used[g_wvga[i] >> 5] |= 1u << (g_wvga[i] & 31);   /* the sides too */
     for (int i = 0; i < 64000; i++) used[src[i] >> 5] |= 1u << (src[i] & 31);
     int spare[10], ns = 0;
     for (int i = 255; i > 0 && ns < 10; i--) if (!(used[i >> 5] & (1u << (i & 31))) && (i < 224 || i > 233)) spare[ns++] = i;
-    if (ns < 10) return 0;
+    if (ns < 10) { static int nl; if (nl++ < 3) lg("shin akuma: no free colours for the purple fireball"); return 0; }
     memcpy(dst, src, 64000); memcpy(dpal, pal, 768);
     for (int c = 0; c < 10; c++) {
         const uint8_t *o = pal + (224 + c) * 3; uint8_t *n = dpal + spare[c] * 3;
@@ -176,6 +177,8 @@ static int shin_fireballs(const uint8_t *src, const uint8_t *pal, uint8_t *dst, 
         n[0] = (uint8_t)nr; n[1] = (uint8_t)(g * 38 / 100); n[2] = (uint8_t)b;
     }
     for (int k = 40 * 320; k < 182 * 320; k++) if (dst[k] >= 224 && dst[k] <= 233) dst[k] = (uint8_t)spare[dst[k] - 224];
+    for (int c = 0; c < 10; c++) g_side_map[c] = (uint8_t)spare[c];
+    g_side_on = 1;      /* present_any does the same at the sides of a wide picture */
     return 1;
 }
 
@@ -453,7 +456,7 @@ static void shin_game_tick(void)
         if (e && g_pbase[0] && pn < (getenv("SF2T_PDUMPBOSS") ? 40000 : 6000) && (!getenv("SF2T_PDUMPBOSS") || G32(AK_ENCOUNTER) == 1)) { if (!pd) pd = fopen(e, "wb"); if (pd) { fwrite(G(g_pbase[0]), 1, 0x767, pd); fwrite(G(g_pbase[1]), 1, 0x767, pd); pn++; if (!(pn % 100)) fflush(pd); } }
     }
     if (!(g_shin[0] || g_shin[1]) || !g_pbase[0] || strncmp(V->name, "1.6", 3)) return;
-    static uint32_t prevproj[2]; static int wait[2];
+    static uint32_t prevproj[2], first[2]; static int wait[2];
     for (int p = 0; p < 2; p++) {
         uint32_t pb = g_pbase[p];
         uint32_t proj = G32(pb + 0x58);
@@ -462,11 +465,14 @@ static void shin_game_tick(void)
         int air = (int16_t)G16(pb + 0x74) > 44;
         if (!g_shin[p] || !HUMAN(p) || G8(pb + 0x4f) != 0x10) { prevproj[p] = proj; wait[p] = 0; continue; }
         shin_anim_tick(p);
-        if (proj && proj != prevproj[p] && air && G16((uint32_t)to_orig(proj) + 0x1a) == 10) wait[p] = 1;   /* a new air fireball */
+        if (proj && proj != prevproj[p] && air && G16((uint32_t)to_orig(proj) + 0x1a) == 10) { wait[p] = 1; first[p] = proj; }   /* a new air fireball */
         prevproj[p] = proj;
         if (!wait[p] || ++wait[p] < 9) continue;   /* about 8 frames after the first */
         wait[p] = 0;
         if (G32(pb + 0x5c)) continue;
+        if (G16(0x2e4856)) continue;           /* the round is over */
+        const uint8_t *f = (const uint8_t *)(uintptr_t)first[p];
+        if (!*(const uint32_t *)(f + 0x172) || !*(const uint32_t *)(f + 0x17e) || !*(const uint32_t *)(f + 0x182)) continue;
         uint8_t *me = (uint8_t *)G(pb);
         uint32_t save = G32(pb + 0x58), cur = G32(0x2e48a4);
         G32(pb + 0x58) = 0;
@@ -480,9 +486,9 @@ static void shin_game_tick(void)
             *(uint32_t *)(o + 0x72) = *(uint32_t *)(me + 0x72);
             o[0xb9] = me[0xb9];
             *(uint32_t *)(o + 0x1e) = (uint32_t)(uintptr_t)me;
-            if (save) {   /* slot 9 has no pictures of its own for Akuma: it takes the
-                             first fireball's object number and animation state, so it draws the air fireball (fire11) */
-                const uint8_t *f = (const uint8_t *)(uintptr_t)save;
+            {   /* slot 9 has no pictures of its own for Akuma: it takes the first fireball's object number and animation
+                   state, so it draws the air fireball (fire11). From the first one's slot, not from +0x58: the first may
+                   have hit already and +0x58 be empty, and with no pictures at all the game crashed (0x16c306) */
                 o[0x4f] = f[0x4f];
                 memcpy(o + 0x116, f + 0x116, 2);
                 if (!g_s9obj[p]) { memcpy(g_s9save[p], o + 0x172, sizeof g_s9save[p]); g_s9obj[p] = o; }   /* its own, given back later */

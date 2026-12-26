@@ -341,6 +341,12 @@ static void pad_poll(void)
                 int c = (int)(g_frames % 110), right = g_pbase[0] && (int16_t)G16(g_pbase[0] + 0x70) < (int16_t)G16(g_pbase[1] + 0x70); uint32_t f = right ? 8 : 4;
                 rb = c < 5 ? 2 : c < 9 ? f : c < 14 ? f | 0x4000 : 0;
             }
+            if (atoi(getenv("SF2T_AUTORND")) == 4) {   /* air fireballs: jump, and the motion on the way down */
+                static long t; static int was; int st = G8(g_pbase[0] + 0x10f), c, right = (int16_t)G16(g_pbase[0] + 0x70) < (int16_t)G16(g_pbase[1] + 0x70); uint32_t f = right ? 8 : 4;
+                if (st == 4 && was != 4) t = g_frames;
+                was = st; c = (int)(g_frames - t) - (int)(g_frames / 200 % 4) * 3;
+                rb = st != 4 ? (g_frames % 10 < 5 ? 1 : 0) : c < 0 ? 0 : c < 3 ? 2 : c < 6 ? 2 | f : c < 9 ? f : c < 15 ? f | 0x4000 : 0;
+            }
             pad_route(0, rb); return;
         }
         if (aj >= 0 && g_frames >= aj && fk_i >= fk_n) { pad_route(0, (g_frames % 12) < 5 ? 0x4000 : 0); return; }   /* test: jab forever */

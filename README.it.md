@@ -247,7 +247,7 @@ Le nuove versioni escono nella pagina [Releases](../../releases). Per essere avv
 ## Ringraziamenti
 
 * **Tony Falconeri** e **Luca Panaccione** per aver messo alla prova la v1.4 fino in fondo, e per i log che hanno scovato i suoi crash.
-* **[Tarakiboyz2079](https://www.reddit.com/user/Tarakiboyz2079/)** (Reddit) per le segnalazioni e i log sull'incontro segreto con Akuma e sulla musica MIDI (v1.4.8), e sul blocco dopo l'ultimo boss e i titoli di coda muti (v1.5), e sul widescreen nascosto dalle cornici (v1.6).
+* **[Tarakiboyz2079](https://www.reddit.com/user/Tarakiboyz2079/)** (Reddit) per le segnalazioni e i log sull'incontro segreto con Akuma e sulla musica MIDI (v1.4.8), e sul blocco dopo l'ultimo boss e i titoli di coda muti (v1.5), e sul widescreen nascosto dalle cornici (v1.6), e sul crash con le due palle di fuoco in aria (v1.6.1).
 
 ## Altri progetti dello stesso autore
 

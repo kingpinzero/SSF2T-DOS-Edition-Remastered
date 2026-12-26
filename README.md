@@ -291,7 +291,7 @@ New versions are published on the [Releases](../../releases) page. To get notifi
 ## Thanks
 
 * **Tony Falconeri** and **Luca Panaccione** for testing v1.4 to pieces, and for the logs that tracked down its crashes.
-* **[Tarakiboyz2079](https://www.reddit.com/user/Tarakiboyz2079/)** (Reddit) for the reports and logs on the secret fight with Akuma and the MIDI music (v1.4.8), and on the hang after the last boss and the silent staff roll (v1.5), and on the widescreen hidden by the bezels (v1.6).
+* **[Tarakiboyz2079](https://www.reddit.com/user/Tarakiboyz2079/)** (Reddit) for the reports and logs on the secret fight with Akuma and the MIDI music (v1.4.8), and on the hang after the last boss and the silent staff roll (v1.5), and on the widescreen hidden by the bezels (v1.6), and on the crash with the two air fireballs (v1.6.1).
 
 ## More projects by the same author
 

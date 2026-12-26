@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.6.1
+
+* **Fix, ours: the game could crash with Shin Akuma's two air fireballs.** The second one took its pictures from the first; if the first was already gone, for example because it had just won the round, there were none to take. Now they come from the first one's own slot, and no second fireball is thrown once the round is decided.
+* **Fix, ours: in 16:9 Shin Akuma's purple fireball turned blue at the sides**, outside the 4:3 area. (With a fireball of each player on screen both stay blue: they share the same colours.)
+
+Thanks to **[Tarakiboyz2079](https://www.reddit.com/user/Tarakiboyz2079/)** (Reddit) for the report and the log with the exact point of the crash.
+
 ## v1.6
 
 * **EX under the logo**, in the menu where the mode is chosen: original lettering in the logo's colours (`tools/make_ex.py`). The title screen is unchanged.
